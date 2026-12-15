@@ -349,6 +349,41 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
   border-color:#8ce0ae;
 }
 
+
+/* Universal horizontal layouts for repeated game objects (dice, reels, tokens) */
+.reels{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(10px,2vw,20px);
+  width:100%;
+  min-width:0;
+  overflow-x:auto;
+  padding:8px 2px;
+}
+.reels>.reel{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 clamp(72px,10vw,112px);
+  min-width:0;
+  box-sizing:border-box;
+}
+#sicbo .reels{gap:clamp(12px,3vw,24px)}
+#sicbo .reel{flex-basis:clamp(76px,10vw,112px)}
+@media(max-width:560px){
+  .reels{gap:8px}
+  .reels>.reel{flex-basis:clamp(64px,23vw,82px)}
+  #sicbo .reels{gap:8px}
+  #sicbo .reel{flex-basis:clamp(64px,23vw,82px);height:clamp(64px,23vw,82px);font-size:38px}
+}
+/* Keep other repeating game pieces in predictable rows/grids */
+#keNumbers,.number-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));}
+.mines-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));}
+.plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:4px;max-width:100%;overflow-x:auto;}
+
 </style>
 </head>
 <body>
