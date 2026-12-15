@@ -384,6 +384,24 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .mines-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));}
 .plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:4px;max-width:100%;overflow-x:auto;}
 
+
+/* Leaderboard */
+.leaderboard-table-wrap{width:100%;overflow-x:auto;border:1px solid #d6bd7130;border-radius:15px;background:#08110c}
+.leaderboard-table{width:100%;border-collapse:collapse;min-width:320px}
+.leaderboard-table th{padding:15px 18px;background:linear-gradient(100deg,#203b29,#14271b);color:#e8c879;text-align:left;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.leaderboard-table td{padding:15px 18px;border-top:1px solid #ffffff12;color:#eaf1e9}
+.leaderboard-table tbody tr:nth-child(even){background:#ffffff05}
+.leaderboard-table tbody tr:first-child{background:linear-gradient(90deg,#d9b85b18,transparent)}
+.leaderboard-rank{width:64px;font-weight:950;color:#e8c879;font-size:18px}
+.leaderboard-profit{text-align:right;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.leaderboard-profit.positive{color:#61d99b}
+.leaderboard-profit.negative{color:#e88989}
+.leaderboard-updated{text-align:right;margin-top:12px;font-size:12px}
+@media(max-width:560px){
+ .leaderboard-table th,.leaderboard-table td{padding:12px 10px;font-size:13px}
+ .leaderboard-rank{width:48px}
+}
+
 </style>
 </head>
 <body>
@@ -446,8 +464,27 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="crash">📈 Crash</button>
         <button type="button" data-game="daily_lottery">🎟️ Daily Lottery</button>
         <button type="button" data-game="rocket_launch">🚀 Rocket Launch</button>
+        <button type="button" data-game="leaderboard">🏆 Leaderboard</button>
       </div>
     </div>
+
+    <!-- LEADERBOARD -->
+    <section id="leaderboard" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>🏆 TOP 10 – Nettovoitot</h2>
+          <button id="leaderboardRefresh" class="secondary" type="button">Päivitä lista</button>
+        </div>
+        <p class="muted">Järjestys perustuu pelien nettotulokseen. Ylläpidon saldomuutoksia ei lasketa mukaan.</p>
+        <div class="leaderboard-table-wrap">
+          <table class="leaderboard-table">
+            <thead><tr><th>Sija</th><th>Pelaaja</th><th>Nettovoitto</th></tr></thead>
+            <tbody id="leaderboardRows"><tr><td colspan="3">Lataa tulokset valitsemalla Leaderboard.</td></tr></tbody>
+          </table>
+        </div>
+        <p id="leaderboardUpdated" class="muted leaderboard-updated"></p>
+      </div>
+    </section>
 
     <!-- BLACKJACK -->
     <section id="blackjack" class="game">
@@ -1001,11 +1038,38 @@ function setBalance(game,n){
   if(id)$(id).textContent=fmt(n);
 }
 
+async function loadLeaderboard(){
+  const rows=$("leaderboardRows");
+  rows.innerHTML="<tr><td colspan='3'>Ladataan tuloksia…</td></tr>";
+  const {data,error}=await db.rpc("get_casino_leaderboard");
+  if(error)throw error;
+  rows.innerHTML="";
+  if(!data||data.length===0){
+    rows.innerHTML="<tr><td colspan='3'>Ei vielä tuloksia.</td></tr>";
+  }else{
+    data.forEach(item=>{
+      const tr=document.createElement("tr");
+      const rank=document.createElement("td");
+      const player=document.createElement("td");
+      const profit=document.createElement("td");
+      rank.className="leaderboard-rank";
+      rank.textContent=Number(item.rank_no)===1?"🥇":Number(item.rank_no)===2?"🥈":Number(item.rank_no)===3?"🥉":String(item.rank_no);
+      player.textContent=item.player_name||"Pelaaja";
+      profit.className=Number(item.net_profit)>=0?"leaderboard-profit positive":"leaderboard-profit negative";
+      profit.textContent=fmt(item.net_profit)+" krediittiä";
+      tr.append(rank,player,profit);
+      rows.appendChild(tr);
+    });
+  }
+  $("leaderboardUpdated").textContent="Päivitetty "+new Date().toLocaleTimeString("fi-FI");
+}
+
 function switchGame(game){
   activeGame=game;
   games.forEach(g=>{
     $(g).classList.toggle("hidden",g!==game);
   });
+  $("leaderboard").classList.toggle("hidden",game!=="leaderboard");
 
   document.querySelectorAll("#gameMenu button[data-game]").forEach(b=>{
     b.classList.toggle("active",b.dataset.game===game);
@@ -2331,6 +2395,7 @@ gameMenuToggle.addEventListener("click",()=>{
 gameMenu.querySelectorAll("button[data-game]").forEach(b=>{
   b.addEventListener("click",()=>{
     switchGame(b.dataset.game);
+    if(b.dataset.game==="leaderboard")run(loadLeaderboard);
     closeGameMenu();
   });
 });
