@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kallen Kasino – Admin</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0b1110;
+  --panel: #151e1b;
+  --panel2: #1d2925;
+  --border: #30443a;
+  --gold: #d9b45c;
+  --green: #237b50;
+  --red: #a93636;
+  --text: #edf4ef;
+  --muted: #9aada2;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 18px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+
+#app {
+  max-width: 1050px;
+  margin: auto;
+}
+
+.hidden { display: none !important; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.brand {
+  color: var(--gold);
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  margin-bottom: 18px;
+}
+
+.brand span { color: white; }
+
+h2, h3 { margin-top: 0; }
+
+label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+input, textarea {
+  width: 100%;
+  background: #0b1310;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: white;
+  padding: 12px;
+  font-size: 15px;
+  outline: none;
+}
+
+input:focus, textarea:focus {
+  border-color: var(--gold);
+}
+
+.field { margin-bottom: 14px; }
+
+button {
+  background: var(--green);
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 15px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover { filter: brightness(1.15); }
+button:disabled { opacity: .5; cursor: wait; }
+
+button.secondary {
+  background: #34443b;
+}
+
+button.danger {
+  background: var(--red);
+}
+
+button.gold {
+  background: #96752f;
+  color: #fff;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.grow { flex: 1; }
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status {
+  padding: 11px;
+  border-radius: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.status.ok {
+  background: #153b29;
+  color: #a8edbd;
+}
+
+.status.error {
+  background: #461e1e;
+  color: #ffb1b1;
+}
+
+.status.info {
+  background: #1b3028;
+  color: #c5dfd0;
+}
+
+.user-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.user-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.user-item:hover {
+  border-color: var(--gold);
+}
+
+.user-item.selected {
+  border-color: var(--gold);
+  background: #26352c;
+}
+
+.user-name {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.user-email {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.balance {
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--gold);
+  margin: 8px 0 16px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat {
+  background: var(--panel2);
+  border-radius: 9px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.stat small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.stat strong {
+  overflow-wrap: anywhere;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 20px 0;
+}
+
+.history {
+  display: grid;
+  gap: 8px;
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.history-item {
+  background: #0d1712;
+  padding: 11px;
+  border-radius: 8px;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.amount-positive { color: #73d99a; }
+.amount-negative { color: #ff8585; }
+
+#accountStatus {
+  font-weight: bold;
+}
+
+/* PELISESSIOT */
+
+.session-list {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.session-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.session-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.session-meta {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+/* HALLINNAN PONNAHDUSIKKUNA */
+
+.modal-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+
+.modal-tab { background: #34443b; }
+.modal-tab.active { background: #96752f; }
+
+.lottery-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.lottery-info { min-width: 0; overflow-wrap: anywhere; }
+.lottery-meta { color: var(--muted); font-size: 12px; margin-top: 5px; line-height: 1.5; }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, .78);
+}
+
+.modal-content {
+  width: min(720px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 20px 70px rgba(0,0,0,.5);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modal-header h3 {
+  margin: 0;
+}
+
+@media(max-width:600px) {
+  body { padding: 9px; }
+  .panel { padding: 14px; }
+  .user-item { align-items: flex-start; }
+  .balance { font-size: 25px; }
+
+  .session-item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .session-item button,
+  .lottery-item button {
+    width: 100%;
+  }
+
+  .lottery-item { align-items: stretch; flex-direction: column; }
+  .modal-tabs { flex-wrap: wrap; }
+  .modal-tab { flex: 1; }
+
+  .modal {
+    padding: 8px;
+  }
+
+  .modal-content {
+    padding: 14px;
+    max-height: 92vh;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  height: auto;
+  background: #0b1110 !important;
+}
+
+#app,
+.container,
+main {
+  background: #0b1110;
+}
+
+
+/* MODERNI ADMIN-TEEMA */
+:root {
+  --bg: #080d0c;
+  --panel: rgba(18, 27, 24, .94);
+  --panel2: #17231e;
+  --border: rgba(151, 181, 160, .16);
+  --gold: #f0c66b;
+  --green: #23845a;
+  --red: #b94b50;
+  --text: #f2f7f3;
+  --muted: #9aada2;
+  --surface: #101a16;
+  --glow: rgba(240, 198, 107, .12);
+}
+body {
+  padding: clamp(12px, 2.5vw, 30px);
+  background: radial-gradient(ellipse at 12% 0%, #1a3025 0, transparent 38%),
+              radial-gradient(ellipse at 100% 20%, #282315 0, transparent 30%), var(--bg) !important;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: .01em;
+}
+#app { max-width: 1120px; }
+.panel {
+  background: linear-gradient(145deg, rgba(22, 33, 28, .98), rgba(13, 21, 17, .98));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: clamp(16px, 2.2vw, 25px);
+  box-shadow: 0 16px 42px rgba(0,0,0,.22);
+  backdrop-filter: blur(12px);
+}
+.brand { font-size: clamp(23px, 4vw, 30px); letter-spacing: .16em; }
+h2, h3 { letter-spacing: -.025em; }
+h3 { font-size: 17px; }
+input, textarea {
+  background: #0b1410;
+  border: 1px solid #2a3c31;
+  border-radius: 11px;
+  padding: 13px 14px;
+  transition: border-color .16s, box-shadow .16s, background .16s;
+}
+input:focus, textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--glow);
+  background: #0e1913;
+}
+button {
+  border-radius: 10px;
+  padding: 11px 16px;
+  transition: transform .14s, filter .14s, box-shadow .14s;
+  box-shadow: 0 4px 12px rgba(0,0,0,.15);
+}
+button:hover { filter: brightness(1.13); transform: translateY(-1px); }
+button:active { transform: translateY(0); }
+button.secondary { background: #293a31; border: 1px solid #3b5145; }
+button.gold { background: linear-gradient(135deg, #b38a3e, #8b672b); }
+button.danger { background: linear-gradient(135deg, #b84d50, #87383d); }
+.user-item, .session-item, .lottery-item {
+  background: linear-gradient(135deg, #1a2921, #121d17);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: border-color .16s, background .16s, transform .16s;
+}
+.user-item { padding: 14px 15px; }
+.user-item:hover { border-color: rgba(240,198,107,.55); transform: translateY(-1px); }
+.user-item.selected { border-color: var(--gold); background: linear-gradient(135deg, #293729, #1a2a20); box-shadow: 0 0 0 2px var(--glow); }
+.stat { background: linear-gradient(145deg, #1b2a22, #142019); border: 1px solid rgba(151,181,160,.1); border-radius: 12px; padding: 14px; }
+.stat small { text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+.balance { color: var(--gold); font-size: clamp(27px, 4vw, 34px); }
+hr { border-top-color: var(--border); margin: 22px 0; }
+.status { border: 1px solid rgba(255,255,255,.07); border-radius: 10px; }
+.history-item { background: #111d16; border: 1px solid rgba(151,181,160,.1); border-radius: 10px; }
+.session-item { padding: 13px; }
+.session-meta { line-height: 1.65; }
+.modal-content { background: linear-gradient(145deg, #17241d, #0d1712); border-color: var(--border); border-radius: 18px; }
+@media(max-width:600px) {
+  .panel { border-radius: 14px; }
+  .user-item { padding: 12px; }
+}
+
+</style>
+</head>
+
+<body>
+<div id="app">
+
+  <!-- KIRJAUTUMINEN -->
+
+  <div id="loginPanel" class="panel">
+    <div class="brand">KALLEN <span>KASINO</span></div>
+
+    <h2>Hallintapaneeli</h2>
+
+    <div class="field">
+      <label>Admin-tunnus</label>
+      <input id="loginEmail"
+             autocomplete="username"
+             placeholder="admin">
+    </div>
+
+    <div class="field">
+      <label>Salasana</label>
+      <input id="loginPassword"
+             type="password"
+             autocomplete="current-password">
+    </div>
+
+    <button id="loginBtn" class="grow">Kirjaudu sisään</button>
+
+    <div id="loginMsg" class="status hidden"></div>
+  </div>
+
+
+  <!-- ADMIN-SOVELLUS -->
+
+  <div id="adminPanel" class="hidden">
+
+    <header class="panel">
+      <div class="row">
+        <div class="brand grow" style="margin:0">
+          KALLEN <span>KASINO</span>
+        </div>
+
+        <button id="openSessionsBtn" class="gold">
+          Hallinta
+        </button>
+
+        <button id="logoutBtn" class="secondary">
+          Kirjaudu ulos
+        </button>
+      </div>
+
+      <p class="muted">Ylläpidon hallintapaneeli</p>
+    </header>
+
+
+    <!-- KÄYTTÄJÄHAKU -->
+
+    <section class="panel">
+      <h3>Käyttäjähaku</h3>
+
+      <div class="row">
+        <input id="searchInput"
+               class="grow"
+               placeholder="Sähköposti tai näyttönimi">
+
+        <button id="searchBtn">Hae</button>
+      </div>
+
+      <div id="searchMsg" class="status hidden"></div>
+
+      <div id="userList" class="user-list"></div>
+    </section>
+
+
+    <!-- KÄYTTÄJÄN TIEDOT -->
+
+    <section id="userPanel" class="panel hidden">
+
+      <h3>Käyttäjän tiedot</h3>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <small>Näyttönimi</small>
+          <strong id="userName">–</strong>
+        </div>
+
+        <div class="stat">
+          <small>Sähköposti</small>
+          <strong id="userEmail">–</strong>
+        </div>
+
+        <div class="stat">
+          <small>Tilin tila</small>
+          <strong id="accountStatus">–</strong>
+        </div>
+
+        <div class="stat">
+          <small>Tilin luonti</small>
+          <strong id="createdAt">–</strong>
+        </div>
+      </div>
+
+      <hr>
+
+      <label>Tilin krediitit</label>
+      <div class="balance" id="userBalance">0</div>
+
+      <div id="adjustMsg" class="status hidden"></div>
+
+      <hr>
+
+      <!-- SALDON MUUTTAMINEN -->
+
+      <h3>Muuta saldoa</h3>
+
+      <div class="field">
+        <label>Krediittimäärä</label>
+        <input id="adjustAmount"
+               type="number"
+               step="1"
+               placeholder="Esim. 100 tai -100">
+      </div>
+
+      <div class="field">
+        <label>Selite tapahtumalle</label>
+        <input id="adjustReason"
+               maxlength="120"
+               placeholder="Esim. Ylläpidon hyvitys">
+      </div>
+
+      <div class="row">
+        <button id="addCreditsBtn" class="grow">
+          Lisää krediittejä
+        </button>
+
+        <button id="removeCreditsBtn" class="danger grow">
+          Vähennä krediittejä
+        </button>
+      </div>
+
+      <hr>
+
+      <!-- ESTO -->
+
+      <h3>Käyttäjän käyttöoikeudet</h3>
+
+      <p class="muted">
+        Estetty käyttäjä ei voi kirjautua normaalisti pelitililleen.
+      </p>
+
+      <button id="banBtn" class="danger">
+        Estä käyttäjä
+      </button>
+
+      <div id="banMsg" class="status hidden"></div>
+
+      <hr>
+
+      <h3>Vaarallinen toiminto</h3>
+      <p class="muted">Käyttäjätilin poistaminen on pysyvää. Se poistaa myös käyttäjän saldon, pelisessiot, ostokset ja tapahtumahistorian.</p>
+      <button id="deleteUserBtn" class="danger">
+        Poista käyttäjä pysyvästi
+      </button>
+      <div id="deleteUserMsg" class="status hidden"></div>
+
+      <hr>
+
+      <!-- VALITUN KÄYTTÄJÄN AKTIIVISET PELISESSIOT -->
+      <div class="row">
+        <h3 class="grow">Käyttäjän pelisessiot</h3>
+        <button id="userSessionsRefreshBtn" class="secondary" type="button">Päivitä</button>
+      </div>
+      <p class="muted">Näet tämän käyttäjän aktiiviset peli-istunnot ja voit sulkea yksittäisen session.</p>
+      <div id="userSessionsMsg" class="status hidden"></div>
+      <div id="userSessionsList" class="session-list">
+        <div class="muted">Valitse käyttäjä nähdäksesi pelisessiot.</div>
+      </div>
+
+      <hr>
+
+      <!-- HISTORIA -->
+
+      <div class="row">
+        <h3 class="grow">Tapahtumahistoria</h3>
+        <button id="historyBtn" class="secondary">
+          Päivitä historia
+        </button>
+      </div>
+
+      <div id="historyMsg" class="status hidden"></div>
+
+      <div id="historyList" class="history"></div>
+
+    </section>
+
+  </div>
+</div>
+
+
+<!-- AKTIIVISTEN SESSIOIDEN PONNAHDUSIKKUNA -->
+
+<div id="sessionsModal" class="modal hidden">
+  <div class="modal-content">
+
+    <div class="modal-header">
+      <h3>Ylläpidon hallinta</h3>
+      <button id="closeSessionsBtn" class="secondary">Sulje</button>
+    </div>
+
+    <div class="modal-tabs">
+      <button id="sessionsTabBtn" class="modal-tab active" type="button">Pelisessiot</button>
+      <button id="lotteryTabBtn" class="modal-tab" type="button">Loton hallinta</button>
+    </div>
+
+    <section id="sessionsView">
+      <p class="muted">
+        Näet kaikkien käyttäjien aktiiviset pelisessiot. Voit lopettaa
+        yksittäisen session ja palauttaa käyttämättömän pelisaldon käyttäjän lompakkoon.
+      </p>
+      <button id="sessionsRefreshBtn" class="secondary">Päivitä sessiot</button>
+      <div id="sessionMsg" class="status hidden"></div>
+      <div id="sessionList" class="session-list">
+        <div class="muted">Avaa sessiolista lataamalla sessiot.</div>
+      </div>
+    </section>
+
+    <section id="lotteryView" class="hidden">
+      <p class="muted">
+        Näet lotto-osallistumiset ja niiden tilan. Vain arvomattoman
+        osallistumisen voi poistaa; panos palautetaan samalla käyttäjän lompakkoon.
+      </p>
+      <button id="lotteryRefreshBtn" class="secondary">Päivitä lotto-osallistumiset</button>
+      <div id="lotteryMsg" class="status hidden"></div>
+      <div id="lotteryList" class="session-list">
+        <div class="muted">Lataa lotto-osallistumiset painamalla Päivitä.</div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+
+<script>
+"use strict";
+
+/* =========================================
+   SUPABASE-ASETUKSET
+========================================= */
+
+const SUPABASE_URL =
+  "https://myntfiorlzhtigugutlb.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_QvVwDPYF_IRqhRc9H1hmhA_a4VXwx3b";
+
+const ADMIN_EMAIL =
+  "kalle.virtakoivu+admin@gmail.com";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  {
+    auth: {
+      storageKey: "kallen-kasino-admin-auth",
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false
+    }
+  }
+);
+
+
+/* =========================================
+   APUTOIMINNOT
+========================================= */
+
+const $ = id => document.getElementById(id);
+
+let selected = null;
+let currentUsers = [];
+let hasSearchedUsers = false;
+let automaticRefreshBusy = false;
+
+function show(id) {
+  $(id).classList.remove("hidden");
+}
+
+function hide(id) {
+  $(id).classList.add("hidden");
+}
+
+function message(id, text, type = "info") {
+  const el = $(id);
+  el.textContent = text;
+  el.className = "status " + type;
+}
+
+function clearMessage(id) {
+  hide(id);
+  $(id).textContent = "";
+}
+
+function formatNumber(value) {
+  return Number(value || 0).toLocaleString("fi-FI");
+}
+
+function formatDate(value) {
+  if (!value) return "–";
+  return new Date(value).toLocaleString("fi-FI");
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+
+/* =========================================
+   VIRHEIDEN KÄSITTELY
+========================================= */
+
+async function getFunctionError(error) {
+  let result = error?.message || "Tuntematon virhe.";
+
+  try {
+    const context = error?.context;
+
+    if (context && typeof context.json === "function") {
+      const body = await context.json();
+
+      if (body?.error) result = body.error;
+      else if (body?.message) result = body.message;
+    }
+  } catch (_) {}
+
+  return result;
+}
+
+
+/* =========================================
+   ADMIN EDGE FUNCTION
+========================================= */
+
+async function adminCall(payload) {
+  const {
+    data,
+    error
+  } = await db.functions.invoke("casino-admin", {
+    body: payload
+  });
+
+  if (error) {
+    throw new Error(await getFunctionError(error));
+  }
+
+  if (!data) {
+    throw new Error("Palvelin ei palauttanut vastausta.");
+  }
+
+  if (data.error) {
+    throw new Error(data.error);
+  }
+
+  return data;
+}
+
+
+/* =========================================
+   PONNAHDUSIKKUNAN HALLINTA
+========================================= */
+
+$("openSessionsBtn").addEventListener("click", () => {
+  show("sessionsModal");
+  showModalTab("sessions");
+  loadSessions();
+});
+
+$("sessionsTabBtn").addEventListener("click", () => showModalTab("sessions"));
+$("lotteryTabBtn").addEventListener("click", () => {
+  showModalTab("lottery");
+  loadLottery();
+});
+
+function showModalTab(tab) {
+  const lottery = tab === "lottery";
+  $("sessionsView").classList.toggle("hidden", lottery);
+  $("lotteryView").classList.toggle("hidden", !lottery);
+  $("sessionsTabBtn").classList.toggle("active", !lottery);
+  $("lotteryTabBtn").classList.toggle("active", lottery);
+}
+
+$("closeSessionsBtn").addEventListener("click", () => {
+  hide("sessionsModal");
+});
+
+$("sessionsModal").addEventListener("click", event => {
+  if (event.target === $("sessionsModal")) {
+    hide("sessionsModal");
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" &&
+      !$("sessionsModal").classList.contains("hidden")) {
+    hide("sessionsModal");
+  }
+});
+
+
+/* =========================================
+   VALITUN KÄYTTÄJÄN PELISESSIOT
+========================================= */
+
+$("userSessionsRefreshBtn").addEventListener("click", () => {
+  if (selected) loadUserSessions(selected.id);
+});
+
+async function loadUserSessions(userId, silent = false) {
+  if ($("userSessionsRefreshBtn").disabled && !silent) return;
+  const list = $("userSessionsList");
+  const refresh = $("userSessionsRefreshBtn");
+  if (!silent) {
+    list.innerHTML = "";
+    clearMessage("userSessionsMsg");
+    const loading = document.createElement("div");
+    loading.className = "muted";
+    loading.textContent = "Ladataan käyttäjän pelisessioita...";
+    list.appendChild(loading);
+    refresh.disabled = true;
+  }
+  try {
+    const data = await adminCall({ action: "sessions" });
+    if (!selected || selected.id !== userId) return;
+    const sessions = (Array.isArray(data.sessions) ? data.sessions : [])
+      .filter(session => session.user_id === userId);
+    list.innerHTML = "";
+    if (!sessions.length) {
+      const empty = document.createElement("div");
+      empty.className = "muted";
+      empty.textContent = "Käyttäjällä ei ole aktiivisia pelisessioita.";
+      list.appendChild(empty);
+      message("userSessionsMsg", "Aktiivisia sessioita: 0", "info");
+      return;
+    }
+    sessions.forEach(session => {
+      const item = document.createElement("div");
+      item.className = "session-item";
+      const info = document.createElement("div");
+      info.className = "session-info grow";
+      const title = document.createElement("strong");
+      title.textContent = session.game || "Tuntematon peli";
+      const meta = document.createElement("div");
+      meta.className = "session-meta";
+      meta.textContent = "Pelissä: " + formatNumber(session.balance) + " cr" +
+        " · Aloitettu: " + formatDate(session.created_at) +
+        (session.detail ? " · " + session.detail : "") +
+        " · Tyyppi: " + (session.kind === "blackjack" ? "Blackjack" : "Pelisessio");
+      info.append(title, meta);
+      const close = document.createElement("button");
+      close.className = "danger";
+      close.type = "button";
+      close.textContent = "Lopeta sessio";
+      close.addEventListener("click", () => closeUserGameSession(session, close, userId));
+      item.append(info, close);
+      list.appendChild(item);
+    });
+    message("userSessionsMsg", "Aktiivisia sessioita: " + sessions.length, "ok");
+  } catch (error) {
+    if (!silent) {
+      list.innerHTML = "";
+      message("userSessionsMsg", error.message, "error");
+    } else {
+      console.error("Käyttäjän sessioiden hiljainen päivitys epäonnistui:", error);
+    }
+  } finally {
+    if (!silent) refresh.disabled = false;
+  }
+}
+
+async function closeUserGameSession(session, button, userId) {
+  button.disabled = true;
+  button.textContent = "Lopetetaan...";
+  try {
+    const data = await adminCall({ action: "close_session", session_id: session.id, kind: session.kind });
+    const result = data.result || {};
+    message("userSessionsMsg", "Sessio lopetettu. Palautettu " +
+      formatNumber(result.returned) + " cr. Lompakon saldo: " +
+      formatNumber(result.wallet_balance) + " cr.", "ok");
+    await loadUserSessions(userId);
+  } catch (error) {
+    message("userSessionsMsg", error.message, "error");
+    button.disabled = false;
+    button.textContent = "Lopeta sessio";
+  }
+}
+
+
+/* =========================================
+   PELISESSIOIDEN HALLINTA
+========================================= */
+
+$("sessionsRefreshBtn").addEventListener("click", loadSessions);
+
+async function loadSessions(silent = false) {
+  if ($("sessionsRefreshBtn").disabled && !silent) return;
+  const list = $("sessionList");
+  const refreshButton = $("sessionsRefreshBtn");
+
+  if (!silent) {
+    refreshButton.disabled = true;
+    list.innerHTML = "";
+    clearMessage("sessionMsg");
+    const loading = document.createElement("div");
+    loading.className = "muted";
+    loading.textContent = "Ladataan pelisessioita...";
+    list.appendChild(loading);
+  }
+
+  try {
+    const data = await adminCall({ action: "sessions" });
+    const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+
+    list.innerHTML = "";
+
+    if (!sessions.length) {
+      message("sessionMsg", "Aktiivisia pelisessioita ei löytynyt.", "info");
+      return;
+    }
+
+    sessions.forEach(session => {
+      const item = document.createElement("div");
+      item.className = "session-item";
+
+      const info = document.createElement("div");
+      info.className = "session-info grow";
+
+      const title = document.createElement("strong");
+      title.textContent =
+        (session.display_name || "Tuntematon käyttäjä") + " · " +
+        (session.game || "Tuntematon peli");
+
+      const meta = document.createElement("div");
+      meta.className = "session-meta";
+      meta.textContent =
+        "Pelissä: " + formatNumber(session.balance) + " cr" +
+        " · Aloitettu: " + formatDate(session.created_at) +
+        (session.detail ? " · " + session.detail : "");
+
+      info.append(title, meta);
+
+      const closeBtn = document.createElement("button");
+      closeBtn.className = "danger";
+      closeBtn.textContent = "Lopeta sessio";
+
+      closeBtn.addEventListener("click", () => {
+        closeGameSession(session, closeBtn);
+      });
+
+      item.append(info, closeBtn);
+      list.appendChild(item);
+    });
+
+    message("sessionMsg", "Aktiivisia sessioita: " + sessions.length, "ok");
+
+  } catch (error) {
+    if (!silent) {
+      list.innerHTML = "";
+      message("sessionMsg", error.message, "error");
+    } else {
+      console.error("Sessioiden hiljainen päivitys epäonnistui:", error);
+    }
+  } finally {
+    if (!silent) refreshButton.disabled = false;
+  }
+}
+
+
+async function closeGameSession(session, button) {
+  button.disabled = true;
+  button.textContent = "Lopetetaan...";
+  clearMessage("sessionMsg");
+
+  try {
+    const data = await adminCall({
+      action: "close_session",
+      session_id: session.id,
+      kind: session.kind
+    });
+
+    const result = data.result || {};
+
+    message(
+      "sessionMsg",
+      "Sessio lopetettu. Käyttäjälle palautettiin " +
+      formatNumber(result.returned) +
+      " krediittiä. Uusi lompakon saldo: " +
+      formatNumber(result.wallet_balance) + ".",
+      "ok"
+    );
+
+    await loadSessions();
+
+  } catch (error) {
+    message("sessionMsg", error.message, "error");
+    button.disabled = false;
+    button.textContent = "Lopeta sessio";
+  }
+}
+
+
+/* =========================================
+   LOTON HALLINTA
+========================================= */
+
+$("lotteryRefreshBtn").addEventListener("click", loadLottery);
+
+async function loadLottery(silent = false) {
+  if ($("lotteryRefreshBtn").disabled && !silent) return;
+  const list = $("lotteryList");
+  const button = $("lotteryRefreshBtn");
+  if (!silent) {
+    button.disabled = true;
+    list.innerHTML = "";
+    clearMessage("lotteryMsg");
+    const loading = document.createElement("div");
+    loading.className = "muted";
+    loading.textContent = "Ladataan lotto-osallistumisia...";
+    list.appendChild(loading);
+  }
+
+  try {
+    const data = await adminCall({ action: "lottery_entries" });
+    const entries = Array.isArray(data.entries) ? data.entries : [];
+    list.innerHTML = "";
+
+    if (!entries.length) {
+      message("lotteryMsg", "Lotto-osallistumisia ei löytynyt.", "info");
+      return;
+    }
+
+    for (const entry of entries) {
+      const item = document.createElement("div");
+      item.className = "lottery-item";
+      const info = document.createElement("div");
+      info.className = "lottery-info grow";
+      const title = document.createElement("strong");
+      title.textContent = `${entry.display_name || "Tuntematon käyttäjä"} · ${entry.draw_date}`;
+      const meta = document.createElement("div");
+      meta.className = "lottery-meta";
+      const picked = Array.isArray(entry.picked) ? entry.picked.join(", ") : "–";
+      const settled = !!entry.settled_at || (Array.isArray(entry.drawn) && entry.drawn.length > 0);
+      meta.textContent = `Numerot: ${picked} · Panos: ${formatNumber(entry.bet)} cr · Voitto: ${formatNumber(entry.payout)} cr · ${settled ? "Arvottu / käsitelty" : "Arvontaa odottava"}`;
+      info.append(title, meta);
+      item.appendChild(info);
+
+      const removable = !settled && Number(entry.payout || 0) === 0;
+      if (removable) {
+        const remove = document.createElement("button");
+        remove.className = "danger";
+        remove.textContent = "Poista ja palauta panos";
+        remove.addEventListener("click", () => removeLotteryEntry(entry, remove));
+        item.appendChild(remove);
+      }
+      list.appendChild(item);
+    }
+    message("lotteryMsg", `Lotto-osallistumisia: ${entries.length}.`, "ok");
+  } catch (error) {
+    if (!silent) {
+      list.innerHTML = "";
+      message("lotteryMsg", error.message, "error");
+    } else {
+      console.error("Loton hiljainen päivitys epäonnistui:", error);
+    }
+  } finally {
+    if (!silent) button.disabled = false;
+  }
+}
+
+async function removeLotteryEntry(entry, button) {
+  const name = entry.display_name || "Tuntematon käyttäjä";
+  const bet = Number(entry.bet || 0);
+  const confirmed = confirm(
+    `Poistetaanko käyttäjän ${name} lotto-osallistuminen päivältä ${entry.draw_date}?\n\n` +
+    `Panos ${formatNumber(bet)} krediittiä palautetaan käyttäjän lompakkoon.`
+  );
+  if (!confirmed) return;
+
+  button.disabled = true;
+  button.textContent = "Poistetaan...";
+  clearMessage("lotteryMsg");
+  try {
+    const data = await adminCall({
+      action: "remove_lottery_entry",
+      user_id: entry.user_id,
+      draw_date: entry.draw_date
+    });
+    const result = data.result || {};
+    message(
+      "lotteryMsg",
+      `Osallistuminen poistettu. ${formatNumber(result.returned)} krediittiä palautettu. Uusi saldo: ${formatNumber(result.wallet_balance)} krediittiä.`,
+      "ok"
+    );
+    await loadLottery();
+  } catch (error) {
+    message("lotteryMsg", error.message, "error");
+    button.disabled = false;
+    button.textContent = "Poista ja palauta panos";
+  }
+}
+
+
+/* =========================================
+   KIRJAUTUMINEN
+========================================= */
+
+$("loginBtn").addEventListener("click", login);
+
+$("loginPassword").addEventListener("keydown", event => {
+  if (event.key === "Enter") login();
+});
+
+$("loginEmail").addEventListener("keydown", event => {
+  if (event.key === "Enter") login();
+});
+
+async function login() {
+  const username = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
+
+  if (!username || !password) {
+    message("loginMsg", "Anna tunnus ja salasana.", "error");
+    return;
+  }
+
+  $("loginBtn").disabled = true;
+  clearMessage("loginMsg");
+
+  try {
+    const email = username.toLowerCase() === "admin"
+      ? ADMIN_EMAIL
+      : username;
+
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    if (data.user?.app_metadata?.is_admin !== true) {
+      await db.auth.signOut();
+      throw new Error("Tällä käyttäjällä ei ole admin-oikeuksia.");
+    }
+
+    showAdmin();
+
+  } catch (error) {
+    message("loginMsg", error.message, "error");
+  } finally {
+    $("loginBtn").disabled = false;
+  }
+}
+
+
+/* =========================================
+   ULOS KIRJAUTUMINEN
+========================================= */
+
+$("logoutBtn").addEventListener("click", async () => {
+  await db.auth.signOut();
+
+  selected = null;
+  currentUsers = [];
+
+  hide("sessionsModal");
+  hide("adminPanel");
+  show("loginPanel");
+  hide("userPanel");
+
+  $("loginPassword").value = "";
+});
+
+
+/* =========================================
+   ADMIN-NÄKYMÄ
+========================================= */
+
+function showAdmin() {
+  hide("loginPanel");
+  show("adminPanel");
+  hide("userPanel");
+  hide("sessionsModal");
+
+  $("userList").innerHTML = "";
+  $("historyList").innerHTML = "";
+  $("userSessionsList").innerHTML = "";
+
+  selected = null;
+}
+
+
+/* =========================================
+   ISTUNNON PALAUTUS
+========================================= */
+
+async function restoreSession() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error || !data.session) return;
+
+  const { data: userData, error: userError } =
+    await db.auth.getUser();
+
+  if (userError || userData.user?.app_metadata?.is_admin !== true) {
+    await db.auth.signOut();
+    return;
+  }
+
+  showAdmin();
+}
+
+restoreSession();
+
+
+/* =========================================
+   KÄYTTÄJÄHAKU
+========================================= */
+
+$("searchBtn").addEventListener("click", searchUsers);
+
+$("searchInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") searchUsers();
+});
+
+async function searchUsers(silent = false) {
+  if ($("searchBtn").disabled) return;
+  const query = $("searchInput").value.trim();
+  hasSearchedUsers = true;
+
+  $("searchBtn").disabled = true;
+  if (!silent) {
+    $("userList").innerHTML = "";
+    clearMessage("searchMsg");
+  }
+
+  try {
+    const data = await adminCall({
+      action: "search",
+      query
+    });
+
+    currentUsers = data.users || [];
+
+    if (selected) {
+      const refreshed = currentUsers.find(user => user.id === selected.id);
+      if (refreshed) {
+        selected = refreshed;
+        $("userName").textContent = refreshed.display_name || "Ei näyttönimeä";
+        $("userEmail").textContent = refreshed.email || "–";
+        $("userBalance").textContent = formatNumber(refreshed.balance);
+        $("createdAt").textContent = formatDate(refreshed.created_at);
+        updateBanButton(refreshed);
+      }
+    }
+
+    if (!currentUsers.length) {
+      if (!silent) message("searchMsg", "Käyttäjiä ei löytynyt.", "info");
+      return;
+    }
+
+    renderUsers();
+
+    if (!silent) message("searchMsg", "Löytyi " + currentUsers.length + " käyttäjää.", "ok");
+
+  } catch (error) {
+    message("searchMsg", error.message, "error");
+  } finally {
+    $("searchBtn").disabled = false;
+  }
+}
+
+
+function renderUsers() {
+  $("userList").innerHTML = "";
+
+  currentUsers.forEach(user => {
+    const item = document.createElement("div");
+
+    item.className = "user-item" +
+      (selected?.id === user.id ? " selected" : "");
+
+    const left = document.createElement("div");
+    left.className = "grow";
+
+    const name = document.createElement("div");
+    name.className = "user-name";
+    name.textContent = user.display_name || "Ei näyttönimeä";
+
+    const email = document.createElement("div");
+    email.className = "user-email";
+    email.textContent = user.email || "Ei sähköpostia";
+
+    left.append(name, email);
+
+    const balance = document.createElement("strong");
+    balance.textContent = formatNumber(user.balance) + " cr";
+
+    item.append(left, balance);
+
+    item.addEventListener("click", () => selectUser(user));
+
+    $("userList").appendChild(item);
+  });
+}
+
+
+/* =========================================
+   KÄYTTÄJÄN VALINTA
+========================================= */
+
+function selectUser(user) {
+  selected = user;
+
+  show("userPanel");
+
+  $("userName").textContent =
+    user.display_name || "Ei näyttönimeä";
+
+  $("userEmail").textContent =
+    user.email || "–";
+
+  $("userBalance").textContent =
+    formatNumber(user.balance);
+
+  $("createdAt").textContent =
+    formatDate(user.created_at);
+
+  updateBanButton(user);
+
+  $("historyList").innerHTML = "";
+  $("userSessionsList").innerHTML = '<div class="muted">Ladataan pelisessioita...</div>';
+  loadUserSessions(user.id);
+
+  clearMessage("userSessionsMsg");
+  clearMessage("adjustMsg");
+  clearMessage("banMsg");
+  clearMessage("deleteUserMsg");
+  clearMessage("historyMsg");
+
+  renderUsers();
+
+  $("userPanel").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+
+/* =========================================
+   ESTON TILA
+========================================= */
+
+function updateBanButton(user) {
+  const banned = !!user.banned_until;
+
+  $("accountStatus").textContent = banned
+    ? "Estetty: " + formatDate(user.banned_until)
+    : "Aktiivinen";
+
+  $("banBtn").textContent = banned
+    ? "Poista käyttäjän esto"
+    : "Estä käyttäjä";
+
+  $("banBtn").className = banned
+    ? "secondary"
+    : "danger";
+}
+
+
+/* =========================================
+   SALDON MUUTTAMINEN
+========================================= */
+
+$("addCreditsBtn").addEventListener("click", () => {
+  adjustBalance(1);
+});
+
+$("removeCreditsBtn").addEventListener("click", () => {
+  adjustBalance(-1);
+});
+
+async function adjustBalance(direction) {
+  if (!selected) return;
+
+  const amount = Number($("adjustAmount").value);
+
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    message(
+      "adjustMsg",
+      "Anna positiivinen kokonaisluku.",
+      "error"
+    );
+    return;
+  }
+
+  const delta = amount * direction;
+
+  const reason = $("adjustReason").value.trim() ||
+    "Ylläpidon saldomuutos";
+
+  $("addCreditsBtn").disabled = true;
+  $("removeCreditsBtn").disabled = true;
+
+  clearMessage("adjustMsg");
+
+  try {
+    const data = await adminCall({
+      action: "adjust",
+      user_id: selected.id,
+      delta,
+      reason
+    });
+
+    if (data.new_balance === null ||
+        data.new_balance === undefined) {
+      throw new Error(
+        "Palvelin ei palauttanut uutta saldoa."
+      );
+    }
+
+    selected.balance = Number(data.new_balance);
+
+    $("userBalance").textContent =
+      formatNumber(selected.balance);
+
+    message(
+      "adjustMsg",
+      "Saldo päivitetty. Uusi saldo: " +
+      formatNumber(selected.balance) + " krediittiä.",
+      "ok"
+    );
+
+    $("adjustAmount").value = "";
+
+    updateUserInList();
+    await loadHistory();
+
+  } catch (error) {
+    message("adjustMsg", error.message, "error");
+  } finally {
+    $("addCreditsBtn").disabled = false;
+    $("removeCreditsBtn").disabled = false;
+  }
+}
+
+
+function updateUserInList() {
+  currentUsers = currentUsers.map(user =>
+    user.id === selected.id
+      ? { ...user, balance: selected.balance }
+      : user
+  );
+
+  renderUsers();
+}
+
+
+/* =========================================
+   KÄYTTÄJÄN ESTÄMINEN / ESTON POISTO
+========================================= */
+
+$("banBtn").addEventListener("click", async () => {
+  if (!selected) return;
+
+  const currentlyBanned = !!selected.banned_until;
+
+  $("banBtn").disabled = true;
+  clearMessage("banMsg");
+
+  try {
+    const data = await adminCall({
+      action: "ban",
+      user_id: selected.id,
+      ban: !currentlyBanned
+    });
+
+    selected.banned_until = data.banned_until;
+
+    currentUsers = currentUsers.map(user =>
+      user.id === selected.id
+        ? {
+            ...user,
+            banned_until: data.banned_until
+          }
+        : user
+    );
+
+    updateBanButton({
+      ...selected,
+      banned_until: data.banned ? (
+        data.banned_until || "estetty"
+      ) : null
+    });
+
+    selected.banned_until = data.banned
+      ? (data.banned_until || "estetty")
+      : null;
+
+    message(
+      "banMsg",
+      data.banned
+        ? "Käyttäjä estettiin ja kirjattiin ulos " +
+          Number(data.sessions_revoked || 0) +
+          " aktiivisesta istunnosta."
+        : "Käyttäjän esto on poistettu.",
+      "ok"
+    );
+
+    renderUsers();
+
+  } catch (error) {
+    message("banMsg", error.message, "error");
+  } finally {
+    $("banBtn").disabled = false;
+  }
+});
+
+
+/* =========================================
+   KÄYTTÄJÄTILIN PYSYVÄ POISTO
+========================================= */
+
+$("deleteUserBtn").addEventListener("click", async () => {
+  if (!selected) return;
+
+  const target = selected;
+  const identity = target.email || target.display_name || target.id;
+  const confirmed = window.confirm(
+    `Haluatko varmasti poistaa käyttäjätilin ${identity} pysyvästi?\n\n` +
+    "Toimintoa ei voi perua. Käyttäjän saldo, pelisessiot, ostokset ja tapahtumahistoria poistetaan."
+  );
+  if (!confirmed) return;
+
+  const typed = window.prompt(
+    `Vahvista poisto kirjoittamalla POISTA:\n${identity}`
+  );
+  if (typed !== "POISTA") {
+    message("deleteUserMsg", "Poisto peruttiin: vahvistusteksti ei täsmännyt.", "info");
+    return;
+  }
+
+  $("deleteUserBtn").disabled = true;
+  clearMessage("deleteUserMsg");
+  try {
+    const result = await adminCall({ action: "delete_user", user_id: target.id });
+    currentUsers = currentUsers.filter(user => user.id !== target.id);
+    selected = null;
+    hide("userPanel");
+    renderUsers();
+    if (result.warning) {
+      message("searchMsg", `Käyttäjätili ${identity} poistettiin, mutta tietojen siivouksessa oli ongelmia: ${(result.cleanup_errors || []).join("; ")}`, "error");
+    } else {
+      message("searchMsg", `Käyttäjä ${identity} ja hänen tietonsa poistettiin pysyvästi.`, "ok");
+    }
+    $("userList").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (error) {
+    message("deleteUserMsg", error.message, "error");
+  } finally {
+    $("deleteUserBtn").disabled = false;
+  }
+});
+
+
+/* =========================================
+   TAPAHTUMAHISTORIA
+========================================= */
+
+$("historyBtn").addEventListener("click", loadHistory);
+
+async function loadHistory(silent = false) {
+  if (!selected) return;
+
+  if (!silent) {
+    $("historyBtn").disabled = true;
+    $("historyList").innerHTML = "";
+    clearMessage("historyMsg");
+  }
+
+  try {
+    const data = await adminCall({
+      action: "history",
+      user_id: selected.id
+    });
+
+    const transactions = data.transactions || [];
+
+    if (!transactions.length) {
+      message(
+        "historyMsg",
+        "Käyttäjällä ei ole tapahtumia.",
+        "info"
+      );
+      return;
+    }
+
+    transactions.forEach(transaction => {
+      const item = document.createElement("div");
+      item.className = "history-item";
+
+      const left = document.createElement("div");
+
+      const title = document.createElement("strong");
+      title.textContent =
+        transaction.event_type || "Tapahtuma";
+
+      const details = document.createElement("div");
+      details.className = "muted";
+      details.textContent =
+        (transaction.game || "Yleinen") +
+        " · " + formatDate(transaction.created_at);
+
+      left.append(title, details);
+
+      const amount = document.createElement("strong");
+
+      const value = Number(transaction.amount || 0);
+
+      amount.textContent =
+        (value > 0 ? "+" : "") + formatNumber(value);
+
+      amount.className = value >= 0
+        ? "amount-positive"
+        : "amount-negative";
+
+      item.append(left, amount);
+
+      $("historyList").appendChild(item);
+    });
+
+  } catch (error) {
+    if (!silent) message("historyMsg", error.message, "error");
+    else console.error("Historian hiljainen päivitys epäonnistui:", error);
+  } finally {
+    if (!silent) $("historyBtn").disabled = false;
+  }
+}
+
+
+/* =========================================
+   AUTOMAATTINEN ULOSKIRJAUS
+========================================= */
+
+/* =========================================
+   AUTOMAATTINEN PÄIVITYS 2 SEKUNNIN VÄLEIN
+========================================= */
+
+setInterval(async () => {
+  if ($("adminPanel").classList.contains("hidden") || automaticRefreshBusy) return;
+  automaticRefreshBusy = true;
+
+  try {
+    // Päivitä käyttäjälista ja valitun käyttäjän perustiedot.
+    if (hasSearchedUsers) await searchUsers(true);
+
+    // Valitun käyttäjän pelisessiot ja tapahtumahistoria.
+    if (selected) {
+      await loadUserSessions(selected.id, true);
+      await loadHistory(true);
+    }
+
+    // Päivitä ylläpitomodaalin aktiivinen välilehti.
+    if (!$("sessionsModal").classList.contains("hidden")) {
+      if (!$("sessionsView").classList.contains("hidden")) {
+        await loadSessions(true);
+      } else if (!$("lotteryView").classList.contains("hidden")) {
+        await loadLottery(true);
+      }
+    }
+  } catch (error) {
+    console.error("Automaattinen päivitys epäonnistui:", error);
+  } finally {
+    automaticRefreshBusy = false;
+  }
+}, 2000);
+
+
+db.auth.onAuthStateChange(async (event, session) => {
+  if (event === "SIGNED_OUT") {
+    hide("sessionsModal");
+    hide("adminPanel");
+    show("loginPanel");
+  }
+});
+
+</script>
+</body>
+</html>
