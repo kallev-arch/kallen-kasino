@@ -1685,11 +1685,16 @@ async function pokerCall(action,extra={}){
   return data;
 }
 
+let pokerRenderedStreet=null;
+
 function pokerRender(data){
   pokerState=data.state;
   setBalance("poker",data.game_balance);
 
   const s=pokerState;
+  const streetKey=String(s.hand_no)+":"+String(s.stage);
+  const redealHoleCards=streetKey!==pokerRenderedStreet;
+  pokerRenderedStreet=streetKey;
 
   const previousBoard=[...$("pkBoard").children].map(node=>node.textContent);
   $("pkPot").textContent=fmt(s.pot);
@@ -1720,19 +1725,29 @@ function pokerRender(data){
 
     const cards=document.createElement("div");
     cards.className="cards";
+    const holeCardEls=[];
 
     (p.cards||[]).forEach(c=>{
       const el=document.createElement("div");
       const txt=cardText(c);
       el.className="card"+(/[♥♦]/.test(txt)?" red":"")+(c?.hidden?" back":"");
       el.textContent=txt;
-      el.classList.add("deal-in");
       el.style.setProperty("--deal-index",cards.children.length);
       cards.appendChild(el);
+      holeCardEls.push(el);
     });
 
     box.append(title,chips,cards);
     $("pkSeats").appendChild(box);
+
+    // Re-deal both hole cards visibly whenever a new street begins.
+    if(redealHoleCards){
+      holeCardEls.forEach(el=>{
+        el.classList.remove("deal-in");
+        void el.offsetWidth;
+        el.classList.add("deal-in");
+      });
+    }
   });
 
   const myTurn=s.status==="active"&&s.turn===0;
