@@ -396,6 +396,11 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .leaderboard-profit{text-align:right;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
 .leaderboard-profit.positive{color:#61d99b}
 .leaderboard-profit.negative{color:#e88989}
+.leaderboard-shop-items{display:flex;flex-wrap:wrap;gap:6px;min-width:160px}
+.leaderboard-shop-item{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #ffffff20;border-radius:999px;background:#ffffff0a;color:#e9dfbd;font-size:12px;font-weight:700;white-space:nowrap}
+.leaderboard-shop-item.rarity-legendary{border-color:#e8c87988;color:#f2d78e;background:#d8b65b14}
+.leaderboard-shop-item.rarity-epic{border-color:#b58be888;color:#d7b6ff}
+.leaderboard-shop-item.rarity-rare{border-color:#76aee888;color:#a8d5ff}
 .leaderboard-updated{text-align:right;margin-top:12px;font-size:12px}
 @media(max-width:560px){
  .leaderboard-table th,.leaderboard-table td{padding:12px 10px;font-size:13px}
@@ -577,8 +582,8 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <p class="muted">Järjestys perustuu pelien nettotulokseen. Ylläpidon saldomuutoksia ei lasketa mukaan.</p>
         <div class="leaderboard-table-wrap">
           <table class="leaderboard-table">
-            <thead><tr><th>Sija</th><th>Pelaaja</th><th>Nettovoitto</th></tr></thead>
-            <tbody id="leaderboardRows"><tr><td colspan="3">Lataa tulokset valitsemalla Leaderboard.</td></tr></tbody>
+            <thead><tr><th>Sija</th><th>Pelaaja</th><th>Shop-ostokset</th><th>Nettovoitto</th></tr></thead>
+            <tbody id="leaderboardRows"><tr><td colspan="4">Lataa tulokset valitsemalla Leaderboard.</td></tr></tbody>
           </table>
         </div>
         <p id="leaderboardUpdated" class="muted leaderboard-updated"></p>
@@ -1178,24 +1183,39 @@ function setBalance(game,n){
 
 async function loadLeaderboard(){
   const rows=$("leaderboardRows");
-  rows.innerHTML="<tr><td colspan='3'>Ladataan tuloksia…</td></tr>";
+  rows.innerHTML="<tr><td colspan='4'>Ladataan tuloksia…</td></tr>";
   const {data,error}=await db.rpc("get_casino_leaderboard");
   if(error)throw error;
   rows.innerHTML="";
   if(!data||data.length===0){
-    rows.innerHTML="<tr><td colspan='3'>Ei vielä tuloksia.</td></tr>";
+    rows.innerHTML="<tr><td colspan='4'>Ei vielä tuloksia.</td></tr>";
   }else{
     data.forEach(item=>{
       const tr=document.createElement("tr");
       const rank=document.createElement("td");
       const player=document.createElement("td");
+      const collection=document.createElement("td");
       const profit=document.createElement("td");
       rank.className="leaderboard-rank";
       rank.textContent=Number(item.rank_no)===1?"🥇":Number(item.rank_no)===2?"🥈":Number(item.rank_no)===3?"🥉":String(item.rank_no);
       player.textContent=item.player_name||"Pelaaja";
+      collection.className="leaderboard-shop-items";
+      const owned=Array.isArray(item.shop_items)?item.shop_items:[];
+      if(owned.length){
+        owned.forEach(shopItem=>{
+          const tag=document.createElement("span");
+          tag.className="leaderboard-shop-item rarity-"+String(shopItem.rarity||"common").replace(/[^a-z0-9_-]/gi,"");
+          tag.textContent=(shopItem.icon||"")+(shopItem.name?" "+shopItem.name:"");
+          tag.title=shopItem.name||"Shop-tuote";
+          collection.appendChild(tag);
+        });
+      }else{
+        collection.textContent="—";
+        collection.classList.add("muted");
+      }
       profit.className=Number(item.net_profit)>=0?"leaderboard-profit positive":"leaderboard-profit negative";
       profit.textContent=fmt(item.net_profit)+" krediittiä";
-      tr.append(rank,player,profit);
+      tr.append(rank,player,collection,profit);
       rows.appendChild(tr);
     });
   }
