@@ -558,7 +558,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
       <img id="headerAvatar" class="header-avatar hidden" alt="Profiilikuva" width="36" height="36"><div id="playerIdentity" class="player-identity"></div>
       <div class="row">
         <div class="wallet">Lompakko: <b id="walletBalance">—</b> krediittiä</div>
-        <button id="accountSettingsOpen" class="secondary" type="button">⚙ Tiliasetukset</button>
+        <button id="soundToggle" class="secondary" type="button" aria-pressed="true" title="Äänitehosteet päällä">🔊 Äänet</button>\n        <button id="accountSettingsOpen" class="secondary" type="button">⚙ Tiliasetukset</button>
         <button id="logout" class="secondary">Kirjaudu ulos</button>
       </div>
     </header>
@@ -1143,6 +1143,13 @@ const SUPABASE_KEY="sb_publishable_QvVwDPYF_IRqhRc9H1hmhA_a4VXwx3b";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString("fi-FI");
+$("soundToggle")?.addEventListener("click",()=>{
+  soundEnabled=!soundEnabled;
+  if(soundEnabled)audioReady();
+  updateSoundButton();
+  if(soundEnabled)playSound("click");
+});
+
 const msg=(s,err=false)=>{
   $("globalMsg").textContent=s||"";
   $("globalMsg").style.color=err?"#ff9999":"#8ce0b1";
@@ -1156,6 +1163,56 @@ let bjSession=null;
 let pokerState=null;
 let busy=false;
 let signup=false;
+
+// Äänitehosteet: syntetisoidaan Web Audio API:lla, ei ulkoisia tiedostoja.
+let soundEnabled=true;
+let audioContext=null;
+function audioReady(){
+  if(!soundEnabled)return null;
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)return null;
+    if(!audioContext)audioContext=new Ctx();
+    if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
+    return audioContext;
+  }catch(_){return null;}
+}
+function tone(freq,duration=.09,type="sine",volume=.045,when=0,slide=0){
+  const ctx=audioReady();if(!ctx)return;
+  try{
+    const start=ctx.currentTime+when,osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(Math.max(30,freq),start);
+    if(slide)osc.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),start+duration);
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(volume,start+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start(start);osc.stop(start+duration+.02);
+  }catch(_){}
+}
+function playSound(kind){
+  if(!soundEnabled)return;
+  const patterns={
+    card:()=>tone(620,.055,"triangle",.025,0,-170),
+    chip:()=>{tone(900,.045,"square",.018);tone(1250,.05,"triangle",.015,.035);},
+    reel:()=>tone(180,.09,"sawtooth",.018,0,180),
+    stop:()=>tone(420,.075,"triangle",.035,0,-130),
+    win:()=>[523,659,784,1047].forEach((n,i)=>tone(n,.19,"sine",.045,i*.095)),
+    lose:()=>[330,247,196].forEach((n,i)=>tone(n,.2,"triangle",.035,i*.11,-30)),
+    bounce:()=>tone(250+Math.random()*180,.045,"sine",.025),
+    wheel:()=>tone(260,.16,"sawtooth",.022,0,540),
+    dice:()=>{tone(360,.07,"square",.025);tone(510,.07,"square",.02,.08);},
+    click:()=>tone(520,.035,"sine",.018)
+  };
+  (patterns[kind]||patterns.click)();
+}
+function updateSoundButton(){
+  const b=$("soundToggle");if(!b)return;
+  b.textContent=soundEnabled?"🔊 Äänet":"🔇 Äänet";
+  b.setAttribute("aria-pressed",String(soundEnabled));
+  b.title=soundEnabled?"Äänitehosteet päällä":"Äänitehosteet pois päältä";
+}
+
 let crapsPoint=null;
 let threeCardAnte=0;
 let dlSelected=new Set();
@@ -1210,6 +1267,22 @@ function validAmount(id,min=1){
 async function callRpc(name,args){
   const {data,error}=await db.rpc(name,args);
   if(error)throw error;
+  if(name==="casino_slots_spin"||name==="casino_slots_spin_five"||name==="casino_slots_spin_theme"){
+    if(Number(data?.net)>0)playSound("win");
+  }else if(name==="casino_roulette_spin"||name==="casino_big_wheel_spin"){
+    playSound("wheel");if(data?.won)playSound("win");else playSound("lose");
+  }else if(name==="casino_craps_roll"||name==="casino_sicbo_play"){
+    playSound("dice");if(data?.result==="win"||data?.won)playSound("win");else if(data?.result==="lose")playSound("lose");
+  }else if(name==="casino_plinko_drop"){
+    playSound("bounce");if(Number(data?.payout)>Number(data?.bet))playSound("win");
+  }else if(name==="casino_mines_action"){
+    if(data?.hit_mine)playSound("lose");else if(data?.last_result==="cashout")playSound("win");else playSound("bounce");
+  }else if(name==="casino_keno_draw"||name==="casino_daily_lottery_draw"){
+    if(Number(data?.payout)>0)playSound("win");else playSound("lose");
+  }else if(name==="casino_baccarat_play"||name==="casino_three_card_action"||name==="casino_video_poker_action"||name==="casino_dragon_tiger_play"){
+    if(data?.outcome==="win"||Number(data?.net)>0||Number(data?.payout)>0)playSound("win");
+    else if(data?.outcome==="lose"||data?.result==="lose")playSound("lose");
+  }else playSound("chip");
   return data;
 }
 
@@ -1379,6 +1452,7 @@ async function shopEquip(itemId){
 
 function switchGame(game){
   activeGame=game;
+  updateSoundButton();
   games.forEach(g=>{
     $(g).classList.toggle("hidden",g!==game);
   });
@@ -1593,6 +1667,7 @@ function renderCards(el,cards){
     if(i>=previous.length||previous[i]!==txt){
       d.classList.add("deal-in");
       d.style.setProperty("--deal-index",i);
+      playSound("card");
     }
     el.appendChild(d);
   });
@@ -1686,6 +1761,12 @@ async function pokerCall(action,extra={}){
 
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
+  if(action==="fold")playSound("chip");
+  else if(action==="raise"||action==="call"||action==="check")playSound("chip");
+  if(data?.state?.status==="complete"){
+    const won=Number(data?.state?.players?.[0]?.stack||0)>Number(data?.state?.players?.[0]?.starting_stack||0);
+    if(won)playSound("win");
+  }
   return data;
 }
 
@@ -1829,6 +1910,7 @@ async function slotStopRoll(roll,symbols){
     clearInterval(timers[i]);
     nodes[i].textContent=symbols[i]??nodes[i].textContent;
     nodes[i].classList.add("slot-stopping");
+    playSound("stop");
   }
   await new Promise(resolve=>setTimeout(resolve,350));
   nodes.forEach(node=>node.classList.remove("slot-stopping"));
@@ -1841,7 +1923,7 @@ async function slotSpin(theme){
   void reels.offsetWidth;
   reels.classList.add("spinning");
   spinButton.disabled=true;
-  const roll=slotBeginRoll(reels);
+  const roll=slotBeginRoll(reels);\n    playSound("reel");
   try{
     let d;
     if(theme==="classic")d=await callRpc("casino_slots_spin",{p_session_id:sessions.slots,p_bet:bet});
