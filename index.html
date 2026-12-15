@@ -989,6 +989,7 @@ const msg=(s,err=false)=>{
 let user=null;
 let activeGame="blackjack";
 let sessions={};
+let slotSessionBalance=0;
 let bjSession=null;
 let pokerState=null;
 let busy=false;
@@ -1516,11 +1517,14 @@ async function pkCash(){
 
 // Themed slots use the same casino slots session and wallet ledger.
 async function slotStart(theme){
-  if(sessions.slots)throw new Error("Slot-sessio on jo aktiivinen. Kotiuta se ensin.");
   const p="sl_"+theme;
-  const d=await callRpc("casino_start_game",{p_game:"slots",p_buy_in:validAmount(p+"Buyin")});
-  sessions.slots=d.session_id;
-  setBalance("slots_"+theme,d.game_balance);
+  if(!sessions.slots){
+    const d=await callRpc("casino_start_game",{p_game:"slots",p_buy_in:validAmount(p+"Buyin")});
+    sessions.slots=d.session_id;
+    slotSessionBalance=Number(d.game_balance);
+    await wallet();
+  }
+  setBalance("slots_"+theme,slotSessionBalance);
   showGameSession("slots_"+theme,true);
 }
 async function slotSpin(theme){
@@ -1529,6 +1533,7 @@ async function slotSpin(theme){
   if(theme==="classic")d=await callRpc("casino_slots_spin",{p_session_id:sessions.slots,p_bet:bet});
   else d=await callRpc("casino_slots_spin_theme",{p_session_id:sessions.slots,p_bet:bet,p_theme:theme});
   d.symbols.forEach((v,i)=>$(p+"Reel"+i).textContent=v);
+  slotSessionBalance=Number(d.game_balance);
   setBalance("slots_"+theme,d.game_balance);
   $(p+"Result").textContent=d.symbols.join("  ")+" · kerroin ×"+d.multiplier+" · voitto "+fmt(d.payout)+" krediittiä"+(d.bonus?" · BONUS: "+d.bonus:"");
   await wallet();
@@ -1536,7 +1541,7 @@ async function slotSpin(theme){
 async function slotCash(theme){
   if(!sessions.slots)throw new Error("Aktiivista slot-sessiota ei löydy.");
   const d=await callRpc("casino_cash_out",{p_session_id:sessions.slots});
-  delete sessions.slots;showGameSession("slots_"+theme,false);setBalance("slots_"+theme,0);await wallet();msg("Kotiutettu "+fmt(d.returned)+" krediittiä.");
+  delete sessions.slots;slotSessionBalance=0;showGameSession("slots_"+theme,false);setBalance("slots_"+theme,0);await wallet();msg("Kotiutettu "+fmt(d.returned)+" krediittiä.");
 }
 
 // BACCARAT
@@ -2210,6 +2215,7 @@ async function restore(){
 
   for(const s of data||[]){
     sessions[s.game]=s.id;
+    if(s.game==="slots")slotSessionBalance=Number(s.balance);
     setBalance(s.game,s.balance);
     showGameSession(s.game,true);
 
@@ -2449,6 +2455,7 @@ gameMenuToggle.addEventListener("click",()=>{
 gameMenu.querySelectorAll("button[data-game]").forEach(b=>{
   b.addEventListener("click",()=>{
     switchGame(b.dataset.game);
+    if(b.dataset.game.startsWith("slots_")&&sessions.slots){showGameSession(b.dataset.game,true);setBalance(b.dataset.game,slotSessionBalance);}
     if(b.dataset.game==="leaderboard")run(loadLeaderboard);
     closeGameMenu();
   });
