@@ -136,6 +136,311 @@ h3{margin:8px 0}
 .game-menu button:hover,.game-menu button.active{background:#176344;border-color:#70c994}
 @media(max-width:450px){.game-menu{grid-template-columns:1fr}}
 
+
+/* KALLEN KASINO — VISUAALINEN UUDISTUS (CSS only; toiminnallisuus ennallaan) */
+:root{
+  color-scheme:dark;
+  --bg:#070d0b;
+  --panel:#101b17;
+  --panel2:#172720;
+  --line:#294638;
+  --green:#19b879;
+  --gold:#e7c477;
+  --text:#f2f7f3;
+  --muted:#9aafa3;
+  --red:#e15e5e;
+  --surface:#0b1410;
+  --shadow:0 18px 48px #0007;
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse at 50% -18%,#1d6848 0,transparent 47%),
+    radial-gradient(ellipse at 100% 30%,#132b20 0,transparent 36%),
+    linear-gradient(160deg,#080f0c,#070b09 65%,#0b1510);
+  background-attachment:fixed;
+  font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  letter-spacing:.01em;
+}
+#app{max-width:1180px;padding:26px 22px 40px}
+.brand{
+  font-size:clamp(25px,3vw,34px);
+  font-weight:950;
+  letter-spacing:.095em;
+  text-shadow:0 3px 22px #0008;
+}
+.brand span{
+  color:var(--gold);
+  text-shadow:0 0 24px #e7c47755;
+}
+.top{
+  padding:16px 19px;
+  margin:0 0 22px;
+  border:1px solid #ffffff12;
+  border-radius:20px;
+  background:linear-gradient(120deg,#13231bdf,#0d1712e8);
+  box-shadow:0 12px 34px #0005,inset 0 1px #ffffff0b;
+  backdrop-filter:blur(16px);
+}
+.wallet{
+  border:1px solid #4a805e;
+  border-radius:13px;
+  padding:11px 16px;
+  background:linear-gradient(135deg,#183b29,#10271c);
+  box-shadow:inset 0 1px #ffffff12,0 5px 16px #0004;
+  font-weight:650;
+}
+.wallet b{color:#f3d58c;font-size:17px}
+.panel{
+  position:relative;
+  overflow:hidden;
+  margin:16px 0;
+  padding:clamp(18px,2.4vw,27px);
+  border:1px solid #ffffff16;
+  border-radius:21px;
+  background:linear-gradient(145deg,#14221bfa,#0e1813fa 72%);
+  box-shadow:var(--shadow),inset 0 1px #ffffff0c;
+}
+.panel:before{
+  content:"";
+  position:absolute;
+  inset:0 18% auto;
+  height:1px;
+  background:linear-gradient(90deg,transparent,#d8bb7055,transparent);
+  pointer-events:none;
+}
+.auth{
+  max-width:470px;
+  margin:9vh auto;
+  padding:34px;
+  border-color:#d6b66c45;
+  background:linear-gradient(150deg,#17291f,#0c1511 78%);
+  box-shadow:0 28px 80px #0009,0 0 55px #1a9c5c16,inset 0 1px #ffffff12;
+}
+.auth .brand{margin-bottom:26px;text-align:center;font-size:31px}
+.auth h2{margin:0 0 22px;text-align:center;font-size:23px}
+.field{gap:8px;margin:14px 0}
+.field label{font-size:12px;font-weight:750;letter-spacing:.075em;text-transform:uppercase;color:#a9c0b1}
+.field input,.field select,input,select{
+  min-height:44px;
+  border:1px solid #385847;
+  border-radius:12px;
+  padding:11px 13px;
+  color:#f4faf5;
+  background:linear-gradient(180deg,#0b1510,#09110d);
+  box-shadow:inset 0 2px 5px #0005;
+  outline:none;
+  transition:border-color .16s,box-shadow .16s,background .16s;
+}
+.field input:focus,.field select:focus,input:focus,select:focus{
+  border-color:#55c88c;
+  box-shadow:0 0 0 3px #22b87525,inset 0 2px 5px #0004;
+}
+button{
+  min-height:43px;
+  padding:11px 17px;
+  border:1px solid #45c98b55;
+  border-radius:12px;
+  background:linear-gradient(135deg,#20bd7b,#118653);
+  color:#f5fff8;
+  font-weight:800;
+  letter-spacing:.015em;
+  box-shadow:0 5px 14px #0004,inset 0 1px #ffffff25;
+  transition:transform .15s,filter .15s,box-shadow .15s,border-color .15s;
+}
+button:hover:not(:disabled){
+  filter:brightness(1.12);
+  transform:translateY(-1px);
+  box-shadow:0 8px 20px #0006,inset 0 1px #ffffff30;
+}
+button:active:not(:disabled){transform:translateY(0) scale(.985)}
+button:focus-visible{outline:3px solid #e7c477;outline-offset:3px}
+button.secondary{
+  color:#e0eee5;
+  border-color:#557363;
+  background:linear-gradient(135deg,#344d3e,#263a30);
+}
+button.gold{
+  color:#21190b;
+  border-color:#f1d38b;
+  background:linear-gradient(135deg,#f1d58f,#bb8b37);
+}
+button.danger{
+  color:#fff1f1;
+  border-color:#d66b6b88;
+  background:linear-gradient(135deg,#a94444,#742f35);
+}
+nav{gap:9px}
+nav button,.game-menu button{
+  border:1px solid #ffffff13;
+  background:linear-gradient(135deg,#20372b,#17291f);
+}
+nav button.active,.game-menu button.active{
+  border-color:#71d99c;
+  background:linear-gradient(135deg,#1a9b61,#126b43);
+  box-shadow:0 0 0 2px #4bd28a25,0 6px 16px #0004;
+}
+.game-menu-wrap{margin:0 0 20px;z-index:100}
+.game-menu-toggle{
+  min-height:58px;
+  padding:15px 20px;
+  border:1px solid #4b9b6b;
+  border-radius:16px;
+  background:linear-gradient(110deg,#176c45,#124a32 58%,#183b2b);
+  box-shadow:0 9px 24px #0005,inset 0 1px #ffffff25;
+  font-size:16px;
+}
+.game-menu{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+  padding:14px;
+  border:1px solid #4b6c56;
+  border-radius:18px;
+  background:#0b1510f5;
+  box-shadow:0 22px 55px #000c;
+  backdrop-filter:blur(18px);
+}
+.game-menu button{
+  min-height:47px;
+  padding:12px 14px;
+  border-radius:11px;
+  font-size:14px;
+}
+.gamehead{
+  padding-bottom:14px;
+  margin-bottom:18px;
+  border-bottom:1px solid #ffffff12;
+}
+.gamehead h2{font-size:clamp(21px,2.5vw,27px);font-weight:850;letter-spacing:-.025em}
+.balance{
+  padding:8px 13px;
+  border:1px solid #9a783b55;
+  border-radius:11px;
+  background:#2b2415;
+  color:#f0d48f;
+  font-size:16px;
+}
+.buybox{gap:10px}
+.buybox .field{min-width:150px}
+.notice{
+  padding:13px 15px;
+  border:1px solid #456b50;
+  border-radius:13px;
+  background:linear-gradient(120deg,#142b1d,#102018);
+  box-shadow:inset 0 1px #ffffff09;
+}
+.statgrid{gap:10px;margin:16px 0}
+.stat{
+  padding:13px 14px;
+  border:1px solid #ffffff14;
+  border-radius:14px;
+  background:linear-gradient(145deg,#17271e,#0d1711);
+  box-shadow:inset 0 1px #ffffff0b;
+}
+.stat small{font-size:11px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:#9eb5a5}
+.stat b{display:block;margin-top:3px;color:#f1d58f;font-size:20px;font-variant-numeric:tabular-nums}
+.tablefelt,.poker-table{
+  border:1px solid #4c9a6c;
+  border-radius:28px;
+  background:
+    radial-gradient(ellipse at 50% 35%,#20794f,#0e4b31 68%,#092c1e);
+  box-shadow:inset 0 0 45px #001c10aa,0 13px 28px #0006;
+}
+.tablefelt{padding:27px 18px}
+.poker-table{padding:20px;min-height:280px}
+.seat{
+  border:1px solid #5b876a;
+  border-radius:13px;
+  background:linear-gradient(145deg,#183c2a,#10251a);
+  box-shadow:0 5px 12px #0004;
+}
+.seat.you{border:2px solid var(--gold);box-shadow:0 0 0 2px #e7c47725,0 5px 16px #0005}
+.card{
+  width:52px;height:72px;
+  border-radius:9px;
+  box-shadow:0 5px 12px #0007;
+  font-size:21px;
+}
+.reel{
+  width:clamp(72px,10vw,100px);
+  height:clamp(72px,10vw,100px);
+  border:1px solid #f4d98d;
+  border-radius:17px;
+  background:linear-gradient(145deg,#fff9e9,#d8c99e);
+  box-shadow:inset 0 0 0 4px #b58c3f,0 10px 24px #0007;
+}
+.roulette-number,.wheel-result{
+  border:6px solid #e7c477;
+  box-shadow:0 9px 28px #0008,inset 0 0 0 2px #ffffff22;
+}
+.log{
+  border:1px solid #ffffff13;
+  border-radius:12px;
+  background:#09120d;
+  color:#b3c5b8;
+  line-height:1.7;
+}
+.number-grid button{
+  min-height:39px;
+  border:1px solid #ffffff17;
+  border-radius:9px;
+  background:linear-gradient(145deg,#203b2c,#15281d);
+}
+.number-grid button.selected{
+  border-color:#f1d58f;
+  background:linear-gradient(145deg,#f1d58f,#b98b3b);
+  color:#1b160d;
+  box-shadow:0 0 0 2px #f1d58f35,0 4px 12px #0005;
+}
+.mines-grid button{
+  border:1px solid #70ad83;
+  border-radius:13px;
+  background:linear-gradient(145deg,#286b46,#153d2a);
+  box-shadow:0 5px 12px #0005,inset 0 1px #ffffff22;
+}
+.mines-grid button.safe{background:linear-gradient(145deg,#c8e8c9,#78b98b);color:#123321}
+.mines-grid button.mine{background:linear-gradient(145deg,#d65c5c,#842d35)}
+.tower-doors button{border-radius:13px;box-shadow:0 6px 15px #0005,inset 0 1px #ffffff22}
+.horse-track{border-radius:15px;background:#0a150e;border-color:#ffffff18}
+.rocket-stage{
+  border:1px solid #ffffff16;
+  background:radial-gradient(ellipse at 50% 100%,#1b6545,#111e17 70%);
+  box-shadow:inset 0 0 40px #0005;
+}
+.foot{padding:26px 10px;color:#789284}
+#globalMsg{margin-top:12px}
+.hidden{display:none!important}
+@media(max-width:760px){
+  #app{padding:14px 12px 28px}
+  .top{padding:14px;align-items:flex-start}
+  .top>.row{width:100%;justify-content:space-between}
+  .wallet{flex:1}
+  .game-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panel{border-radius:17px;padding:17px}
+  .gamehead{align-items:flex-start}
+  .buybox{align-items:stretch}
+  .buybox .field{flex:1 1 145px}
+}
+@media(max-width:440px){
+  #app{padding:9px 8px 22px}
+  .auth{margin:5vh auto;padding:24px 18px}
+  .top{gap:10px}
+  .top>.row{flex-wrap:wrap}
+  #logout{flex:0 0 auto}
+  .game-menu{grid-template-columns:1fr;max-height:70vh}
+  .game-menu-toggle{padding:13px 15px}
+  .gamehead{gap:8px}
+  .balance{font-size:14px}
+  .tablefelt,.poker-table{border-radius:20px;padding:18px 10px}
+  .cards{gap:5px}
+  .card{width:42px;height:60px;font-size:18px}
+  .reels{gap:8px}
+  .statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
 </style>
 </head>
 <body>
