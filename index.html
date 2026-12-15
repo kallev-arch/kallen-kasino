@@ -319,6 +319,15 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 }
 
 
+
+/* Fruit Five: five compact reels, always in one horizontal row */
+#slots_five .slot-five-reels{display:flex;flex-direction:row;flex-wrap:nowrap;gap:clamp(5px,1.3vw,13px);overflow:hidden}
+#slots_five .slot-five-reels .reel{flex:1 1 0;width:auto;min-width:0;max-width:112px;height:auto;aspect-ratio:1;font-size:clamp(27px,4vw,48px)}
+@media(max-width:560px){
+  #slots_five .slot-five-reels{gap:5px}
+  #slots_five .slot-five-reels .reel{width:auto;min-width:0;max-width:none;font-size:clamp(24px,8vw,36px);border-radius:11px;box-shadow:inset 0 0 0 3px #b58c3f,0 8px 16px #0008}
+}
+
 /* Roulette result: show the pocket colour as a full coloured chip */
 #roNumber.roulette-number{
   display:flex;
@@ -572,6 +581,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="slots_space">🚀 Space</button>
         <button type="button" data-game="slots_pharaoh">𓂀 Pharaoh’s Gold</button>
         <button type="button" data-game="slots_candy">🍭 Candy Land</button>
+        <button type="button" data-game="slots_five">🍓 Fruit Five – 5 rullaa</button>
         <button type="button" data-game="baccarat">♥ Baccarat</button>
         <button type="button" data-game="roulette">🎯 Ruletti</button>
         <button type="button" data-game="craps">🎲 Craps</button>
@@ -751,6 +761,34 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
           <div class="reels slot-reels"><div class="reel" id="sl_candyReel0">🌈</div><div class="reel" id="sl_candyReel1">🍭</div><div class="reel" id="sl_candyReel2">🍬</div></div>
           <div class="buybox"><div class="field"><label>Panos</label><input id="sl_candyBet" type="number" min="1" value="10"></div><button id="sl_candySpin">PYÖRÄYTÄ</button><button id="sl_candyCash" class="danger">Kotiuta</button></div>
           <p id="sl_candyResult" class="notice">Aseta panos ja pyöräytä.</p><div class="log slot-paytable">🍬</div>
+        </div>
+      </div>
+    </section>
+    <section id="slots_five" class="game hidden slot-five">
+      <div class="panel">
+        <div class="slot-hero">
+          <div class="slot-brand">🍓 Fruit Five</div>
+          <div class="slot-subtitle">5 rullaa · 5 samaa: 💎 ×100 · 7️⃣ ×60 · ⭐ ×40 · 🔔 ×25 · 🍒 ×15 · 🍉 ×10 · 🍇 ×8 · 🍋 ×6 · 🍊 ×5 · 4 samaa ×3 · 3 samaa ×1</div>
+          <div class="balance">Pelisaldo: <span id="sl_fiveBalance">0</span></div>
+        </div>
+        <div id="sl_fiveBuy" class="buybox">
+          <div class="field"><label>Buy-in (krediittiä)</label><input id="sl_fiveBuyin" type="number" min="1" value="1000"></div>
+          <button id="sl_fiveStart">Aloita automaatti</button>
+        </div>
+        <div id="sl_fivePlay" class="hidden">
+          <div class="reels slot-reels slot-five-reels">
+            <div class="reel" id="sl_fiveReel0">🍒</div>
+            <div class="reel" id="sl_fiveReel1">🍋</div>
+            <div class="reel" id="sl_fiveReel2">🍊</div>
+            <div class="reel" id="sl_fiveReel3">🍇</div>
+            <div class="reel" id="sl_fiveReel4">💎</div>
+          </div>
+          <div class="buybox">
+            <div class="field"><label>Panos</label><input id="sl_fiveBet" type="number" min="1" value="10"></div>
+            <button id="sl_fiveSpin">PYÖRÄYTÄ</button>
+            <button id="sl_fiveCash" class="danger">Kotiuta</button>
+          </div>
+          <p id="sl_fiveResult" class="notice">Aseta panos ja pyöräytä viisi rullaa.</p>
         </div>
       </div>
     </section>
@@ -1436,7 +1474,7 @@ async function startGeneric(game,buyin){
 function showGameSession(game,on){
   const p={
     slots:"sl_classic",
-    slots_classic:"sl_classic",slots_diamond:"sl_diamond",slots_space:"sl_space",slots_pharaoh:"sl_pharaoh",slots_candy:"sl_candy",
+    slots_classic:"sl_classic",slots_diamond:"sl_diamond",slots_space:"sl_space",slots_pharaoh:"sl_pharaoh",slots_candy:"sl_candy",slots_five:"sl_five",
     baccarat:"ba",
     roulette:"ro",
     poker:"pk",
@@ -1753,6 +1791,7 @@ async function slotSpin(theme){
   try{
     let d;
     if(theme==="classic")d=await callRpc("casino_slots_spin",{p_session_id:sessions.slots,p_bet:bet});
+    else if(theme==="five")d=await callRpc("casino_slots_spin_five",{p_session_id:sessions.slots,p_bet:bet});
     else d=await callRpc("casino_slots_spin_theme",{p_session_id:sessions.slots,p_bet:bet,p_theme:theme});
     await new Promise(resolve=>setTimeout(resolve,620));
     d.symbols.forEach((v,i)=>$(p+"Reel"+i).textContent=v);
@@ -2854,6 +2893,7 @@ bind("sl_diamondStart",()=>slotStart("diamond"));bind("sl_diamondSpin",()=>slotS
 bind("sl_spaceStart",()=>slotStart("space"));bind("sl_spaceSpin",()=>slotSpin("space"));bind("sl_spaceCash",()=>slotCash("space"));
 bind("sl_pharaohStart",()=>slotStart("pharaoh"));bind("sl_pharaohSpin",()=>slotSpin("pharaoh"));bind("sl_pharaohCash",()=>slotCash("pharaoh"));
 bind("sl_candyStart",()=>slotStart("candy"));bind("sl_candySpin",()=>slotSpin("candy"));bind("sl_candyCash",()=>slotCash("candy"));
+bind("sl_fiveStart",()=>slotStart("five"));bind("sl_fiveSpin",()=>slotSpin("five"));bind("sl_fiveCash",()=>slotCash("five"));
 
 // BACCARAT BUTTONS
 bind("baStart",()=>startGeneric("baccarat",validAmount("baBuyin")));
