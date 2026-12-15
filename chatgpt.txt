@@ -237,3 +237,13 @@ Uusi peli: Fruit Five – viisirullainen hedelmäpeli (15.12.2026)
 - Supabase-funktio luotu execute_sql-komennolla; sen olemassaolo ja roolien EXECUTE-oikeudet tarkistettu.
 - Frontendin staattiset tarkistukset vahvistivat valikkokohdan, osion, viisi rullaelementtiä, games-listan, saldo- ja sessiokartoitukset, RPC-kutsun sekä kaikki kolme painikesidontaa. HTML:ssä oli jo aiemmin yksi duplikaatti-ID hrHorse; sitä ei muutettu tässä työssä.
 - Varsinaista selaintestiä tai kirjautuneen käyttäjän live-spin-testiä ei ole tehty. Uutta peliä tulee testata sivulla: aloita buy-inillä, pyöräytä, tarkista tulos ja saldo, kotiuta ja varmista wallet-saldon päivittyminen.
+
+Korttienjakoanimaatiot (15.12.2026)
+==================================
+- Lisätty index.html:ään CSS-pohjainen korttien jakoanimaatio kaikille kuudelle korttipelille: Blackjack, Texas Hold'em, Baccarat, Three Card Poker, Video Poker ja Dragon Tiger.
+- Kortit ilmestyvät pöytään porrastetusti (105 ms viive korttien välillä), pienellä ylhäältä alas liikkeellä ja kevyellä käännöllä.
+- Yhteinen renderCards()-funktio animoi vain uudet tai muuttuneet kortit; näin esimerkiksi Blackjackin Hit ei käynnistä vanhoja kortteja uudelleen.
+- Pokerin yhteiset kortit ja pelaajien kortit, Video Pokerin viisi korttia sekä Dragon Tigerin molemmat kortit saavat saman tyylin.
+- Animaatio käyttää CSS:ää eikä odota backend-vastausta tai muuta pelien panostus-/tuloslogiikkaa. prefers-reduced-motion-asetus huomioidaan.
+- GitHubin index.html päivitetty commitilla a09e5d123a4333799e3ac67832e407a6a2709703.
+- Staattiset lähdekooditarkistukset läpäisivät. Selaimessa ei ole vielä testattu animaation ulkoasua tai ajoitusta.
