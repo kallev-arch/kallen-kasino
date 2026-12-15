@@ -1724,7 +1724,6 @@ function pokerRender(data){
       const txt=cardText(c);
       el.className="card"+(/[♥♦]/.test(txt)?" red":"")+(c?.hidden?" back":"");
       el.textContent=txt;
-      if(cards.children.length < (p._previousCardCount||0) || cards.children.length===0) {}
       el.classList.add("deal-in");
       el.style.setProperty("--deal-index",cards.children.length);
       cards.appendChild(el);
