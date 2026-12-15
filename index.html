@@ -2170,7 +2170,27 @@ async function twTake(){
 // CRASH + ROCKET LAUNCH
 const crashRounds={crash:null,rocket_launch:null};
 const crashTimers={crash:null,rocket_launch:null};
+const crashFrames={crash:null,rocket_launch:null};
 function crashRender(game){const p=game==="crash"?"cr":"rl",r=crashRounds[game];$(p+"Multiplier").textContent="×"+r.multiplier.toFixed(2).replace(".",",");$(p+"Potential").textContent=fmt(Math.floor(r.bet*r.multiplier));}
+function crashBeginAnimation(game,r,initialMultiplier){
+  const m=Number(initialMultiplier||1);
+  r.baseTicks=Math.max(0,Math.floor(Math.log((m+1.5)/2.5)/Math.log(1.004)));
+  r.basePerf=performance.now();
+  const frame=()=>{
+    if(crashRounds[game]!==r)return;
+    const ticks=r.baseTicks+Math.max(0,Math.floor((performance.now()-r.basePerf)/100));
+    const local=Math.round((2.5*Math.pow(1.004,ticks)-1.5)*100)/100;
+    r.multiplier=Math.max(r.multiplier,local);
+    if(game==="crash")crashRender(game);else rocketLaunchPaint(r.multiplier,r.bet);
+    crashFrames[game]=requestAnimationFrame(frame);
+  };
+  if(crashFrames[game]!==null)cancelAnimationFrame(crashFrames[game]);
+  crashFrames[game]=requestAnimationFrame(frame);
+}
+function crashStopAnimation(game){
+  if(crashFrames[game]!==null)cancelAnimationFrame(crashFrames[game]);
+  crashFrames[game]=null;
+}
 async function crashStartRound(game){
   if(game==="rocket_launch")return rocketLaunchStartRound();
   const bet=validAmount("crBet");
@@ -2183,10 +2203,11 @@ async function crashStartRound(game){
   crashRender("crash");
   setBalance("crash",d.game_balance);
   clearInterval(crashTimers.crash);
-  crashTimers.crash=setInterval(crashPoll,100);
+  crashBeginAnimation("crash",crashRounds.crash,crashRounds.crash.multiplier);
+  crashTimers.crash=setInterval(crashPoll,250);
 }
 function crashStopControls(){
-  clearInterval(crashTimers.crash);crashTimers.crash=null;
+  clearInterval(crashTimers.crash);crashTimers.crash=null;crashStopAnimation("crash");
   $("crGo").disabled=false;$("crCashout").disabled=true;
 }
 function crashShowCrash(d){
@@ -2206,7 +2227,7 @@ async function crashPoll(){
     const d=await callRpc("casino_crash_action",{p_session_id:sessions.crash,p_action:"status",p_bet:0});
     if(crashRounds.crash!==r)return;
     if(d.crashed){crashShowCrash(d);return;}
-    if(d.active){r.multiplier=Number(d.multiplier||1);crashRender("crash");}
+    if(d.active){r.serverMultiplier=Number(d.multiplier||1);if(r.serverMultiplier>r.multiplier){r.multiplier=r.serverMultiplier;crashRender("crash");}}
   }catch(e){console.error("Crash-tilan tarkistus epäonnistui:",e);}
   finally{if(crashRounds.crash===r)r.polling=false;}
 }
@@ -2228,7 +2249,7 @@ async function crashCashout(game){
     }
     await wallet();
   }catch(e){
-    if(crashRounds.crash===r){$("crCashout").disabled=false;crashTimers.crash=setInterval(crashPoll,100);}
+    if(crashRounds.crash===r){$("crCashout").disabled=false;crashTimers.crash=setInterval(crashPoll,250);}
     throw e;
   }
 }
@@ -2239,7 +2260,8 @@ async function crashRestore(){
     $("crGo").disabled=true;$("crCashout").disabled=false;
     $("crResult").textContent="Aktiivinen Crash-kierros palautettiin. Nousu jatkuu palvelimen ajan mukaan.";
     crashRender("crash");
-    clearInterval(crashTimers.crash);crashTimers.crash=setInterval(crashPoll,100);
+    crashBeginAnimation("crash",crashRounds.crash,crashRounds.crash.multiplier);
+    clearInterval(crashTimers.crash);crashTimers.crash=setInterval(crashPoll,250);
   }else if(d.crashed){
     crashShowCrash(d);
   }else{
@@ -2257,7 +2279,7 @@ function rocketLaunchPaint(multiplier,bet){
   $("rlRocket").style.transform=`translateY(-${Math.min(95,m*9)}px) rotate(12deg)`;
 }
 function rocketLaunchStopControls(){
-  clearInterval(crashTimers.rocket_launch);crashTimers.rocket_launch=null;
+  clearInterval(crashTimers.rocket_launch);crashTimers.rocket_launch=null;crashStopAnimation("rocket_launch");
   $("rlGo").disabled=false;$("rlCashout").disabled=true;
 }
 function rocketLaunchShowCrash(d){
@@ -2277,7 +2299,7 @@ async function rocketLaunchPoll(){
     const d=await callRpc("casino_rocket_launch_action",{p_session_id:sessions.rocket_launch,p_action:"status",p_bet:0});
     if(crashRounds.rocket_launch!==r)return;
     if(d.crashed){rocketLaunchShowCrash(d);return;}
-    if(d.active){r.multiplier=Number(d.multiplier);rocketLaunchPaint(r.multiplier,r.bet);}
+    if(d.active){r.serverMultiplier=Number(d.multiplier||1);if(r.serverMultiplier>r.multiplier){r.multiplier=r.serverMultiplier;rocketLaunchPaint(r.multiplier,r.bet);}}
   }catch(e){console.error("Rocket Launch -tilan tarkistus epäonnistui:",e);}
   finally{if(crashRounds.rocket_launch===r)r.polling=false;}
 }
@@ -2293,7 +2315,8 @@ async function rocketLaunchStartRound(){
   rocketLaunchPaint(crashRounds.rocket_launch.multiplier,bet);
   setBalance("rocket_launch",d.game_balance);
   clearInterval(crashTimers.rocket_launch);
-  crashTimers.rocket_launch=setInterval(rocketLaunchPoll,100);
+  crashBeginAnimation("rocket_launch",crashRounds.rocket_launch,crashRounds.rocket_launch.multiplier);
+  crashTimers.rocket_launch=setInterval(rocketLaunchPoll,250);
 }
 async function rocketLaunchCashout(){
   const r=crashRounds.rocket_launch;
@@ -2311,7 +2334,7 @@ async function rocketLaunchCashout(){
     }
     await wallet();
   }catch(e){
-    if(crashRounds.rocket_launch===r){$("rlCashout").disabled=false;crashTimers.rocket_launch=setInterval(rocketLaunchPoll,100);}
+    if(crashRounds.rocket_launch===r){$("rlCashout").disabled=false;crashTimers.rocket_launch=setInterval(rocketLaunchPoll,250);}
     throw e;
   }
 }
@@ -2322,7 +2345,8 @@ async function rocketLaunchRestore(){
     $("rlGo").disabled=true;$("rlCashout").disabled=false;
     $("rlResult").textContent="Aktiivinen rakettikierros palautettiin. Lento jatkuu palvelimen ajan mukaan.";
     rocketLaunchPaint(d.multiplier,d.bet);
-    clearInterval(crashTimers.rocket_launch);crashTimers.rocket_launch=setInterval(rocketLaunchPoll,100);
+    crashBeginAnimation("rocket_launch",crashRounds.rocket_launch,crashRounds.rocket_launch.multiplier);
+    clearInterval(crashTimers.rocket_launch);crashTimers.rocket_launch=setInterval(rocketLaunchPoll,250);
   }else if(d.crashed){
     rocketLaunchShowCrash(d);
   }else{
