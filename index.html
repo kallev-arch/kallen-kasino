@@ -442,6 +442,18 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+
+/* Account settings dialog */
+.account-settings{position:fixed;z-index:10000;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:#020805d9;backdrop-filter:blur(9px)}
+.account-settings.hidden{display:none!important}
+.account-settings-card{width:min(100%,520px);max-height:min(90vh,760px);overflow:auto;padding:clamp(20px,4vw,32px);border:1px solid #d5bd7566;border-radius:22px;background:linear-gradient(145deg,#19291f,#0b130e);box-shadow:0 28px 90px #000b}
+.account-settings-card .gamehead{margin-bottom:18px;padding-bottom:14px}
+.account-settings-card .gamehead h2{font-size:26px}
+.account-settings-card .field{margin:14px 0}
+.account-settings-card .row{justify-content:flex-end;flex-wrap:wrap}
+.account-settings-card input:disabled{opacity:.65}
+@media(max-width:700px){.top{flex-wrap:wrap}.top>.row{flex-wrap:wrap;justify-content:flex-start}.account-settings-card .row>*{flex:1 1 100%}}
+
 </style>
 </head>
 <body>
@@ -475,9 +487,23 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
       <div class="brand">KALLEN <span>KASINO</span></div>
       <div class="row">
         <div class="wallet">Lompakko: <b id="walletBalance">—</b> krediittiä</div>
+        <button id="accountSettingsOpen" class="secondary" type="button">⚙ Tiliasetukset</button>
         <button id="logout" class="secondary">Kirjaudu ulos</button>
       </div>
     </header>
+    
+    <div id="accountSettings" class="account-settings hidden" role="dialog" aria-modal="true" aria-labelledby="accountSettingsTitle">
+      <div class="account-settings-card">
+        <div class="gamehead"><h2 id="accountSettingsTitle">Tiliasetukset</h2><button id="accountSettingsClose" class="secondary" type="button" aria-label="Sulje">✕</button></div>
+        <p class="muted">Muokkaa pelitilisi tietoja. Jätä salasana tyhjäksi, jos et halua vaihtaa sitä.</p>
+        <div class="field"><label>Näyttönimi</label><input id="accountDisplayName" maxlength="32" autocomplete="nickname" placeholder="Pelimerkkinimi"></div>
+        <div class="field"><label>Nykyinen sähköposti</label><input id="accountCurrentEmail" type="email" disabled></div>
+        <div class="field"><label>Uusi sähköposti (valinnainen)</label><input id="accountNewEmail" type="email" autocomplete="email" placeholder="uusi@esimerkki.fi"></div>
+        <div class="field"><label>Uusi salasana (valinnainen)</label><input id="accountNewPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Vähintään 6 merkkiä"></div>
+        <p id="accountSettingsMsg" class="muted" aria-live="polite"></p>
+        <div class="row"><button id="accountSettingsSave" class="gold" type="button">Tallenna muutokset</button><button id="accountSettingsCancel" class="secondary" type="button">Peruuta</button></div>
+      </div>
+    </div>
 
     <div class="game-menu-wrap">
       <button id="gameMenuToggle" class="game-menu-toggle" type="button" aria-expanded="false" aria-controls="gameMenu">
@@ -2370,6 +2396,50 @@ async function restore(){
     pokerRender(d);
   }
 }
+
+// ACCOUNT SETTINGS
+function closeAccountSettings(){
+  $("accountSettings").classList.add("hidden");
+}
+function openAccountSettings(){
+  $("accountDisplayName").value=user?.user_metadata?.display_name||"";
+  $("accountCurrentEmail").value=user?.email||"";
+  $("accountNewEmail").value="";
+  $("accountNewPassword").value="";
+  $("accountSettingsMsg").textContent="";
+  $("accountSettings").classList.remove("hidden");
+  $("accountDisplayName").focus();
+}
+$("accountSettingsOpen").addEventListener("click",openAccountSettings);
+$("accountSettingsClose").addEventListener("click",closeAccountSettings);
+$("accountSettingsCancel").addEventListener("click",closeAccountSettings);
+$("accountSettings").addEventListener("click",e=>{if(e.target===$("accountSettings"))closeAccountSettings();});
+$("accountSettingsSave").addEventListener("click",()=>run(async()=>{
+  const displayName=$("accountDisplayName").value.trim();
+  const newEmail=$("accountNewEmail").value.trim();
+  const newPassword=$("accountNewPassword").value;
+  if(displayName.length<2)throw new Error("Näyttönimen pitää olla vähintään 2 merkkiä.");
+  if(displayName.length>32)throw new Error("Näyttönimi voi olla enintään 32 merkkiä.");
+  if(newPassword&&newPassword.length<6)throw new Error("Salasanan pitää olla vähintään 6 merkkiä.");
+  const updates={data:{...(user?.user_metadata||{}),display_name:displayName}};
+  if(newEmail)updates.email=newEmail;
+  if(newPassword)updates.password=newPassword;
+  $("accountSettingsSave").disabled=true;
+  $("accountSettingsMsg").textContent="Tallennetaan…";
+  try{
+    const {data,error}=await db.auth.updateUser(updates);
+    if(error)throw error;
+    if(data?.user)user=data.user;
+    $("accountCurrentEmail").value=data?.user?.email||user?.email||"";
+    $("accountNewEmail").value="";
+    $("accountNewPassword").value="";
+    $("accountSettingsMsg").textContent=newEmail
+      ?"Näyttönimi tallennettu. Sähköpostin vaihto odottaa vahvistusta uudesta osoitteesta."
+      :"Tilin tiedot tallennettu.";
+  }finally{
+    $("accountSettingsSave").disabled=false;
+  }
+}));
 
 // AUTH
 async function enter(u){
