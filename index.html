@@ -782,7 +782,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
             <label>Buy-in</label>
             <input id="roBuyin" type="number" min="1" value="1000">
           </div>
-          <button type="button" id="roStart">Aloita peli</button>
+          <button id="roStart">Aloita peli</button>
         </div>
         <div id="roPlay" class="hidden">
           <div id="roNumber" class="roulette-number green">0</div>
@@ -805,8 +805,8 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
               <label>Kohde</label>
               <select id="roValue"></select>
             </div>
-            <button type="button" id="roSpin">Pyöräytä</button>
-            <button type="button" id="roCash" class="danger">Kotiuta</button>
+            <button id="roSpin">Pyöräytä</button>
+            <button id="roCash" class="danger">Kotiuta</button>
           </div>
           <p id="roResult" class="notice">Valitse panos ja pyöräytä.</p>
         </div>
@@ -2715,7 +2715,6 @@ bind("baPlayBtn",baPlay);
 bind("baCash",()=>cashGeneric("baccarat"));
 
 // ROULETTE BUTTONS
-// Käytetään samaa painikekohtaista bind()-mekanismia kuin muissa peleissä.
 bind("roStart",()=>startGeneric("roulette",validAmount("roBuyin")));
 bind("roSpin",roSpin);
 bind("roCash",()=>cashGeneric("roulette"));
