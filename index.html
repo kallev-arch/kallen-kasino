@@ -2376,6 +2376,8 @@ bind("rlStart",()=>startGeneric("rocket_launch",validAmount("rlBuyin")));bind("r
 dlRenderNumbers();
 
 // PELIVALIKON AVAUS, SULKEMINEN JA VALINTA
+$("leaderboardRefresh").addEventListener("click",()=>run(loadLeaderboard));
+
 const gameMenu=$("gameMenu");
 const gameMenuToggle=$("gameMenuToggle");
 
