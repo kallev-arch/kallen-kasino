@@ -219,3 +219,21 @@ Tärkeä rajaus
 - Tämä luettelo kuvaa index.html:ssä näkyviä valikkokohteita, osioita ja niiden ohjaimia. Se ei yksin todista, että kaikki backend-toiminnot toimivat juuri nyt tai että jokaisen pelin säännöt/palkkiot ovat oikein.
 - Ennen uuden ominaisuuden lisäämistä tarkista, ettei vastaavaa ole jo olemassa. Esimerkiksi pelaajalla on jo shop-kokoelma ja varustettava arvonimi sekä leaderboardissa profiilikuva ja arvonimi; älä ehdota näitä uudelleen uutena perusominaisuutena.
 - Uusien ominaisuuksien suunnittelussa huomioi nykyinen Supabase-tietokanta, RPC:t ja Edge Functionit sekä se, että pelit käyttävät erillisiä buy-in-sessioita.
+
+
+Uusi peli: Fruit Five – viisirullainen hedelmäpeli (15.12.2026)
+=================================================================
+- Lisätty index.html:ään uusi erillinen peli nimellä "🍓 Fruit Five – 5 rullaa".
+- Pelin tunniste: slots_five; osio id slots_five; elementtiprefiksi sl_five.
+- Viisi rullaa näkyvät samalla vaakarivillä myös mobiilissa.
+- Oma buy-in-kenttä, panoskenttä, PYÖRÄYTÄ-painike, tulosalue ja Kotiuta.
+- Käyttää nykyistä yhteistä slots-pelisessiota (casino_game_sessions.game='slots') samalla tavalla kuin muut slot-teemat; wallet- ja cash-out-kirjanpito säilyy nykyisessä casino_start_game / casino_cash_out -mallissa.
+- Uusi palvelinpuolen RPC: public.casino_slots_spin_five(p_session_id uuid, p_bet bigint).
+- RPC käyttää palvelinpuolen symboliarvontaa public.casino_slot_random_symbol(), lukitsee pelaajan aktiivisen slots-session rivin, tarkistaa käyttäjän, session omistajuuden ja saldon sekä päivittää pelisession saldon atomisesti.
+- Voittologiikka: 5 samaa symbolia maksaa symbolikohtaisesti 💎 ×100, 7️⃣ ×60, ⭐ ×40, 🔔 ×25, 🍒 ×15, 🍉 ×10, 🍇 ×8, 🍋 ×6, 🍊 ×5; neljä samaa ×3; kolme samaa ×1; muut yhdistelmät ×0. Kertoimet ovat bruttomaksuja panoksen kertoimena.
+- RPC EXECUTE on myönnetty authenticated- ja service_role-rooleille; PUBLIC ja anon on revokoitu.
+- Frontendissä lisätty peli games-listaan, setBalance-kartoitukseen, showGameSession-kartoitukseen, valikkoon ja painikesidontoihin.
+- GitHubin index.html julkaistu commitilla ad7e3710b8fd614ec50b938d202a2c512109aa8b ja myöhemmällä korjauscommitilla 562148e949465f6817a86ec79edcd1885153f4b1.
+- Supabase-funktio luotu execute_sql-komennolla; sen olemassaolo ja roolien EXECUTE-oikeudet tarkistettu.
+- Frontendin staattiset tarkistukset vahvistivat valikkokohdan, osion, viisi rullaelementtiä, games-listan, saldo- ja sessiokartoitukset, RPC-kutsun sekä kaikki kolme painikesidontaa. HTML:ssä oli jo aiemmin yksi duplikaatti-ID hrHorse; sitä ei muutettu tässä työssä.
+- Varsinaista selaintestiä tai kirjautuneen käyttäjän live-spin-testiä ei ole tehty. Uutta peliä tulee testata sivulla: aloita buy-inillä, pyöräytä, tarkista tulos ja saldo, kotiuta ja varmista wallet-saldon päivittyminen.
