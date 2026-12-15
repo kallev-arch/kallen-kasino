@@ -1569,7 +1569,6 @@ $("searchInput").addEventListener("keydown", event => {
 async function searchUsers(silent = false) {
   if ($("searchBtn").disabled) return;
   const query = $("searchInput").value.trim();
-  hasSearchedUsers = true;
 
   $("searchBtn").disabled = true;
   if (!silent) {
