@@ -772,48 +772,46 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 
     <!-- RULETTI -->
     <section id="roulette" class="game hidden">
-  <div class="panel">
-    <div class="gamehead">
-      <h2>Eurooppalainen ruletti</h2>
-      <div class="balance">Pelisaldo: <span id="roBalance">0</span> CR</div>
-    </div>
-
-    <div id="roBuy" class="buybox">
-      <div class="field">
-        <label for="roBuyin">Aloitussaldo (CR)</label>
-        <input id="roBuyin" type="number" min="1" step="1" value="1000">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>Eurooppalainen ruletti</h2>
+          <div class="balance">Pelisaldo: <span id="roBalance">0</span></div>
+        </div>
+        <div id="roBuy" class="buybox">
+          <div class="field">
+            <label>Buy-in</label>
+            <input id="roBuyin" type="number" min="1" value="1000">
+          </div>
+          <button type="button" id="roStart">Aloita peli</button>
+        </div>
+        <div id="roPlay" class="hidden">
+          <div id="roNumber" class="roulette-number green">0</div>
+          <div class="buybox">
+            <div class="field">
+              <label>Panos</label>
+              <input id="roBet" type="number" min="1" value="10">
+            </div>
+            <div class="field">
+              <label>Panostyyppi</label>
+              <select id="roType">
+                <option value="color">Väri</option>
+                <option value="number">Numero</option>
+                <option value="parity">Parillinen/pariton</option>
+                <option value="half">1–18 / 19–36</option>
+                <option value="dozen">Tusina</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Kohde</label>
+              <select id="roValue"></select>
+            </div>
+            <button type="button" id="roSpin">Pyöräytä</button>
+            <button type="button" id="roCash" class="danger">Kotiuta</button>
+          </div>
+          <p id="roResult" class="notice">Valitse panos ja pyöräytä.</p>
+        </div>
       </div>
-      <button id="roStart" type="button">Aloita peli</button>
-    </div>
-
-    <div id="roPlay" class="hidden">
-      <div id="roNumber" class="roulette-number green" aria-live="polite">0</div>
-      <div class="buybox">
-        <div class="field">
-          <label for="roBet">Panos (CR)</label>
-          <input id="roBet" type="number" min="1" step="1" value="10">
-        </div>
-        <div class="field">
-          <label for="roType">Panostyyppi</label>
-          <select id="roType">
-            <option value="color">Väri</option>
-            <option value="number">Numero</option>
-            <option value="parity">Parillinen / pariton</option>
-            <option value="half">1–18 / 19–36</option>
-            <option value="dozen">Tusina</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="roValue">Kohde</label>
-          <select id="roValue"></select>
-        </div>
-        <button id="roSpin" type="button">Pyöräytä</button>
-        <button id="roCash" type="button" class="danger">Kotiuta</button>
-      </div>
-      <p id="roResult" class="notice" role="status" aria-live="polite">Valitse panos ja pyöräytä.</p>
-    </div>
-  </div>
-</section>
+    </section>
 
     <!-- CRAPS -->
     <section id="craps" class="game hidden">
@@ -1084,7 +1082,6 @@ let slotSessionBalance=0;
 let bjSession=null;
 let pokerState=null;
 let busy=false;
-let rouletteBusy=false;
 let signup=false;
 let crapsPoint=null;
 let threeCardAnte=0;
@@ -1743,75 +1740,38 @@ const roOptions={
 
 function roUpdate(){
   const type=$("roType").value;
-  const options=roOptions[type]||roOptions.color;
-  const select=$("roValue");
-  select.replaceChildren();
-  options.forEach(([value,label])=>{
-    const option=document.createElement("option");
-    option.value=value;
-    option.textContent=label;
-    select.appendChild(option);
+  const sel=$("roValue");
+  sel.innerHTML="";
+
+  roOptions[type].forEach(([v,l])=>{
+    const o=document.createElement("option");
+    o.value=v;
+    o.textContent=l;
+    sel.appendChild(o);
   });
 }
 
-async function roStartGame(){
-  const buyin=validAmount("roBuyin");
-  await startGeneric("roulette",buyin);
-  $("roResult").textContent="Peli aloitettu. Valitse panos ja pyöräytä.";
-}
-
 async function roSpin(){
-  if(!sessions.roulette) throw new Error("Aloita ensin rulettipeli.");
   const bet=validAmount("roBet");
   const type=$("roType").value;
   const value=$("roValue").value;
-  if(!value) throw new Error("Valitse panoksen kohde.");
 
-  const result=await callRpc("casino_roulette_spin",{
+  const d=await callRpc("casino_roulette_spin",{
     p_session_id:sessions.roulette,
     p_bet:bet,
     p_type:type,
     p_value:value
   });
 
-  $("roNumber").textContent=String(result.number);
-  $("roNumber").className="roulette-number "+result.color;
-  const outcome=result.won?"VOITIT":"HÄVISIT";
-  const sign=Number(result.net)>=0?"+":"";
-  $("roResult").textContent=String(result.number)+" ("+result.color+") · "+outcome+" · "+sign+fmt(result.net)+" CR";
-  setBalance("roulette",result.game_balance);
+  const n=$("roNumber");
+  n.textContent=d.number;
+  n.className="roulette-number "+d.color;
+
+  $("roResult").textContent=
+    `${d.number} (${d.color}) · ${d.won?"VOITIT":"HÄVISIT"} · ${d.net>=0?"+":""}${fmt(d.net)} krediittiä`;
+
+  setBalance("roulette",d.game_balance);
   await wallet();
-}
-
-async function roCashOut(){
-  await cashGeneric("roulette");
-  $("roResult").textContent="Pelisaldo kotiutettu.";
-}
-
-async function roRun(action){
-  if(rouletteBusy){
-    $("roResult").textContent="Rulettitoiminto on jo käynnissä, odota hetki.";
-    return;
-  }
-  rouletteBusy=true;
-  msg("");
-  $("roResult").textContent="Käsitellään pyyntöä…";
-  $("roStart").disabled=true;
-  $("roSpin").disabled=true;
-  $("roCash").disabled=true;
-  try{
-    await action();
-  }catch(error){
-    console.error("Ruletti:",error);
-    const message=error&&error.message?error.message:"Rulettitoiminto epäonnistui.";
-    $("roResult").textContent="Virhe: "+message;
-    msg(message,true);
-  }finally{
-    rouletteBusy=false;
-    $("roStart").disabled=false;
-    $("roSpin").disabled=false;
-    $("roCash").disabled=false;
-  }
 }
 
 // CRAPS
@@ -2754,11 +2714,12 @@ bind("baStart",()=>startGeneric("baccarat",validAmount("baBuyin")));
 bind("baPlayBtn",baPlay);
 bind("baCash",()=>cashGeneric("baccarat"));
 
-// ROULETTE BUTTONS — dedicated handlers isolated from other games.
-$("roStart").addEventListener("click",()=>roRun(roStartGame));
-$("roSpin").addEventListener("click",()=>roRun(roSpin));
-$("roCash").addEventListener("click",()=>roRun(roCashOut));
-$("roType").addEventListener("change",roUpdate);
+// ROULETTE BUTTONS
+// Käytetään samaa painikekohtaista bind()-mekanismia kuin muissa peleissä.
+bind("roStart",()=>startGeneric("roulette",validAmount("roBuyin")));
+bind("roSpin",roSpin);
+bind("roCash",()=>cashGeneric("roulette"));
+$("roType").onchange=roUpdate;
 roUpdate();
 
 // CRAPS BUTTONS
