@@ -419,6 +419,29 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .slot-candy .slot-hero{background:radial-gradient(ellipse at 50% 0%,#9c3d7b,#31152e 75%);border-color:#f58bd1}
 .slot-candy .reel{border-color:#ff9bdc;background:linear-gradient(145deg,#fff0fa,#e9a1d3);box-shadow:0 0 26px #ff69ca55,inset 0 0 0 5px #b84d94;color:#421334}
 @media(max-width:560px){.slot-hero{padding:18px 14px}.slot-reels{gap:7px}.slot-reels .reel{width:72px;height:72px;font-size:40px}}
+
+/* Motion layer: subtle casino ambience and tactile feedback */
+@media(prefers-reduced-motion:no-preference){
+  .game:not(.hidden) .panel{animation:casinoPanelIn .32s cubic-bezier(.2,.8,.2,1) both}
+  #gameMenu button,.buybox button,.game button{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+  #gameMenu button:hover,.buybox button:hover,.game button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 7px 20px #0005}
+  #gameMenu button:active,.buybox button:active,.game button:active:not(:disabled){transform:translateY(1px) scale(.98)}
+  .slot-reels .reel{transition:filter .2s ease,transform .2s ease;will-change:transform}
+  .slot-reels.spinning .reel{animation:slotReelSpin .13s linear infinite;filter:blur(1.5px) brightness(1.25)}
+  .slot-reels.spinning .reel:nth-child(2){animation-delay:.035s}
+  .slot-reels.spinning .reel:nth-child(3){animation-delay:.07s}
+  .slot-reels.slot-win .reel{animation:slotWinPulse .65s ease-in-out 2;box-shadow:0 0 0 2px #f6d77c,0 0 28px #f5c84f99}
+  .slot-result-pop{animation:slotResultPop .35s cubic-bezier(.2,.9,.3,1) both}
+  .slot-hero .slot-brand{animation:slotBrandGlow 3.2s ease-in-out infinite alternate}
+  @keyframes slotReelSpin{0%{transform:translateY(-9px) scale(.98)}50%{transform:translateY(9px) scale(1.02)}100%{transform:translateY(-9px) scale(.98)}}
+  @keyframes slotWinPulse{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.09);filter:brightness(1.5)}}
+  @keyframes slotResultPop{0%{opacity:.35;transform:translateY(7px) scale(.98)}100%{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes slotBrandGlow{from{text-shadow:0 0 5px #ffffff18}to{text-shadow:0 0 18px #f3d37a88}}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
@@ -1529,14 +1552,30 @@ async function slotStart(theme){
 }
 async function slotSpin(theme){
   const p="sl_"+theme,bet=validAmount(p+"Bet");
-  let d;
-  if(theme==="classic")d=await callRpc("casino_slots_spin",{p_session_id:sessions.slots,p_bet:bet});
-  else d=await callRpc("casino_slots_spin_theme",{p_session_id:sessions.slots,p_bet:bet,p_theme:theme});
-  d.symbols.forEach((v,i)=>$(p+"Reel"+i).textContent=v);
-  slotSessionBalance=Number(d.game_balance);
-  setBalance("slots_"+theme,d.game_balance);
-  $(p+"Result").textContent=d.symbols.join("  ")+" · kerroin ×"+d.multiplier+" · voitto "+fmt(d.payout)+" krediittiä"+(d.bonus?" · BONUS: "+d.bonus:"");
-  await wallet();
+  const reels=$(p+"Reel0").parentElement,spinButton=$(p+"Spin"),result=$(p+"Result");
+  reels.classList.remove("spinning","slot-win");
+  void reels.offsetWidth;
+  reels.classList.add("spinning");
+  spinButton.disabled=true;
+  try{
+    let d;
+    if(theme==="classic")d=await callRpc("casino_slots_spin",{p_session_id:sessions.slots,p_bet:bet});
+    else d=await callRpc("casino_slots_spin_theme",{p_session_id:sessions.slots,p_bet:bet,p_theme:theme});
+    await new Promise(resolve=>setTimeout(resolve,620));
+    d.symbols.forEach((v,i)=>$(p+"Reel"+i).textContent=v);
+    reels.classList.remove("spinning");
+    if(Number(d.net)>0)reels.classList.add("slot-win");
+    slotSessionBalance=Number(d.game_balance);
+    setBalance("slots_"+theme,d.game_balance);
+    result.textContent=d.symbols.join("  ")+" · kerroin ×"+d.multiplier+" · voitto "+fmt(d.payout)+" krediittiä"+(d.bonus?" · BONUS: "+d.bonus:"");
+    result.classList.remove("slot-result-pop");
+    void result.offsetWidth;
+    result.classList.add("slot-result-pop");
+    await wallet();
+  }finally{
+    reels.classList.remove("spinning");
+    spinButton.disabled=false;
+  }
 }
 async function slotCash(theme){
   if(!sessions.slots)throw new Error("Aktiivista slot-sessiota ei löydy.");
