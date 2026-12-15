@@ -1,1 +1,134 @@
 CHATGPT KÄYTÄ TÄTÄ TIEDOSTOA MUISTIVIHKONA
+
+Tämän tiedoston tarkoitus
+=========================
+Tämä on käyttäjän pitkäaikainen tekninen projektimuistio. Kun käyttäjä pyytää jatkamaan aiempaa työtä tai viittaa Kallen Kasinoon, Linux-koneisiin tai muihin alla mainittuihin projekteihin, lue tämä tiedosto ensin. Käytä tietoja lähtökohtana, mutta tarkista aina ajantasainen koodi/asetukset ennen muutoksia. Tiedot voivat vanhentua.
+
+Käyttäjän vastaustyyli ja työskentely
+====================================
+- Käyttäjä on Suomessa ja haluaa vastaukset ensisijaisesti suomeksi.
+- Käyttäjä osaa Linuxia ja ohjelmointia; tekninen terminologia ja suorat komennot ovat sopivia.
+- Vastaa täsmällisesti ja käytännöllisesti. Älä selitä perusasioita tarpeettomasti.
+- Kun muokkaat koodia, säilytä olemassa oleva toiminnallisuus. Älä kirjoita koko projektia uusiksi, jos rajattu korjaus riittää.
+- Käyttäjä arvostaa sitä, että muutokset tehdään suoraan GitHubiin/Supabaseen käytettävissä olevilla työkaluilla. Kerro kuitenkin selvästi, mitä oikeasti tehtiin ja mitä ei ole testattu.
+- Älä väitä testanneesi selaimessa tai tuotantoympäristössä, ellei sitä ole oikeasti tehty.
+- Älä kysy uudelleen tietoja, jotka löytyvät tästä tiedostosta tai keskusteluhistoriasta. Tarkista silti muuttuvat tiedot ennen käyttöä.
+
+Kallen Kasino
+=============
+Yleiskuva
+---------
+- Projekti: Kallen Kasino, ilmainen pelisivusto virtuaalisilla krediiteillä. Ei oikean rahan rahapelejä.
+- Julkinen sivu pidetään Google Sitesissa. Alkuperäinen sivu: https://sites.google.com/eduespoo.fi/kallen-kasino/
+- Pelit on tarkoitus näyttää yhtenä HTML-sovelluksena yhdessä upotuksessa (iframe), ei erillisinä Google Sites -HTML-upotuksina.
+- GitHub-repositorio: https://github.com/kallev-arch/kallen-kasino
+- Päähaara: main. Pääasiallinen tiedosto: index.html.
+- Erillinen admin-käyttöliittymä on omalla piilotetulla Google Sites /admin-sivulla; se ei ole sama asia kuin index.html.
+
+Tekniikka
+---------
+- Frontend on yksittäinen responsiivinen HTML/CSS/JavaScript-sovellus.
+- Supabase JS v2 CDN:n kautta.
+- Supabase-projekti: myntfiorlzhtigugutlb.
+- Projektin URL: https://myntfiorlzhtigugutlb.supabase.co
+- Supabase hoitaa kirjautumisen, tietokannan, RPC-funktiot ja Edge Functionit.
+- Älä koskaan kirjoita tähän muistioon Supabase service_role -avainta, salasanoja, käyttäjien sähköposteja, käyttäjäkohtaisia UUID-tunnisteita tai muita salaisuuksia.
+- Aiemmin on ollut Supabase Auth -ongelmia: useita GoTrueClient-instansseja, kirjautumisen katoaminen reloadissa, db/supabaseClient scope-ongelmat ja virheellinen globaali muuttuja. Osa näistä korjattiin. Varmista nykyinen toteutus ennen kuin muutat auth-koodia.
+- Supabase email verification haluttiin poistaa käytöstä.
+- Vältä usean Supabase client -instanssin luomista samaan sivuun. Pidä clientin scope yhtenäisenä ja varmista, että auth- ja pelifunktiot käyttävät samaa instanssia.
+
+Pelit ja tunnetut vaatimukset
+-----------------------------
+- Pelivalikoimassa ovat ainakin Blackjack, Texas Hold'em, Hedelmäpeli, Baccarat ja Ruletti.
+- Jokaisella pelillä on oma käyttäjän valitsema buy-in. Älä yhdistä niitä yhdeksi kaikille peleille yhteiseksi buy-in-arvoksi.
+- Pelien kotiutus / cash-out pitää toimia erikseen.
+- Blackjack:
+  - Käytössä on yhden pakan logiikka; pakka sekoitetaan uudelleen sen tyhjennyttyä.
+  - Tunnetut RPC:t: start_blackjack, blackjack_play, blackjack_cash_out, blackjack_resume.
+  - Aiempi bugi, jossa jakajan kuvakortti näytti NaN, korjattiin rank-mäppäyksen avulla. Jos se palaa, tarkista kortin rank-arvon muunnos.
+- Texas Hold'em:
+  - 6 pelaajaa: käyttäjä ja viisi bottia.
+  - Alkuperäiset blindit 5/10 ja bottien aloitusstack 1000.
+  - Botit käyttävät käsien vahvuuden, pot oddsien, position, drawien ja satunnaisuuden kaltaisia tekijöitä. Käyttäjä halusi aktiivisempaa korottamista ja GTO-tyylistä päätöksentekoa, mutta ei täysin deterministisiä botteja.
+  - Boteilla on aiemmin ollut enintään kolme raisea per panostuskierros; käyttäjällä ei vastaavaa rajoitusta.
+  - Älä lisää automaattista rebuyta ilman erillistä pyyntöä.
+  - All-in/side pot -korjaukset tehtiin 15.12.2026 poker-Edge Functioniin:
+    1. Short stack voi maksaa all-inina pienemmällä summalla kuin vastustajan panos.
+    2. Botit maksavat all-inin, jos niiden stack ei riitä täyteen maksuun.
+    3. Potti jaetaan kontribuutiokerrosten perusteella side poteiksi.
+    4. All-inissa olevat, ei-foldanneet pelaajat otetaan mukaan equity-arvioon myös silloin kun stack on nolla.
+  - Korjaukset deployattiin poker Edge Functioniin versioina 13 ja 14. Käyttäjä vahvisti viimeisimmän flopin all-in -korjauksen toimivaksi. Jos ongelmia ilmenee, tarkista nykyinen Edge Function ennen lisämuutoksia.
+  - Älä sekoita poker Edge Functionia casino-admin-funktioon.
+- Hedelmäpelin lokiin haluttiin vain buy-in ja cash-out -tapahtumat, ei jokaista spinniä.
+- Admin:
+  - Erillinen Supabase Auth -admin-käyttäjä. Admin-oikeuden tarkistus on aiemmin perustunut app_metadata.is_admin === true.
+  - Edge Functionin nimi: casino-admin.
+  - Admin-toiminnoiksi haluttiin käyttäjien haku sähköpostilla/näyttönimellä, saldon ja historian katselu, saldon muokkaus ja käyttäjän bännääminen.
+  - Aiemmin saldon muokkaus ja bännäys eivät toimineet oikein ja käyttäjädetailin alle ilmestyi suuri valkoinen tyhjä alue. Jos adminia muokataan, tarkista sekä admin-HTML että casino-admin Edge Function.
+  - Adminin transaktiohistoriasta haluttiin siivota yli 7 päivää vanhat tapahtumat. Varmista nykyinen tietokantarakenne ja säilytyssäännöt ennen poistoja.
+  - Älä kirjaa slotin jokaista pyöräytystä transaktiohistoriaan.
+- Leaderboard (15.12.2026):
+  - Supabase RPC public.get_casino_leaderboard() palauttaa sijoituksen, käyttäjän ID:n, nimen, nettovoiton, varustetun arvonimen ja shop-kokoelman.
+  - Leaderboardiin lisättiin 32x32 pyöreä profiilikuva Supabase Storage avatars -bucketista polulla <user_id>/avatar.webp.
+  - Arvonimi näytetään kompaktina merkkinä kuvakkeineen; shop-kokoelma tiiviinä kuvake-elementteinä.
+  - Frontend-muutos julkaistiin GitHubin index.html-tiedostoon commitilla deb1a087071dbedc91a67cb9adee627b306773d2.
+  - Tietokannan RPC ja GitHub-koodi tarkistettiin, mutta varsinaista selaintestiä ei tehty.
+- Pelisivun aiempia virheitä:
+  - Kirjautumisen jälkeen peli saattoi näyttää virheellisesti "kirjaudu".
+  - Selainkonsolissa on esiintynyt "Multiple GoTrueClient instances" -varoitus ja "db is not defined".
+  - Blackjackissä on ollut "extra is not defined" -virhe ja jakajan kuvakortin NaN.
+  - Pokerin raise-toiminto on aiemmin palauttanut Edge Function non-2xx -virheen.
+  - Tarkista aina konsolin tarkka virhe ja nykyinen koodi ennen korjausta.
+
+Linux / Arch Linux -ympäristö
+=============================
+- Käyttäjän pääkone on Arch Linux -ThinkPad T470p, käyttäjänimi kalle, hostname black.
+- Käytössä Plasma/Wayland, iwd ja ip-työkalut. Käyttäjä osaa käyttää komentoriviä.
+- Kone: ThinkPad T470p (20J60014MX), Intel Core i7-7700HQ, Intel HD 630 ja NVIDIA GeForce 940MX.
+- Wi-Fi: Intel 8265/8275, wlan0. Ethernet: enp0s31f6.
+- Käytössä on ollut BlackArch- ja Chaotic-AUR-repositorioita.
+- Tallennus: Kingston SA400S3 480 GB SSD, Btrfs. Käyttäjä on halunnut vapauttaa levytilaa ja säilyttää tietyt tietoturvatyökalut (ZAProxy, Metasploit, Autopsy).
+- NVIDIA-suspend/resume-ongelmia on esiintynyt; aiemmin tutkittu s2idle/deep, PreserveVideoMemoryAllocations ja nvidia-sleep -skriptejä. Tarkista nykyinen kernel/ajuriversio ennen ohjeita.
+- Fingerprint-laite 138a:0097; Howdy on ollut toiminnassa.
+- Älä sekoita pääkonetta Raspberry Pi -laitteeseen.
+
+Raspberry Pi -projekti
+======================
+- Hostname tablet tarkoittaa Raspberry Pi 5:tä, EI Arch-kannettavaa.
+- Käyttöjärjestelmä Raspberry Pi OS, labwc/LightDM.
+- Chromium kiosk -dashboard sijaitsee ~/apps/raspberry-dashboard.
+- Dashboard käyttää FastAPIa.
+- Näyttö: virallinen Raspberry Pi 7" Touchscreen Gen 2, DSI-2, 720x1280, kuva käännetty 270 astetta.
+- Kosketuslaite Goodix event5.
+- HSL-lähdöt: Luuvantie E1440/E1444.
+- Flightradar-iframe ei toiminut; adsb.fi toimi paremmin.
+- HDMI-äänessä on aiemmin ollut PipeWire-ongelma, jossa näkyi vain auto_null vaikka vc4hdmi0/1-laitteet olivat olemassa.
+- Tuulettimen uudelleenkäynnistystä on kysytty; selvitä käytössä oleva tuuletinohjaus (esim. firmware/config/sysfs) ennen kuin annat täsmällisen restart-komennon.
+
+Waydroid
+========
+- Arch-koneella Waydroid 1.6.3, Android 13 MAINLINE.
+- Snapchatin asennus mahdollistui aiemmin muuttamalla ro.dalvik.vm.native.bridge arvoon libhoudini.so.
+- Snapchatissa on esiintynyt väliaikainen käyttöeston ilmoitus, vaikka web-kirjautuminen toimi.
+- Ennen järjestelmämuutoksia tarkista nykyinen Waydroid-asetus ja palauta tarvittaessa alkuperäinen arvo.
+
+Kameraprojektit
+===============
+- Canon IXUS 100 IS / SD780 / IXY 210: CHDK ixus100_sd780 / 100c, DNG 4080x3048x12.
+- chdkptp lvdumpimg tuotti aiemmin 720x240@10fps videovirtaa /dev/video10. Tavoitteena suurempi OBS-etsinkuva.
+- Canon EOS 1300D / Rebel T6 + 18–55 mm: gphoto2 preview ja MJPEG movie capture olivat hitaita. Käyttäjä halusi live view -kuvan OBS:ään v4l2loopbackin avulla; kamerassa ei ole käytettävissä HDMI-ulostuloa.
+
+Muita tunnettuja asioita
+========================
+- Käyttäjällä on iPhone14,6, iOS 27.0; laitteen nimi on ollut "Pear Phone 2000". Developer Mode käytössä.
+- iSH Alpine 3.14.3 on ollut käytössä iPhonessa.
+
+Työskentelyohjeet tuleville keskusteluille
+==========================================
+1. Selvitä ensin, mihin laitteeseen/projektiin pyyntö liittyy. Erityisesti hostname tablet = Raspberry Pi 5 ja black = Arch ThinkPad.
+2. Kun käyttäjä pyytää muutosta Kallen Kasinoon, tarkista ensin nykyinen GitHub-tiedosto tai Supabase-funktio. Älä käytä vanhaa keskustelussa ollutta koodia, jos nykyinen versio on saatavilla.
+3. Tee mahdollisimman rajattu muutos. Säilytä aiemmat ominaisuudet ja käyttöliittymän rakenne.
+4. Supabase-muutoksissa lue tarvittaessa nykyinen Edge Function / RPC ja huomioi RLS, oikeudet ja palvelinpuolen validointi. Älä koskaan laita service_role-avainta selaimeen.
+5. Julkaisun jälkeen kerro commit/deploy-tulos ja anna tarvittava refresh-ohje. Kerro myös, jos testiä ei tehty.
+6. Jos pyyntö koskee tietojen poistoa, käyttäjien saldoja, bännäystä tai tietokannan rakennetta, tarkista vaikutusalue ennen muutosta.
+7. Tämä muistio ei korvaa lähdekoodia eikä automaattisesti takaa, että uusi keskustelu lukee sen. Kun käyttäjä mainitsee muistivihkon tai pyytää jatkamaan projektia, avaa tämä tiedosto ja tarkista tuorein tilanne.
