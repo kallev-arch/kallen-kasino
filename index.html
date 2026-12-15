@@ -1084,6 +1084,7 @@ let slotSessionBalance=0;
 let bjSession=null;
 let pokerState=null;
 let busy=false;
+let rouletteBusy=false;
 let signup=false;
 let crapsPoint=null;
 let threeCardAnte=0;
@@ -1788,9 +1789,13 @@ async function roCashOut(){
 }
 
 async function roRun(action){
-  if(busy) return;
-  setBusy(true);
+  if(rouletteBusy){
+    $("roResult").textContent="Rulettitoiminto on jo käynnissä, odota hetki.";
+    return;
+  }
+  rouletteBusy=true;
   msg("");
+  $("roResult").textContent="Käsitellään pyyntöä…";
   $("roStart").disabled=true;
   $("roSpin").disabled=true;
   $("roCash").disabled=true;
@@ -1802,7 +1807,7 @@ async function roRun(action){
     $("roResult").textContent="Virhe: "+message;
     msg(message,true);
   }finally{
-    setBusy(false);
+    rouletteBusy=false;
     $("roStart").disabled=false;
     $("roSpin").disabled=false;
     $("roCash").disabled=false;
