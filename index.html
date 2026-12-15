@@ -2715,9 +2715,20 @@ bind("baPlayBtn",baPlay);
 bind("baCash",()=>cashGeneric("baccarat"));
 
 // ROULETTE BUTTONS
-$("roStart").onclick=()=>run(()=>startGeneric("roulette",validAmount("roBuyin")));
-$("roSpin").onclick=()=>run(roSpin);
-$("roCash").onclick=()=>run(()=>cashGeneric("roulette"));
+// Ruletti käyttää dokumenttitason capture-kuuntelijaa, jotta mahdollinen
+// elementtikohtainen tapahtumakuuntelijan ristiriita ei estä nappeja.
+document.addEventListener("click",e=>{
+  const button=e.target.closest("#roStart,#roSpin,#roCash");
+  if(!button)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const actions={
+    roStart:()=>startGeneric("roulette",validAmount("roBuyin")),
+    roSpin:roSpin,
+    roCash:()=>cashGeneric("roulette")
+  };
+  run(actions[button.id]);
+},true);
 $("roType").onchange=roUpdate;
 roUpdate();
 
