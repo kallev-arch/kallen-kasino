@@ -41,7 +41,7 @@ body{
 #mainView>.foot{grid-area:footer}
 #mainView>#globalMsg{grid-area:content}
 .game .panel{min-height:520px;margin:0;padding:clamp(20px,3vw,38px);border:1px solid #ffffff1a;border-radius:24px;background:linear-gradient(145deg,#17251df7,#0c1510fa 70%);box-shadow:0 22px 65px #0008,inset 0 1px #ffffff10;position:relative;overflow:hidden}
-.game .panel:before{content:"";position:absolute;top:0;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,#e9c574,transparent);opacity:.65}
+.game .panel:before{content:"";position:absolute;top:0;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,#e9c574,transparent);opacity:.65;pointer-events:none}
 .gamehead{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 0 22px;margin-bottom:24px;border-bottom:1px solid #ffffff18}
 .gamehead h2{margin:0;font-size:clamp(25px,3vw,36px);font-weight:900;letter-spacing:-.04em}
 .balance{padding:9px 15px;border:1px solid #b18b4566;border-radius:12px;background:#332a18;color:#f5d992;font-size:17px;font-weight:850;font-variant-numeric:tabular-nums}
@@ -782,7 +782,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
             <label>Buy-in</label>
             <input id="roBuyin" type="number" min="1" value="1000">
           </div>
-          <button id="roStart">Aloita peli</button>
+          <button type="button" id="roStart">Aloita peli</button>
         </div>
         <div id="roPlay" class="hidden">
           <div id="roNumber" class="roulette-number green">0</div>
@@ -805,8 +805,8 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
               <label>Kohde</label>
               <select id="roValue"></select>
             </div>
-            <button id="roSpin">Pyöräytä</button>
-            <button id="roCash" class="danger">Kotiuta</button>
+            <button type="button" id="roSpin">Pyöräytä</button>
+            <button type="button" id="roCash" class="danger">Kotiuta</button>
           </div>
           <p id="roResult" class="notice">Valitse panos ja pyöräytä.</p>
         </div>
@@ -2715,9 +2715,9 @@ bind("baPlayBtn",baPlay);
 bind("baCash",()=>cashGeneric("baccarat"));
 
 // ROULETTE BUTTONS
-bind("roStart",()=>startGeneric("roulette",validAmount("roBuyin")));
-bind("roSpin",roSpin);
-bind("roCash",()=>cashGeneric("roulette"));
+$("roStart").onclick=()=>run(()=>startGeneric("roulette",validAmount("roBuyin")));
+$("roSpin").onclick=()=>run(roSpin);
+$("roCash").onclick=()=>run(()=>cashGeneric("roulette"));
 $("roType").onchange=roUpdate;
 roUpdate();
 
