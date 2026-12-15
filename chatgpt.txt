@@ -256,7 +256,7 @@ Tarkistuksen lähtökohta
 -----------------------
 - Käyttäjä pyysi korjaamaan kaikki aiemmassa auditoinnissa löydetyt ongelmat.
 - Supabase-projekti: myntfiorlzhtigugutlb.
-- Muutokset tehtiin suoraan Supabase Postgresiin. Frontendin index.html-tiedostoa ei muutettu tässä korjauserässä.
+- Muutokset tehtiin suoraan Supabase Postgresiin ja frontendin index.html-tiedostoon. Frontendissä päivitettiin Plinkon lokeroiden kertoimet sekä slot-pelien paytable-tekstit vastaamaan palvelimen uusia maksuja.
 - Kaikki muutokset ovat palvelinpuolen SQL/RPC-funktioissa ja indekseissä; selain ei päätä pelituloksia.
 
 Teoreettinen RTP / palautusprosentti
@@ -301,4 +301,4 @@ Varmennukset ja rajaukset
 - Kryptografisen RNG:n smoke test onnistui; raakaa random()-kutsua ei löytynyt julkisista funktioista.
 - Security Advisor tarkistettiin muutosten jälkeen. Jäljellä ovat edellä mainitut tarkoitukselliset RPC-varoitukset, RLS-infohuomiot ja Authin leaked-password-asetus.
 - Performance Advisor tarkistettiin muutosten jälkeen; FK-indeksi- ja RLS-initplan-huomiot poistuivat.
-- Varsinaista selaimessa tehtyä live-pelikierrosta ei ajettu, koska testikäyttäjän JWT-/aktiivisia pelisessioita ei ollut käytettävissä. Käyttäjän tulee tehdä testikierros Plinkossa, kaikissa slot-teemoissa ja Daily Lotteryssa sekä tarkistaa saldo ja kotiutus. Tämä on vielä tuotantotason toiminnallinen smoke test.
+- Frontendin kerroinmuutokset julkaistiin GitHubin index.html-tiedostoon commitilla 740207513972af122765fef8c46ce40b24852f62 (blob SHA 118f8f922225838d75a56d54e89428aa6eb404e4); staattiset tarkistukset vahvistivat Plinko-skaalauksen ja kaikki päivitetyt slot-paytable-tekstit.\n- Varsinaista selaimessa tehtyä live-pelikierrosta ei ajettu, koska testikäyttäjän JWT-/aktiivisia pelisessioita ei ollut käytettävissä. Käyttäjän tulee tehdä testikierros Plinkossa, kaikissa slot-teemoissa ja Daily Lotteryssa sekä tarkistaa saldo ja kotiutus. Tämä on vielä tuotantotason toiminnallinen smoke test.
