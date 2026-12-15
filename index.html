@@ -487,6 +487,25 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .inventory-item button{min-height:38px;padding:8px 12px;font-size:12px}
 @media(max-width:700px){.shop-section-head{align-items:flex-start;flex-direction:column}.player-identity{order:3}}
 
+
+/* Leaderboard identity: compact avatars, equipped titles and collection icons */
+.leaderboard-table{min-width:560px}
+.leaderboard-table th,.leaderboard-table td{padding:10px 12px}
+.leaderboard-player{display:flex;align-items:center;gap:9px;min-width:0}
+.leaderboard-avatar{width:32px;height:32px;flex:0 0 32px;object-fit:cover;border-radius:50%;border:1px solid #e8c87988;background:#17251c}
+.leaderboard-avatar.avatar-missing{visibility:hidden}
+.leaderboard-player-name{font-weight:800;white-space:nowrap}
+.leaderboard-title-cell{white-space:nowrap}
+.leaderboard-title{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:1px solid #ffffff25;border-radius:7px;background:#ffffff0a;font-size:11px;font-weight:850;line-height:1.35;white-space:nowrap}
+.leaderboard-title.style-vip,.leaderboard-title.style-royal{border-color:#e8c87988;background:#5b421b55;color:#ffe29a}
+.leaderboard-title.style-neon{border-color:#35d68b88;color:#7affb5}
+.leaderboard-title.style-diamond{border-color:#68caff88;color:#9be0ff}
+.leaderboard-title.style-lucky{border-color:#7fd38b88;color:#b4ff9d}
+.leaderboard-shop-items.compact{display:flex;flex-wrap:wrap;gap:3px;min-width:0}
+.leaderboard-shop-items.compact .leaderboard-shop-item{width:22px;height:22px;justify-content:center;padding:0;border-radius:6px;font-size:13px}
+.leaderboard-profit{font-size:13px}
+@media(max-width:560px){.leaderboard-table{min-width:520px}.leaderboard-table th,.leaderboard-table td{padding:8px 7px;font-size:12px}.leaderboard-avatar{width:28px;height:28px;flex-basis:28px}.leaderboard-title{font-size:10px;padding:2px 5px}}
+
 </style>
 </head>
 <body>
@@ -584,8 +603,8 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <p class="muted">Järjestys perustuu pelien nettotulokseen. Ylläpidon saldomuutoksia ei lasketa mukaan.</p>
         <div class="leaderboard-table-wrap">
           <table class="leaderboard-table">
-            <thead><tr><th>Sija</th><th>Pelaaja</th><th>Shop-ostokset</th><th>Nettovoitto</th></tr></thead>
-            <tbody id="leaderboardRows"><tr><td colspan="4">Lataa tulokset valitsemalla Leaderboard.</td></tr></tbody>
+            <thead><tr><th>Sija</th><th>Pelaaja</th><th>Arvonimi</th><th>Kokoelma</th><th>Nettovoitto</th></tr></thead>
+            <tbody id="leaderboardRows"><tr><td colspan="5">Lataa tulokset valitsemalla Leaderboard.</td></tr></tbody>
           </table>
         </div>
         <p id="leaderboardUpdated" class="muted leaderboard-updated"></p>
@@ -1185,29 +1204,58 @@ function setBalance(game,n){
 
 async function loadLeaderboard(){
   const rows=$("leaderboardRows");
-  rows.innerHTML="<tr><td colspan='4'>Ladataan tuloksia…</td></tr>";
+  rows.innerHTML="<tr><td colspan='5'>Ladataan tuloksia…</td></tr>";
   const {data,error}=await db.rpc("get_casino_leaderboard");
   if(error)throw error;
   rows.innerHTML="";
   if(!data||data.length===0){
-    rows.innerHTML="<tr><td colspan='4'>Ei vielä tuloksia.</td></tr>";
+    rows.innerHTML="<tr><td colspan='5'>Ei vielä tuloksia.</td></tr>";
   }else{
     data.forEach(item=>{
       const tr=document.createElement("tr");
       const rank=document.createElement("td");
       const player=document.createElement("td");
+      const title=document.createElement("td");
       const collection=document.createElement("td");
       const profit=document.createElement("td");
       rank.className="leaderboard-rank";
       rank.textContent=Number(item.rank_no)===1?"🥇":Number(item.rank_no)===2?"🥈":Number(item.rank_no)===3?"🥉":String(item.rank_no);
-      player.textContent=item.player_name||"Pelaaja";
-      collection.className="leaderboard-shop-items";
+
+      const identity=document.createElement("div");
+      identity.className="leaderboard-player";
+      const avatar=document.createElement("img");
+      avatar.className="leaderboard-avatar";
+      avatar.alt="";
+      avatar.width=32;avatar.height=32;
+      avatar.loading="lazy";
+      avatar.src=db.storage.from("avatars").getPublicUrl(item.user_id+"/avatar.webp").data.publicUrl;
+      avatar.onerror=()=>avatar.classList.add("avatar-missing");
+      const name=document.createElement("span");
+      name.className="leaderboard-player-name";
+      name.textContent=item.player_name||"Pelaaja";
+      identity.append(avatar,name);
+      player.appendChild(identity);
+
+      title.className="leaderboard-title-cell";
+      const equipped=item.equipped_title;
+      if(equipped&&equipped.name){
+        const badge=document.createElement("span");
+        badge.className="leaderboard-title style-"+String(equipped.style_key||"vip").replace(/[^a-z0-9_-]/gi,"");
+        badge.textContent=(equipped.icon||"")+" "+equipped.name;
+        badge.title=equipped.name;
+        title.appendChild(badge);
+      }else{
+        title.textContent="—";
+        title.classList.add("muted");
+      }
+
+      collection.className="leaderboard-shop-items compact";
       const owned=Array.isArray(item.shop_items)?item.shop_items:[];
       if(owned.length){
         owned.forEach(shopItem=>{
           const tag=document.createElement("span");
           tag.className="leaderboard-shop-item rarity-"+String(shopItem.rarity||"common").replace(/[^a-z0-9_-]/gi,"");
-          tag.textContent=(shopItem.icon||"")+(shopItem.name?" "+shopItem.name:"");
+          tag.textContent=shopItem.icon||"•";
           tag.title=shopItem.name||"Shop-tuote";
           collection.appendChild(tag);
         });
@@ -1216,8 +1264,8 @@ async function loadLeaderboard(){
         collection.classList.add("muted");
       }
       profit.className=Number(item.net_profit)>=0?"leaderboard-profit positive":"leaderboard-profit negative";
-      profit.textContent=fmt(item.net_profit)+" krediittiä";
-      tr.append(rank,player,collection,profit);
+      profit.textContent=fmt(item.net_profit)+" CR";
+      tr.append(rank,player,title,collection,profit);
       rows.appendChild(tr);
     });
   }
