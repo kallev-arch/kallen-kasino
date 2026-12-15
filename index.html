@@ -461,6 +461,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 
 
 /* Credits shop */
+.header-avatar{width:36px;height:36px;flex:0 0 36px;object-fit:cover;border-radius:50%;border:2px solid #e8c879;box-shadow:0 0 14px #e8c87935;background:#101a16}.avatar-editor{display:flex;align-items:center;gap:14px;padding:14px;margin:12px 0 18px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff06}.avatar-preview{width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #e8c879}.avatar-actions{display:grid;gap:8px;min-width:0}.avatar-actions label{font-weight:850;color:#f2d995}.avatar-actions small{color:#9aafa2}.avatar-actions .row{justify-content:flex-start}.avatar-actions button{min-height:38px;padding:8px 12px}@media(max-width:560px){.avatar-editor{align-items:flex-start;flex-direction:column}}
 .player-identity{align-self:center;min-height:28px;padding:5px 11px;border:1px solid #ffffff20;border-radius:999px;color:#c5d6ca;font-size:12px;font-weight:900;letter-spacing:.04em}
 .player-identity:empty{display:none}
 .player-identity.style-vip,.player-identity.style-royal{border-color:#e9c57499;background:linear-gradient(120deg,#5b421b,#2d2414);color:#ffe29a;box-shadow:0 0 18px #e9c57425}
@@ -517,7 +518,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
   <div id="mainView" class="hidden">
     <header class="top">
       <div class="brand">KALLEN <span>KASINO</span></div>
-      <div id="playerIdentity" class="player-identity"></div>
+      <img id="headerAvatar" class="header-avatar hidden" alt="Profiilikuva" width="36" height="36"><div id="playerIdentity" class="player-identity"></div>
       <div class="row">
         <div class="wallet">Lompakko: <b id="walletBalance">—</b> krediittiä</div>
         <button id="accountSettingsOpen" class="secondary" type="button">⚙ Tiliasetukset</button>
@@ -529,6 +530,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
       <div class="account-settings-card">
         <div class="gamehead"><h2 id="accountSettingsTitle">Tiliasetukset</h2><button id="accountSettingsClose" class="secondary" type="button" aria-label="Sulje">✕</button></div>
         <p class="muted">Muokkaa pelitilisi tietoja. Jätä salasana tyhjäksi, jos et halua vaihtaa sitä.</p>
+        <div class="avatar-editor"><img id="avatarPreview" class="avatar-preview hidden" alt="Profiilikuvan esikatselu" width="64" height="64"><div class="avatar-actions"><label>Profiilikuva (32 × 32 px)</label><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><div class="row"><button id="avatarChoose" class="secondary" type="button">Lataa kuva</button><button id="avatarRemove" class="danger" type="button">Poista kuva</button></div><small class="muted">Kuva rajataan keskeltä neliöksi ja tallennetaan 32 × 32 WebP-kuvana. Enimmäiskoko 5 Mt.</small></div></div>
         <div class="field"><label>Näyttönimi</label><input id="accountDisplayName" maxlength="32" autocomplete="nickname" placeholder="Pelimerkkinimi"></div>
         <div class="field"><label>Nykyinen sähköposti</label><input id="accountCurrentEmail" type="email" disabled></div>
         <div class="field"><label>Uusi sähköposti (valinnainen)</label><input id="accountNewEmail" type="email" autocomplete="email" placeholder="uusi@esimerkki.fi"></div>
@@ -2582,12 +2584,66 @@ $("accountSettingsSave").addEventListener("click",()=>run(async()=>{
   }
 }));
 
+async function loadAvatar(){
+  const image=$("headerAvatar");
+  const preview=$("avatarPreview");
+  const path=user.id+"/avatar.webp";
+  const {data}=db.storage.from("avatars").getPublicUrl(path);
+  const url=data.publicUrl+"?v="+Date.now();
+  image.onload=()=>image.classList.remove("hidden");
+  image.onerror=()=>image.classList.add("hidden");
+  image.src=url;
+  if(preview){
+    preview.onload=()=>preview.classList.remove("hidden");
+    preview.onerror=()=>preview.classList.add("hidden");
+    preview.src=url;
+  }
+}
+async function uploadAvatar(file){
+  if(!file)return;
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type))throw new Error("Valitse PNG-, JPEG- tai WebP-kuva.");
+  if(file.size>5*1024*1024)throw new Error("Kuvan enimmäiskoko on 5 Mt.");
+  const bitmap=await createImageBitmap(file);
+  const side=Math.min(bitmap.width,bitmap.height);
+  const sx=Math.floor((bitmap.width-side)/2),sy=Math.floor((bitmap.height-side)/2);
+  const canvas=document.createElement("canvas");
+  canvas.width=32;canvas.height=32;
+  const ctx=canvas.getContext("2d");
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.drawImage(bitmap,sx,sy,side,side,0,0,32,32);
+  bitmap.close?.();
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.9));
+  if(!blob)throw new Error("Selaimen WebP-kuvan luonti epäonnistui.");
+  const path=user.id+"/avatar.webp";
+  const {error}=await db.storage.from("avatars").upload(path,blob,{contentType:"image/webp",upsert:true,cacheControl:"3600"});
+  if(error)throw error;
+  await loadAvatar();
+  $("accountSettingsMsg").textContent="Profiilikuva tallennettu (32 × 32 px).";
+}
+async function deleteAvatar(){
+  const {error}=await db.storage.from("avatars").remove([user.id+"/avatar.webp"]);
+  if(error)throw error;
+  $("headerAvatar").classList.add("hidden");
+  $("avatarPreview").classList.add("hidden");
+  $("accountSettingsMsg").textContent="Profiilikuva poistettu.";
+}
+$("avatarChoose").addEventListener("click",()=>$("avatarFile").click());
+$("avatarFile").addEventListener("change",async()=>{
+  const file=$("avatarFile").files?.[0];
+  try{await uploadAvatar(file);}catch(e){console.error(e);$("accountSettingsMsg").textContent=e.message||"Kuvan lataus epäonnistui.";}
+  $("avatarFile").value="";
+});
+$("avatarRemove").addEventListener("click",async()=>{
+  try{await deleteAvatar();}catch(e){console.error(e);$("accountSettingsMsg").textContent=e.message||"Kuvan poisto epäonnistui.";}
+});
+
 // AUTH
 async function enter(u){
   user=u;
   $("authView").classList.add("hidden");
   $("mainView").classList.remove("hidden");
   await restore();
+  await loadAvatar();
 }
 
 function bind(id,fn){
