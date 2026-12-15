@@ -64,6 +64,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tablefelt,.poker-table{margin:16px 0;padding:clamp(22px,4vw,40px);border:10px solid #6d4b29;border-radius:30px;background:radial-gradient(ellipse at 50% 40%,#208657,#0e4b31 68%,#082d20);box-shadow:inset 0 0 55px #001c10aa,0 18px 35px #0007}
 .tablefelt h3{margin:18px 0 8px}
 .cards{gap:9px;min-height:86px}
+@media(prefers-reduced-motion:no-preference){
+  .card.deal-in{animation:cardDealIn .34s cubic-bezier(.2,.8,.25,1) both;animation-delay:calc(var(--deal-index,0) * 105ms);transform-origin:50% 80%}
+  @keyframes cardDealIn{from{opacity:0;transform:translateY(-28px) rotate(-8deg) scale(.82);filter:brightness(1.5)}to{opacity:1;transform:translateY(0) rotate(0) scale(1);filter:brightness(1)}}
+  #dtDragon.deal-in,#dtTiger.deal-in{animation:cardDealIn .34s cubic-bezier(.2,.8,.25,1) both}
+}
 /* All card games: restore a consistent horizontal card-row layout */
 .cards,.board{
   display:flex;
@@ -1571,13 +1576,18 @@ function cardText(c){
 }
 
 function renderCards(el,cards){
+  const previous=[...el.children].map(node=>node.textContent);
   el.innerHTML="";
 
-  (cards||[]).forEach(c=>{
+  (cards||[]).forEach((c,i)=>{
     const d=document.createElement("div");
     const txt=cardText(c);
     d.className="card"+(/[♥♦]/.test(txt)?" red":"")+(c?.hidden?" back":"");
     d.textContent=txt;
+    if(i>=previous.length||previous[i]!==txt){
+      d.classList.add("deal-in");
+      d.style.setProperty("--deal-index",i);
+    }
     el.appendChild(d);
   });
 }
@@ -1679,6 +1689,7 @@ function pokerRender(data){
 
   const s=pokerState;
 
+  const previousBoard=[...$("pkBoard").children].map(node=>node.textContent);
   $("pkPot").textContent=fmt(s.pot);
   $("pkStage").textContent=({
     preflop:"Preflop",
@@ -1713,6 +1724,9 @@ function pokerRender(data){
       const txt=cardText(c);
       el.className="card"+(/[♥♦]/.test(txt)?" red":"")+(c?.hidden?" back":"");
       el.textContent=txt;
+      if(cards.children.length < (p._previousCardCount||0) || cards.children.length===0) {}
+      el.classList.add("deal-in");
+      el.style.setProperty("--deal-index",cards.children.length);
       cards.appendChild(el);
     });
 
@@ -2038,6 +2052,10 @@ function vpRender(d){
     el.className="card"+
       ((c.s==="h"||c.s==="d")?" red":"")+
       (vpHeld.includes(i)?" held":"");
+    if(i>= $("vpCards").children.length){
+      el.classList.add("deal-in");
+      el.style.setProperty("--deal-index",i);
+    }
 
     const wrap=document.createElement("div");
     wrap.style.display="flex";
@@ -2171,7 +2189,15 @@ async function plDrop(){const rows=Number($("plRows").value),risk=$("plRisk").va
 function dtRank(value){return ({1:"A",11:"J",12:"Q",13:"K"})[Number(value)]||String(value);}
 async function dtDeal(){
   const d=await callRpc("casino_dragon_tiger_play",{p_session_id:sessions.dragon_tiger,p_bet:validAmount("dtBet"),p_choice:$("dtChoice").value});
-  $("dtDragon").textContent=dtRank(d.dragon); $("dtTiger").textContent=dtRank(d.tiger);
+  for(const [id,value,index,suit] of [["dtDragon",d.dragon,0,"♠"],["dtTiger",d.tiger,1,"♥"]]){
+    const el=$(id);
+    el.className="card"+(suit==="♥"?" red":"");
+    el.textContent=dtRank(value)+suit;
+    el.classList.remove("deal-in");
+    void el.offsetWidth;
+    el.classList.add("deal-in");
+    el.style.setProperty("--deal-index",index);
+  }
   let result;
   if(d.outcome==="tie") result=d.choice==="tie"?"TASAPELI – VOITIT":"TASAPELI – panos palautettu";
   else result=d.choice===d.outcome?d.outcome.toUpperCase()+" – VOITIT":d.outcome.toUpperCase()+" – HÄVISIT";
