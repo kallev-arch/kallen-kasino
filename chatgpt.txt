@@ -132,3 +132,90 @@ Työskentelyohjeet tuleville keskusteluille
 5. Julkaisun jälkeen kerro commit/deploy-tulos ja anna tarvittava refresh-ohje. Kerro myös, jos testiä ei tehty.
 6. Jos pyyntö koskee tietojen poistoa, käyttäjien saldoja, bännäystä tai tietokannan rakennetta, tarkista vaikutusalue ennen muutosta.
 7. Tämä muistio ei korvaa lähdekoodia eikä automaattisesti takaa, että uusi keskustelu lukee sen. Kun käyttäjä mainitsee muistivihkon tai pyytää jatkamaan projektia, avaa tämä tiedosto ja tarkista tuorein tilanne.
+
+
+Kallen Kasino – nykyinen pelivalikoima ja index.html-tarkistus (15.12.2026)
+============================================================================
+
+Tarkistuksen lähde
+------------------
+- Tarkistin GitHubin main-haaran index.html-tiedoston 15.12.2026.
+- Tarkistettu index.html blob SHA: f71f96049a493a6be022909be0e0c4381fd05260.
+- Tämä on lähdekoodin perusteella tehty kartoitus; pelien kaikkia sääntöjä tai käyttöliittymää ei ole testattu selaimessa.
+- Pelivalikossa on 25 kohdetta: 22 pelivalintaa (mukaan lukien viisi erillistä slottiteemaa) sekä Shop ja Leaderboard. Pelattavia peliosioita on 23, koska viisi slottiteemaa ovat omat osionsa.
+
+Nykyiset pelit index.html:ssä
+-----------------------------
+1. Blackjack (blackjack)
+   - Oma buy-in ja pelisaldo.
+   - Panoksen syöttö, korttien jako, Hit/Ota kortti, Stand/Jää, Double/Tuplaa ja Kotiuta.
+   - Jakajan ja pelaajan kortit sekä pistemäärät ja kierroksen tulos.
+2. Texas Hold’em Poker (poker)
+   - Oma buy-in ja pöytäsessio.
+   - Kuuden pelaajan pöytä (käyttäjä + viisi bottia) aiemmin toteutetun poker-palvelinlogiikan mukaisesti.
+   - Potti, vaihe, jakonumero, pelaajien istumapaikat, yhteiset kortit.
+   - Fold, Check/Call, Raise, seuraava jako ja Kotiuta.
+3. Classic Fruits (slots_classic)
+   - Kolme rullaa, oma buy-in, panos, PYÖRÄYTÄ ja Kotiuta.
+4. Diamond Rush (slots_diamond)
+   - Oma slottiteema, rullat, panos, pyöräytys ja kotiutus.
+5. Space (slots_space)
+   - Oma slottiteema, rullat, panos, pyöräytys ja kotiutus.
+6. Pharaoh’s Gold (slots_pharaoh)
+   - Oma slottiteema, rullat, panos, pyöräytys ja kotiutus.
+7. Candy Land (slots_candy)
+   - Oma slottiteema, rullat, panos, pyöräytys ja kotiutus.
+8. Baccarat (baccarat)
+   - Oma buy-in ja pelisaldo, pelikierroksen toiminto ja Kotiuta.
+9. Eurooppalainen ruletti (roulette)
+   - Oma buy-in, panostustyypin valinta, pyöräytys ja Kotiuta.
+10. Craps (craps)
+    - Noppapeli, oma buy-in, heittotoiminto ja Kotiuta.
+11. Three Card Poker (threecard)
+    - Oma buy-in, ante-toiminto, Play, Fold ja Kotiuta.
+12. Video Poker – Jacks or Better (video_poker)
+    - Oma buy-in, Deal, Draw ja Kotiuta.
+13. Sic Bo (sicbo)
+    - Kolmen nopan peli, oma buy-in, vetotyypin valinta (mm. total) ja heitto.
+14. Keno (keno)
+    - Oma buy-in, numeroiden valinta, arvonta ja Kotiuta.
+15. Big Six Wheel (big_wheel)
+    - Oma buy-in, pyöräytys ja Kotiuta.
+16. Mines (mines)
+    - Oma buy-in, ruudukko, uuden kierroksen aloitus, ruutujen avaaminen ja voiton kotiutus / Take.
+17. Plinko (plinko)
+    - Oma buy-in, kiekon pudotus, riskitason valinta (koodissa alustetaan medium) ja kotiutus.
+18. Dragon Tiger (dragon_tiger)
+    - Oma buy-in, jako ja Kotiuta.
+19. Horse Racing (horse_racing)
+    - Oma buy-in, hevoskilpailun käynnistys ja tulosnäkymä.
+20. Tower (tower)
+    - Oma buy-in, uusi torni/kierros, kerrosten/ovien valinta ja voiton lunastus (Take).
+21. Crash (crash)
+    - Oma buy-in, kierroksen käynnistys, cashout-toiminto sekä pelisession kotiutus.
+22. Daily Lottery (daily_lottery)
+    - Oma buy-in, numeroiden valinta, arvonta ja kotiutus.
+23. Rocket Launch (rocket_launch)
+    - Oma buy-in, laukaisukierroksen käynnistys, cashout ja pelisession kotiutus.
+
+Huomio: edellä olevat 23 peliosiota sisältävät 5 erillistä slottipeliä. Valikon data-game-tunnisteita on 25, koska lisäksi mukana ovat Shop ja Leaderboard.
+
+Muut nykyiset kasinotoiminnot
+-----------------------------
+- Rekisteröityminen/kirjautuminen ja uloskirjautuminen Supabase Authilla.
+- Käyttäjäkohtainen krediittilompakko.
+- Jokaisella pelillä on oma buy-in-kenttä ja pelisession saldo; useissa peleissä myös erillinen kotiutus.
+- Pelivalikon avaus/sulkeminen, pelin vaihto, mobiiliresponsiivinen käyttöliittymä.
+- Leaderboard: TOP 10 nettovoittojen mukaan, päivityspainike, pelaajan profiilikuva, varustettu arvonimi, kokoelman kuvakkeet ja nettovoitto.
+- Shop: kosmetiikkatuotteiden ostaminen krediiteillä, ostosten tallennus käyttäjätilille, oma kokoelma ja omistettujen ulkoasujen varustaminen.
+- Istunnon/ban-tilan automaattinen tarkistus 2 sekunnin välein RPC:llä check_my_session_active; jos istunto ei ole aktiivinen, käyttäjä kirjataan ulos ja näytetään ylläpidon katkaisuilmoitus.
+- Pelinäkymissä on pelisaldot, tulos-/ilmoitusalueet ja pelikohtaiset ohjaimet.
+- UI on responsiivinen, tumma vihreä/kulta -kasinoaihe, erilliset kortti-/pöytänäkymät ja mobiiliasettelut.
+- Slottilokiin on aiemmin pyydetty jättämään vain buy-in ja cash-out -tapahtumat, ei jokaista spinniä.
+- Ylläpito on erillisessä admin-sivussa/HTML:ssä eikä kuulu tämän index.html:n pelivalikkoon.
+
+Tärkeä rajaus
+-------------
+- Tämä luettelo kuvaa index.html:ssä näkyviä valikkokohteita, osioita ja niiden ohjaimia. Se ei yksin todista, että kaikki backend-toiminnot toimivat juuri nyt tai että jokaisen pelin säännöt/palkkiot ovat oikein.
+- Ennen uuden ominaisuuden lisäämistä tarkista, ettei vastaavaa ole jo olemassa. Esimerkiksi pelaajalla on jo shop-kokoelma ja varustettava arvonimi sekä leaderboardissa profiilikuva ja arvonimi; älä ehdota näitä uudelleen uutena perusominaisuutena.
+- Uusien ominaisuuksien suunnittelussa huomioi nykyinen Supabase-tietokanta, RPC:t ja Edge Functionit sekä se, että pelit käyttävät erillisiä buy-in-sessioita.
