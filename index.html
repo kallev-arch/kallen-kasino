@@ -1685,16 +1685,15 @@ async function pokerCall(action,extra={}){
   return data;
 }
 
-let pokerRenderedStreet=null;
+let pokerRenderedHand=null;
 
 function pokerRender(data){
   pokerState=data.state;
   setBalance("poker",data.game_balance);
 
   const s=pokerState;
-  const streetKey=String(s.hand_no)+":"+String(s.stage);
-  const redealHoleCards=streetKey!==pokerRenderedStreet;
-  pokerRenderedStreet=streetKey;
+  const firstDealOfHand=String(s.hand_no)!==pokerRenderedHand;
+  if(firstDealOfHand)pokerRenderedHand=String(s.hand_no);
 
   const previousBoard=[...$("pkBoard").children].map(node=>node.textContent);
   $("pkPot").textContent=fmt(s.pot);
@@ -1740,11 +1739,9 @@ function pokerRender(data){
     box.append(title,chips,cards);
     $("pkSeats").appendChild(box);
 
-    // Re-deal both hole cards visibly whenever a new street begins.
-    if(redealHoleCards){
+    // Hole cards animate only on the first render of a new hand.
+    if(firstDealOfHand){
       holeCardEls.forEach(el=>{
-        el.classList.remove("deal-in");
-        void el.offsetWidth;
         el.classList.add("deal-in");
       });
     }
