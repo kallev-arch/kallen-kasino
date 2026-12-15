@@ -1212,6 +1212,9 @@ function updateSoundButton(){
   b.setAttribute("aria-pressed",String(soundEnabled));
   b.title=soundEnabled?"Äänitehosteet päällä":"Äänitehosteet pois päältä";
 }
+// Avaa audiokonteksti käyttäjän ensimmäisestä eleestä, jotta selaimen autoplay-rajoitus ei estä ääniä.
+document.addEventListener("pointerdown",()=>{if(soundEnabled)audioReady();},{passive:true});
+
 
 let crapsPoint=null;
 let threeCardAnte=0;
