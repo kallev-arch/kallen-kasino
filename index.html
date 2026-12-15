@@ -294,6 +294,30 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
   @keyframes casinoPanelIn{from{opacity:.82;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 }
 
+
+/* Slot reels: force three columns in a single horizontal row */
+#slots .reels{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(10px,2vw,20px);
+  width:100%;
+  min-width:0;
+}
+#slots .reel{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 1 112px;
+  min-width:0;
+}
+@media(max-width:560px){
+  #slots .reels{gap:8px}
+  #slots .reel{flex:0 1 29%;width:29%;height:auto;aspect-ratio:1}
+}
+
 </style>
 </head>
 <body>
