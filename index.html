@@ -2582,27 +2582,12 @@ $("accountSettingsSave").addEventListener("click",()=>run(async()=>{
   }
 }));
 
-// DAILY LOGIN BONUS
-async function claimDailyLoginBonus(){
-  try{
-    const bonus=await callRpc("claim_daily_login_bonus");
-    if(bonus?.claimed){
-      await wallet();
-      msg("Päivittäinen kirjautumisbonus: +"+fmt(bonus.amount)+" CR!");
-    }
-  }catch(e){
-    console.error("Päivittäisen kirjautumisbonuksen lunastus epäonnistui:",e);
-    msg("Päivittäistä kirjautumisbonusta ei voitu lunastaa. Yritä päivittää sivu.",true);
-  }
-}
-
 // AUTH
 async function enter(u){
   user=u;
   $("authView").classList.add("hidden");
   $("mainView").classList.remove("hidden");
   await restore();
-  await claimDailyLoginBonus();
 }
 
 function bind(id,fn){
