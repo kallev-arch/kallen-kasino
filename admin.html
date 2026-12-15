@@ -405,6 +405,34 @@ body {
   letter-spacing: .01em;
 }
 #app { max-width: 1120px; }
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.overview-stat {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgba(151,181,160,.12);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #1b2a22, #142019);
+}
+.overview-stat small {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.overview-stat strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: clamp(16px, 2.5vw, 21px);
+}
+@media(max-width:600px) {
+  .overview-grid { grid-template-columns: 1fr; }
+}
 .panel {
   background: linear-gradient(145deg, rgba(22, 33, 28, .98), rgba(13, 21, 17, .98));
   border: 1px solid var(--border);
@@ -517,6 +545,26 @@ hr { border-top-color: var(--border); margin: 22px 0; }
       <p class="muted">Ylläpidon hallintapaneeli</p>
     </header>
 
+    <section class="panel" aria-label="Pikayhteenveto">
+      <div class="row">
+        <h3 class="grow">Pikayhteenveto</h3>
+        <span class="muted">Päivittyy käyttäjähakujen ja saldomuutosten yhteydessä</span>
+      </div>
+      <div class="overview-grid">
+        <div class="overview-stat">
+          <small>Haun tuloksia</small>
+          <strong id="overviewUserCount">0</strong>
+        </div>
+        <div class="overview-stat">
+          <small>Valittu käyttäjä</small>
+          <strong id="overviewSelectedUser">Ei valittua</strong>
+        </div>
+        <div class="overview-stat">
+          <small>Valitun käyttäjän saldo</small>
+          <strong id="overviewSelectedBalance">–</strong>
+        </div>
+      </div>
+    </section>
 
     <!-- KÄYTTÄJÄHAKU -->
 
@@ -743,8 +791,17 @@ const $ = id => document.getElementById(id);
 
 let selected = null;
 let currentUsers = [];
-let hasSearchedUsers = false;
 let automaticRefreshBusy = false;
+
+function updateOverview() {
+  $("overviewUserCount").textContent = formatNumber(currentUsers.length);
+  $("overviewSelectedUser").textContent = selected
+    ? (selected.display_name || selected.email || "Valittu käyttäjä")
+    : "Ei valittua";
+  $("overviewSelectedBalance").textContent = selected
+    ? formatNumber(selected.balance) + " cr"
+    : "–";
+}
 
 function show(id) {
   $(id).classList.remove("hidden");
@@ -1266,6 +1323,7 @@ function showAdmin() {
   $("userSessionsList").innerHTML = "";
 
   selected = null;
+  updateOverview();
 }
 
 
@@ -1352,6 +1410,7 @@ async function searchUsers(silent = false) {
 
 function renderUsers() {
   $("userList").innerHTML = "";
+  updateOverview();
 
   currentUsers.forEach(user => {
     const item = document.createElement("div");
@@ -1390,6 +1449,7 @@ function renderUsers() {
 
 function selectUser(user) {
   selected = user;
+  updateOverview();
 
   show("userPanel");
 
@@ -1499,6 +1559,7 @@ async function adjustBalance(direction) {
     }
 
     selected.balance = Number(data.new_balance);
+    updateOverview();
 
     $("userBalance").textContent =
       formatNumber(selected.balance);
@@ -1627,6 +1688,7 @@ $("deleteUserBtn").addEventListener("click", async () => {
     selected = null;
     hide("userPanel");
     renderUsers();
+    updateOverview();
     if (result.warning) {
       message("searchMsg", `Käyttäjätili ${identity} poistettiin, mutta tietojen siivouksessa oli ongelmia: ${(result.cleanup_errors || []).join("; ")}`, "error");
     } else {
@@ -1729,8 +1791,8 @@ setInterval(async () => {
   automaticRefreshBusy = true;
 
   try {
-    // Päivitä käyttäjälista ja valitun käyttäjän perustiedot.
-    if (hasSearchedUsers) await searchUsers(true);
+    // Käyttäjälistaa ei haeta automaattisesti: käyttäjähaku tehdään
+    // vain käyttäjän pyynnöstä, jotta Auth-käyttäjiä ei listata 2 s välein.
 
     // Valitun käyttäjän pelisessiot ja tapahtumahistoria.
     if (selected) {
