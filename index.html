@@ -402,6 +402,23 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
  .leaderboard-rank{width:48px}
 }
 
+
+.slot-hero{padding:24px 22px 20px;margin-bottom:20px;border-radius:20px;border:1px solid #d8c17b55;background:linear-gradient(120deg,#17291e,#0b120e);box-shadow:inset 0 1px #fff2,0 12px 30px #0006}
+.slot-brand{font-size:clamp(28px,4vw,46px);font-weight:1000;letter-spacing:-.04em}
+.slot-subtitle{margin:8px 0 16px;color:#c7d4c9}
+.slot-reels{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2vw,20px);padding:24px 10px;border-radius:20px;background:#050907aa}
+.slot-paytable{margin-top:14px;line-height:2}
+.slot-classic .slot-hero{background:radial-gradient(ellipse at 50% 0%,#386b2c,#172c19 72%)}
+.slot-classic .reel{border-color:#e4c879;background:linear-gradient(145deg,#fff8df,#d5bd79);color:#271c0b}
+.slot-diamond .slot-hero{background:radial-gradient(ellipse at 50% 0%,#235c82,#111b31 75%);border-color:#75d8f4}
+.slot-diamond .reel{border-color:#78e7ff;background:linear-gradient(145deg,#dffaff,#5aa6c7);box-shadow:0 0 26px #39cfff55,inset 0 0 0 5px #397a9d;color:#092536}
+.slot-space .slot-hero{background:radial-gradient(ellipse at 50% 0%,#533b91,#111027 75%);border-color:#9c80ef}
+.slot-space .reel{border-color:#a78bfa;background:linear-gradient(145deg,#eee7ff,#9880d8);box-shadow:0 0 26px #8865ff55,inset 0 0 0 5px #604a9d;color:#21143f}
+.slot-pharaoh .slot-hero{background:radial-gradient(ellipse at 50% 0%,#88601d,#2c1b0c 75%);border-color:#e6bd55}
+.slot-pharaoh .reel{border-color:#e8c15d;background:linear-gradient(145deg,#fff0b0,#b98225);box-shadow:0 0 26px #dca63255,inset 0 0 0 5px #93631b;color:#382207}
+.slot-candy .slot-hero{background:radial-gradient(ellipse at 50% 0%,#9c3d7b,#31152e 75%);border-color:#f58bd1}
+.slot-candy .reel{border-color:#ff9bdc;background:linear-gradient(145deg,#fff0fa,#e9a1d3);box-shadow:0 0 26px #ff69ca55,inset 0 0 0 5px #b84d94;color:#421334}
+@media(max-width:560px){.slot-hero{padding:18px 14px}.slot-reels{gap:7px}.slot-reels .reel{width:72px;height:72px;font-size:40px}}
 </style>
 </head>
 <body>
@@ -447,7 +464,11 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
       <div id="gameMenu" class="game-menu hidden">
         <button type="button" data-game="blackjack" class="active">♠ Blackjack</button>
         <button type="button" data-game="poker">♦ Texas Hold’em</button>
-        <button type="button" data-game="slots">🍒 Hedelmäpeli</button>
+        <button type="button" data-game="slots_classic">🍒 Classic Fruits</button>
+        <button type="button" data-game="slots_diamond">💎 Diamond Rush</button>
+        <button type="button" data-game="slots_space">🚀 Space</button>
+        <button type="button" data-game="slots_pharaoh">𓂀 Pharaoh’s Gold</button>
+        <button type="button" data-game="slots_candy">🍭 Candy Land</button>
         <button type="button" data-game="baccarat">♥ Baccarat</button>
         <button type="button" data-game="roulette">🎯 Ruletti</button>
         <button type="button" data-game="craps">🎲 Craps</button>
@@ -563,40 +584,61 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
       </div>
     </section>
 
-    <!-- SLOTS -->
-    <section id="slots" class="game hidden">
+    <section id="slots_classic" class="game hidden slot-classic">
       <div class="panel">
-        <div class="gamehead">
-          <h2>Hedelmäpeli 777</h2>
-          <div class="balance">Pelisaldo: <span id="slBalance">0</span></div>
-        </div>
-        <div id="slBuy" class="buybox">
-          <div class="field">
-            <label>Buy-in</label>
-            <input id="slBuyin" type="number" min="1" value="1000">
-          </div>
-          <button id="slStart">Aloita peli</button>
-        </div>
-        <div id="slPlay" class="hidden">
-          <div class="reels">
-            <div class="reel" id="reel0">🍒</div>
-            <div class="reel" id="reel1">🍋</div>
-            <div class="reel" id="reel2">🍊</div>
-          </div>
-          <div class="buybox">
-            <div class="field">
-              <label>Panos</label>
-              <input id="slBet" type="number" min="1" value="10">
-            </div>
-            <button id="slSpin">Pyöräytä</button>
-            <button id="slCash" class="danger">Kotiuta</button>
-          </div>
-          <p id="slResult" class="notice">Kolme samaa symbolia voittaa kertoimen mukaan.</p>
-          <div class="log">💎 ×50 · 7️⃣ ×30 · ⭐ ×15 · 🔔 ×10 · 🍒 ×8 · 🍉 ×6 · 🍇 ×5 · 🍋 ×4 · 🍊 ×3 · kaksi samaa palauttaa panoksen.</div>
+        <div class="slot-hero"><div class="slot-brand">🍒 Classic Fruits</div><div class="slot-subtitle">💎 ×50 · 7️⃣ ×30 · ⭐ ×15 · 🔔 ×10 · 🍒 ×8 · 🍉 ×6 · 🍇 ×5 · 🍋 ×4 · 🍊 ×3 · pari ×1</div><div class="balance">Pelisaldo: <span id="sl_classicBalance">0</span></div></div>
+        <div id="sl_classicBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="sl_classicBuyin" type="number" min="1" value="1000"></div><button id="sl_classicStart">Aloita automaatti</button></div>
+        <div id="sl_classicPlay" class="hidden">
+          <div class="reels slot-reels"><div class="reel" id="sl_classicReel0">🍒</div><div class="reel" id="sl_classicReel1">🍋</div><div class="reel" id="sl_classicReel2">🍊</div></div>
+          <div class="buybox"><div class="field"><label>Panos</label><input id="sl_classicBet" type="number" min="1" value="10"></div><button id="sl_classicSpin">PYÖRÄYTÄ</button><button id="sl_classicCash" class="danger">Kotiuta</button></div>
+          <p id="sl_classicResult" class="notice">Aseta panos ja pyöräytä.</p><div class="log slot-paytable">🍊</div>
         </div>
       </div>
     </section>
-
+    <section id="slots_diamond" class="game hidden slot-diamond">
+      <div class="panel">
+        <div class="slot-hero"><div class="slot-brand">💎 Diamond Rush</div><div class="slot-subtitle">💎 ×60 · ❤️‍🔥 ×35 · 🔷 ×20 · 🟣 ×12 · 🟢 ×8 · 🟡 ×5 · 💠 ×3 · Gem Rush -pari ×3</div><div class="balance">Pelisaldo: <span id="sl_diamondBalance">0</span></div></div>
+        <div id="sl_diamondBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="sl_diamondBuyin" type="number" min="1" value="1000"></div><button id="sl_diamondStart">Aloita automaatti</button></div>
+        <div id="sl_diamondPlay" class="hidden">
+          <div class="reels slot-reels"><div class="reel" id="sl_diamondReel0">💎</div><div class="reel" id="sl_diamondReel1">🔷</div><div class="reel" id="sl_diamondReel2">🟣</div></div>
+          <div class="buybox"><div class="field"><label>Panos</label><input id="sl_diamondBet" type="number" min="1" value="10"></div><button id="sl_diamondSpin">PYÖRÄYTÄ</button><button id="sl_diamondCash" class="danger">Kotiuta</button></div>
+          <p id="sl_diamondResult" class="notice">Aseta panos ja pyöräytä.</p><div class="log slot-paytable">🟣</div>
+        </div>
+      </div>
+    </section>
+    <section id="slots_space" class="game hidden slot-space">
+      <div class="panel">
+        <div class="slot-hero"><div class="slot-brand">🚀 Space</div><div class="slot-subtitle">🌟 ×70 · 🪐 ×35 · 🌍 ×20 · 🌙 ×12 · ☄️ ×8 · 🚀 ×5 · 🛰️ ×3 · Star Burst -pari ×3</div><div class="balance">Pelisaldo: <span id="sl_spaceBalance">0</span></div></div>
+        <div id="sl_spaceBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="sl_spaceBuyin" type="number" min="1" value="1000"></div><button id="sl_spaceStart">Aloita automaatti</button></div>
+        <div id="sl_spacePlay" class="hidden">
+          <div class="reels slot-reels"><div class="reel" id="sl_spaceReel0">🌟</div><div class="reel" id="sl_spaceReel1">🪐</div><div class="reel" id="sl_spaceReel2">🌍</div></div>
+          <div class="buybox"><div class="field"><label>Panos</label><input id="sl_spaceBet" type="number" min="1" value="10"></div><button id="sl_spaceSpin">PYÖRÄYTÄ</button><button id="sl_spaceCash" class="danger">Kotiuta</button></div>
+          <p id="sl_spaceResult" class="notice">Aseta panos ja pyöräytä.</p><div class="log slot-paytable">🌍</div>
+        </div>
+      </div>
+    </section>
+    <section id="slots_pharaoh" class="game hidden slot-pharaoh">
+      <div class="panel">
+        <div class="slot-hero"><div class="slot-brand">𓂀 Pharaoh’s Gold</div><div class="slot-subtitle">👑 ×80 · 🐍 ×40 · 🪲 ×25 · 🏺 ×15 · 🔱 ×10 · 🐈 ×6 · 🪙 ×3 · Scarab-pari ×3</div><div class="balance">Pelisaldo: <span id="sl_pharaohBalance">0</span></div></div>
+        <div id="sl_pharaohBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="sl_pharaohBuyin" type="number" min="1" value="1000"></div><button id="sl_pharaohStart">Aloita automaatti</button></div>
+        <div id="sl_pharaohPlay" class="hidden">
+          <div class="reels slot-reels"><div class="reel" id="sl_pharaohReel0">👑</div><div class="reel" id="sl_pharaohReel1">🪲</div><div class="reel" id="sl_pharaohReel2">🏺</div></div>
+          <div class="buybox"><div class="field"><label>Panos</label><input id="sl_pharaohBet" type="number" min="1" value="10"></div><button id="sl_pharaohSpin">PYÖRÄYTÄ</button><button id="sl_pharaohCash" class="danger">Kotiuta</button></div>
+          <p id="sl_pharaohResult" class="notice">Aseta panos ja pyöräytä.</p><div class="log slot-paytable">🏺</div>
+        </div>
+      </div>
+    </section>
+    <section id="slots_candy" class="game hidden slot-candy">
+      <div class="panel">
+        <div class="slot-hero"><div class="slot-brand">🍭 Candy Land</div><div class="slot-subtitle">🌈 ×65 · 🍭 ×35 · 🍬 ×20 · 🍫 ×12 · 🍩 ×8 · 🧁 ×5 · 🍡 ×3 · Sweet-pari ×3</div><div class="balance">Pelisaldo: <span id="sl_candyBalance">0</span></div></div>
+        <div id="sl_candyBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="sl_candyBuyin" type="number" min="1" value="1000"></div><button id="sl_candyStart">Aloita automaatti</button></div>
+        <div id="sl_candyPlay" class="hidden">
+          <div class="reels slot-reels"><div class="reel" id="sl_candyReel0">🌈</div><div class="reel" id="sl_candyReel1">🍭</div><div class="reel" id="sl_candyReel2">🍬</div></div>
+          <div class="buybox"><div class="field"><label>Panos</label><input id="sl_candyBet" type="number" min="1" value="10"></div><button id="sl_candySpin">PYÖRÄYTÄ</button><button id="sl_candyCash" class="danger">Kotiuta</button></div>
+          <p id="sl_candyResult" class="notice">Aseta panos ja pyöräytä.</p><div class="log slot-paytable">🍬</div>
+        </div>
+      </div>
+    </section>
     <!-- BACCARAT -->
     <section id="baccarat" class="game hidden">
       <div class="panel">
@@ -964,7 +1006,11 @@ let vpBalance=0;
 const games=[
   "blackjack",
   "poker",
-  "slots",
+  "slots_classic",
+  "slots_diamond",
+  "slots_space",
+  "slots_pharaoh",
+  "slots_candy",
   "baccarat",
   "roulette",
   "craps",
@@ -1017,6 +1063,7 @@ function setBalance(game,n){
     blackjack:"bjBalance",
     poker:"pkBalance",
     slots:"slBalance",
+    slots_classic:"sl_classicBalance",slots_diamond:"sl_diamondBalance",slots_space:"sl_spaceBalance",slots_pharaoh:"sl_pharaohBalance",slots_candy:"sl_candyBalance",
     baccarat:"baBalance",
     roulette:"roBalance",
     craps:"cpBalance",
@@ -1172,6 +1219,7 @@ async function startGeneric(game,buyin){
 function showGameSession(game,on){
   const p={
     slots:"sl",
+    slots_classic:"sl_classic",slots_diamond:"sl_diamond",slots_space:"sl_space",slots_pharaoh:"sl_pharaoh",slots_candy:"sl_candy",
     baccarat:"ba",
     roulette:"ro",
     poker:"pk",
@@ -1466,25 +1514,29 @@ async function pkCash(){
   msg("Pokerin saldo kotiutettu.");
 }
 
-// SLOTS
-async function slSpin(){
-  const bet=validAmount("slBet");
-
-  const d=await callRpc("casino_slots_spin",{
-    p_session_id:sessions.slots,
-    p_bet:bet
-  });
-
-  d.symbols.forEach((s,i)=>{
-    $("reel"+i).textContent=s;
-  });
-
-  setBalance("slots",d.game_balance);
-
-  $("slResult").textContent=
-    `${d.symbols.join("  ")} · kerroin ×${d.multiplier} · voitto ${fmt(d.payout)} krediittiä`;
-
+// Themed slots use the same casino slots session and wallet ledger.
+async function slotStart(theme){
+  if(sessions.slots)throw new Error("Slot-sessio on jo aktiivinen. Kotiuta se ensin.");
+  const p="sl_"+theme;
+  const d=await callRpc("casino_start_game",{p_game:"slots",p_buy_in:validAmount(p+"Buyin")});
+  sessions.slots=d.session_id;
+  setBalance("slots_"+theme,d.game_balance);
+  showGameSession("slots_"+theme,true);
+}
+async function slotSpin(theme){
+  const p="sl_"+theme,bet=validAmount(p+"Bet");
+  let d;
+  if(theme==="classic")d=await callRpc("casino_slots_spin",{p_session_id:sessions.slots,p_bet:bet});
+  else d=await callRpc("casino_slots_spin_theme",{p_session_id:sessions.slots,p_bet:bet,p_theme:theme});
+  d.symbols.forEach((v,i)=>$(p+"Reel"+i).textContent=v);
+  setBalance("slots_"+theme,d.game_balance);
+  $(p+"Result").textContent=d.symbols.join("  ")+" · kerroin ×"+d.multiplier+" · voitto "+fmt(d.payout)+" krediittiä"+(d.bonus?" · BONUS: "+d.bonus:"");
   await wallet();
+}
+async function slotCash(theme){
+  if(!sessions.slots)throw new Error("Aktiivista slot-sessiota ei löydy.");
+  const d=await callRpc("casino_cash_out",{p_session_id:sessions.slots});
+  delete sessions.slots;showGameSession("slots_"+theme,false);setBalance("slots_"+theme,0);await wallet();msg("Kotiutettu "+fmt(d.returned)+" krediittiä.");
 }
 
 // BACCARAT
@@ -2435,7 +2487,11 @@ bind("pkNext",pkNext);
 bind("pkCash",pkCash);
 
 // SLOTS BUTTONS
-bind("slStart",()=>startGeneric("slots",validAmount("slBuyin")));
+bind("sl_classicStart",()=>slotStart("classic"));bind("sl_classicSpin",()=>slotSpin("classic"));bind("sl_classicCash",()=>slotCash("classic"));
+bind("sl_diamondStart",()=>slotStart("diamond"));bind("sl_diamondSpin",()=>slotSpin("diamond"));bind("sl_diamondCash",()=>slotCash("diamond"));
+bind("sl_spaceStart",()=>slotStart("space"));bind("sl_spaceSpin",()=>slotSpin("space"));bind("sl_spaceCash",()=>slotCash("space"));
+bind("sl_pharaohStart",()=>slotStart("pharaoh"));bind("sl_pharaohSpin",()=>slotSpin("pharaoh"));bind("sl_pharaohCash",()=>slotCash("pharaoh"));
+bind("sl_candyStart",()=>slotStart("candy"));bind("sl_candySpin",()=>slotSpin("candy"));bind("sl_candyCash",()=>slotCash("candy"));
 bind("slSpin",slSpin);
 bind("slCash",()=>cashGeneric("slots"));
 
