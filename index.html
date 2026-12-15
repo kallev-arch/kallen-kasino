@@ -1,0 +1,2285 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kallen Kasino</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1110;--panel:#141e1b;--panel2:#1b2924;--line:#294239;--green:#16a36a;--gold:#e4bd62;--text:#eef6f1;--muted:#9bb0a5;--red:#e15e5e}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#163328 0,#0b1110 58%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input,select{font:inherit}
+button{border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:white;font-weight:700;cursor:pointer}
+button:disabled{opacity:.42;cursor:not-allowed}
+button.secondary{background:#30453c}
+button.gold{background:#a77b2b;color:#17120a}
+button.danger{background:#803d3d}
+.hidden{display:none!important}
+#app{max-width:1100px;margin:auto;padding:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.brand{font-weight:900;font-size:25px;letter-spacing:.4px}
+.brand span{color:var(--gold)}
+.wallet{background:#13251d;border:1px solid #315b45;border-radius:12px;padding:10px 14px;color:#d9f6e5}
+.wallet b{color:var(--gold);font-variant-numeric:tabular-nums}
+.panel{background:linear-gradient(145deg,#17231f,#111916);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 10px 30px #0003}
+.auth{max-width:430px;margin:8vh auto}
+.auth h1{margin-top:0}
+.field{display:grid;gap:6px;margin:12px 0}
+.field label{color:var(--muted);font-size:13px}
+.field input,.field select,input{width:100%;background:#0b1411;border:1px solid #355046;border-radius:9px;color:white;padding:11px}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.muted{color:var(--muted)}
+.error{color:#ff9999;min-height:1.3em}
+.success{color:#8ce0b1}
+nav{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px}
+nav button{white-space:nowrap;background:#24372f}
+nav button.active{background:var(--green);box-shadow:0 0 0 2px #72d6a3}
+h2{margin:4px 0 12px}
+h3{margin:8px 0}
+.gamehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.balance{font-weight:800;color:var(--gold);font-size:19px}
+.buybox{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.buybox .field{min-width:145px;margin:0}
+.tablefelt{background:radial-gradient(ellipse,#176344,#07432f 70%,#052b20);border:7px solid #654526;border-radius:45%/30%;padding:25px 14px;min-height:230px;text-align:center;box-shadow:inset 0 0 25px #001b10,0 12px 24px #0005}
+.cards{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;min-height:78px;margin:9px 0}
+.card{width:49px;height:68px;border-radius:7px;background:#f8f6ee;color:#171717;display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 3px 6px #0005}
+.card.red{color:#c62828}
+.card.back{background:repeating-linear-gradient(45deg,#244f91,#244f91 5px,#e6e9f2 5px,#e6e9f2 8px);color:transparent}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.stat{background:#0d1713;border:1px solid #294239;border-radius:10px;padding:10px}
+.stat small{display:block;color:var(--muted)}
+.stat b{font-size:18px}
+.reels{display:flex;justify-content:center;gap:12px;margin:22px 0}
+.reel{width:90px;height:90px;background:#f8f1db;color:#161616;border-radius:12px;display:grid;place-items:center;font-size:48px;box-shadow:inset 0 0 0 4px #caa95c,0 5px 15px #0006}
+.roulette-number{width:90px;height:90px;border-radius:50%;display:grid;place-items:center;margin:15px auto;font-size:38px;font-weight:900;border:6px solid #d5b66b;background:#176344}
+.roulette-number.red{background:#a82929}
+.roulette-number.black{background:#171717}
+.roulette-number.green{background:#16804b}
+.log{max-height:150px;overflow:auto;background:#0d1713;border-radius:9px;padding:9px;color:var(--muted);font-size:13px}
+.poker-table{background:radial-gradient(ellipse,#176344,#06432e);border:8px solid #704b2a;border-radius:45%/30%;padding:16px;min-height:280px}
+.seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seat{background:#10231b;border:1px solid #52745d;border-radius:10px;padding:8px;text-align:center;min-width:0}
+.seat.you{border:2px solid var(--gold)}
+.seat .cards{min-height:42px;margin:3px}
+.seat .card{width:29px;height:41px;font-size:14px}
+.board{display:flex;justify-content:center;gap:5px;margin:14px}
+.board .card{width:43px;height:60px}
+.notice{padding:10px;background:#0e1b15;border:1px solid #345342;border-radius:10px;margin:10px 0}
+.foot{color:#789186;text-align:center;font-size:12px;padding:20px}
+
+/* NEW GAMES */
+.number-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:12px 0}
+.number-grid button{padding:8px 2px;background:#24372f}
+.number-grid button.selected{background:var(--gold);color:#17120a;box-shadow:0 0 0 2px #fff4}
+.mines-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:520px;margin:16px auto}
+.mines-grid button{aspect-ratio:1;padding:4px;font-size:23px;background:linear-gradient(145deg,#315b45,#183528);border:1px solid #6c987c}
+.mines-grid button.safe{background:#b4d7b8;color:#143321}
+.mines-grid button.mine{background:#9e3434;color:white}
+.wheel-result{width:150px;height:150px;border-radius:50%;margin:16px auto;border:7px solid var(--gold);display:grid;place-items:center;background:conic-gradient(#b23a3a 0 18%,#173f30 18% 36%,#b58a36 36% 54%,#173f30 54% 72%,#b23a3a 72% 90%,#173f30 90%);font-size:34px;font-weight:900;box-shadow:0 8px 25px #0007}
+.plinko-slots{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin:12px auto;max-width:700px}
+.plinko-slots span{min-width:30px;padding:5px 3px;text-align:center;border-radius:6px;background:#253c31;font-size:12px}
+.plinko-slots span.hit{background:var(--gold);color:#17120a;font-weight:900;outline:2px solid white}
+
+.rocket-stage{min-height:180px;padding:20px;text-align:center;background:radial-gradient(ellipse at bottom,#174b37,#101a16 70%);border-radius:14px;margin:12px 0}
+.rocket-icon{font-size:52px;margin:15px auto;transition:transform .2s}
+
+@media(max-width:600px){.number-grid{gap:4px}.number-grid button{padding:7px 1px;font-size:12px}.mines-grid{gap:5px}}
+
+
+/* DRAGON TIGER / HORSE RACING / TOWER */
+.horse-track{display:grid;gap:7px;margin:14px 0;background:#0d1713;border:1px solid #294239;border-radius:12px;padding:12px;overflow:hidden}
+.horse-lane{height:42px;position:relative;border-bottom:1px dashed #496252;background:repeating-linear-gradient(90deg,transparent 0 9%,#ffffff0a 9% 10%)}
+.horse-lane:last-child{border-bottom:0}
+.horse-runner{position:absolute;left:2%;top:2px;display:flex;align-items:center;gap:7px;white-space:nowrap;transition:left 2.7s cubic-bezier(.15,.7,.25,1);font-size:22px}
+.horse-runner small{font-size:12px;color:#dce9df;background:#10231b;padding:3px 6px;border-radius:6px}
+.tower-doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-width:560px;margin:18px auto}
+.tower-doors button{min-height:76px;font-size:25px;background:linear-gradient(145deg,#76502c,#493018);border:2px solid #b78a4c}
+.tower-doors button.safe{background:#176344;border-color:#83d7a4}
+.tower-doors button.wrong{background:#8c3030;border-color:#e87979}
+.tower-doors button:disabled{opacity:1}
+
+.rocket-stage{min-height:180px;padding:20px;text-align:center;background:radial-gradient(ellipse at bottom,#174b37,#101a16 70%);border-radius:14px;margin:12px 0}
+.rocket-icon{font-size:52px;margin:15px auto;transition:transform .2s}
+
+@media(max-width:600px){.tower-doors{gap:5px}.tower-doors button{min-height:62px;padding:7px 2px;font-size:21px}.horse-runner{font-size:18px}.horse-runner small{font-size:10px}}
+
+/* VIDEO POKER */
+#vpCards .card{cursor:pointer;transition:transform .15s,outline .15s;user-select:none}
+#vpCards .card.held{transform:translateY(-9px);outline:3px solid var(--gold);outline-offset:2px}
+#vpCards .card:active{transform:scale(.96)}
+.vp-card-label{font-size:11px;color:var(--gold);font-weight:800;margin-top:3px}
+
+.rocket-stage{min-height:180px;padding:20px;text-align:center;background:radial-gradient(ellipse at bottom,#174b37,#101a16 70%);border-radius:14px;margin:12px 0}
+.rocket-icon{font-size:52px;margin:15px auto;transition:transform .2s}
+
+@media(max-width:600px){
+  #app{padding:10px}
+  .panel{padding:13px}
+  .brand{font-size:21px}
+  .tablefelt{border-radius:25px;padding:18px 8px}
+  .seats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .reel{width:75px;height:75px;font-size:40px}
+  .card{width:42px;height:60px}
+  .buybox{align-items:stretch}
+  .buybox .field{flex:1}
+}
+
+/* PELIEN PONNAHDUSVALIKKO */
+.game-menu-wrap{position:relative;margin:8px 0 16px;z-index:100}
+.game-menu-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;padding:15px 18px;background:linear-gradient(135deg,#176344,#10452f);border:1px solid #43835f;border-radius:13px;font-size:16px;box-shadow:0 5px 16px #0004}
+.game-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:12px;background:#111c17;border:1px solid #355746;border-radius:14px;box-shadow:0 14px 35px #000b;max-height:65vh;overflow-y:auto}
+.game-menu.hidden{display:none!important}
+.game-menu button{background:#20372c;border:1px solid #345746;text-align:left;padding:12px 10px;font-size:13px;min-width:0}
+.game-menu button:hover,.game-menu button.active{background:#176344;border-color:#70c994}
+@media(max-width:450px){.game-menu{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="authView" class="panel auth">
+    <div class="brand">KALLEN <span>KASINO</span></div>
+    <h2 id="authTitle">Kirjaudu sisään</h2>
+    <div id="nameField" class="field hidden">
+      <label>Näyttönimi</label>
+      <input id="displayName" autocomplete="nickname" placeholder="Pelimerkkinimi">
+    </div>
+    <div class="field">
+      <label>Sähköposti</label>
+      <input id="email" type="email" autocomplete="email" placeholder="nimi@esimerkki.fi">
+    </div>
+    <div class="field">
+      <label>Salasana</label>
+      <input id="password" type="password" autocomplete="current-password">
+    </div>
+    <div class="row">
+      <button id="authSubmit" class="grow">Kirjaudu</button>
+      <button id="authToggle" class="secondary">Luo tili</button>
+    </div>
+    <p id="authMsg" class="error"></p>
+    <p class="muted">Pelaaminen tapahtuu virtuaalisilla krediiteillä.</p>
+  </div>
+
+  <div id="mainView" class="hidden">
+    <header class="top">
+      <div class="brand">KALLEN <span>KASINO</span></div>
+      <div class="row">
+        <div class="wallet">Lompakko: <b id="walletBalance">—</b> krediittiä</div>
+        <button id="logout" class="secondary">Kirjaudu ulos</button>
+      </div>
+    </header>
+
+    <div class="game-menu-wrap">
+      <button id="gameMenuToggle" class="game-menu-toggle" type="button" aria-expanded="false" aria-controls="gameMenu">
+        <span id="gameMenuLabel">🎮 Valitse peli · Blackjack</span>
+        <span id="gameMenuArrow" aria-hidden="true">▼</span>
+      </button>
+      <div id="gameMenu" class="game-menu hidden">
+        <button type="button" data-game="blackjack" class="active">♠ Blackjack</button>
+        <button type="button" data-game="poker">♦ Texas Hold’em</button>
+        <button type="button" data-game="slots">🍒 Hedelmäpeli</button>
+        <button type="button" data-game="baccarat">♥ Baccarat</button>
+        <button type="button" data-game="roulette">🎯 Ruletti</button>
+        <button type="button" data-game="craps">🎲 Craps</button>
+        <button type="button" data-game="threecard">♣ Three Card Poker</button>
+        <button type="button" data-game="video_poker">🃏 Video Poker</button>
+        <button type="button" data-game="sicbo">🎲 Sic Bo</button>
+        <button type="button" data-game="keno">🔢 Keno</button>
+        <button type="button" data-game="big_wheel">🎡 Big Six Wheel</button>
+        <button type="button" data-game="mines">💣 Mines</button>
+        <button type="button" data-game="plinko">🔵 Plinko</button>
+        <button type="button" data-game="dragon_tiger">🐉 Dragon Tiger</button>
+        <button type="button" data-game="horse_racing">🏇 Horse Racing</button>
+        <button type="button" data-game="tower">🗼 Tower</button>
+        <button type="button" data-game="crash">📈 Crash</button>
+        <button type="button" data-game="daily_lottery">🎟️ Daily Lottery</button>
+        <button type="button" data-game="rocket_launch">🚀 Rocket Launch</button>
+      </div>
+    </div>
+
+    <!-- BLACKJACK -->
+    <section id="blackjack" class="game">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>Blackjack</h2>
+          <div class="balance">Pelisaldo: <span id="bjBalance">0</span></div>
+        </div>
+        <div id="bjBuy" class="buybox">
+          <div class="field">
+            <label>Buy-in (krediittiä)</label>
+            <input id="bjBuyin" type="number" min="1" value="1000">
+          </div>
+          <button id="bjStart">Aloita peli</button>
+        </div>
+        <div id="bjPlay" class="hidden">
+          <div class="tablefelt">
+            <div>Jakaja <b id="bjDealerScore"></b></div>
+            <div id="bjDealer" class="cards"></div>
+            <div style="margin-top:12px">Sinä <b id="bjPlayerScore"></b></div>
+            <div id="bjPlayer" class="cards"></div>
+            <div id="bjResult" class="notice">Aseta panos ja jaa kortit.</div>
+          </div>
+          <div class="buybox" style="margin-top:12px">
+            <div class="field">
+              <label>Panos</label>
+              <input id="bjBet" type="number" min="1" value="10">
+            </div>
+            <button id="bjDeal">Jaa kortit</button>
+            <button id="bjHit" class="secondary">Ota kortti</button>
+            <button id="bjStand" class="secondary">Jää</button>
+            <button id="bjDouble" class="gold">Tuplaa</button>
+            <button id="bjCash" class="danger">Kotiuta</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEXAS HOLD'EM -->
+    <section id="poker" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>Texas Hold’em Poker</h2>
+          <div class="balance">Pelisaldo: <span id="pkBalance">0</span></div>
+        </div>
+        <div id="pkBuy" class="buybox">
+          <div class="field">
+            <label>Buy-in (krediittiä)</label>
+            <input id="pkBuyin" type="number" min="100" value="1000">
+          </div>
+          <button id="pkStart">Aloita pöytä</button>
+        </div>
+        <div id="pkPlay" class="hidden">
+          <div class="statgrid">
+            <div class="stat"><small>Potti</small><b id="pkPot">0</b></div>
+            <div class="stat"><small>Vaihe</small><b id="pkStage">—</b></div>
+            <div class="stat"><small>Jako</small><b id="pkHand">1</b></div>
+          </div>
+          <div class="poker-table">
+            <div id="pkSeats" class="seats"></div>
+            <div id="pkBoard" class="board"></div>
+            <div id="pkMessage" class="notice">—</div>
+          </div>
+          <div class="buybox" style="margin-top:12px">
+            <div class="field">
+              <label>Korotuksen kokonaissumma</label>
+              <input id="pkRaise" type="number" min="20" value="20">
+            </div>
+            <button id="pkFold" class="danger">Fold</button>
+            <button id="pkCheckCall">Check / Call</button>
+            <button id="pkRaiseBtn" class="gold">Raise</button>
+            <button id="pkNext" class="secondary hidden">Seuraava jako</button>
+            <button id="pkCash" class="danger">Kotiuta</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLOTS -->
+    <section id="slots" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>Hedelmäpeli 777</h2>
+          <div class="balance">Pelisaldo: <span id="slBalance">0</span></div>
+        </div>
+        <div id="slBuy" class="buybox">
+          <div class="field">
+            <label>Buy-in</label>
+            <input id="slBuyin" type="number" min="1" value="1000">
+          </div>
+          <button id="slStart">Aloita peli</button>
+        </div>
+        <div id="slPlay" class="hidden">
+          <div class="reels">
+            <div class="reel" id="reel0">🍒</div>
+            <div class="reel" id="reel1">🍋</div>
+            <div class="reel" id="reel2">🍊</div>
+          </div>
+          <div class="buybox">
+            <div class="field">
+              <label>Panos</label>
+              <input id="slBet" type="number" min="1" value="10">
+            </div>
+            <button id="slSpin">Pyöräytä</button>
+            <button id="slCash" class="danger">Kotiuta</button>
+          </div>
+          <p id="slResult" class="notice">Kolme samaa symbolia voittaa kertoimen mukaan.</p>
+          <div class="log">💎 ×50 · 7️⃣ ×30 · ⭐ ×15 · 🔔 ×10 · 🍒 ×8 · 🍉 ×6 · 🍇 ×5 · 🍋 ×4 · 🍊 ×3 · kaksi samaa palauttaa panoksen.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BACCARAT -->
+    <section id="baccarat" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>Baccarat</h2>
+          <div class="balance">Pelisaldo: <span id="baBalance">0</span></div>
+        </div>
+        <div id="baBuy" class="buybox">
+          <div class="field">
+            <label>Buy-in</label>
+            <input id="baBuyin" type="number" min="1" value="1000">
+          </div>
+          <button id="baStart">Aloita peli</button>
+        </div>
+        <div id="baPlay" class="hidden">
+          <div class="tablefelt">
+            <div>BANKER <b id="baBankerTotal">—</b></div>
+            <div id="baBankerCards" class="cards"></div>
+            <div style="margin-top:14px">PLAYER <b id="baPlayerTotal">—</b></div>
+            <div id="baPlayerCards" class="cards"></div>
+            <div id="baResult" class="notice">Valitse panostuskohde.</div>
+          </div>
+          <div class="buybox" style="margin-top:12px">
+            <div class="field">
+              <label>Panos</label>
+              <input id="baBet" type="number" min="1" value="10">
+            </div>
+            <div class="field">
+              <label>Panosta</label>
+              <select id="baChoice">
+                <option value="player">Player (1:1)</option>
+                <option value="banker">Banker (0,95:1)</option>
+                <option value="tie">Tie (8:1)</option>
+              </select>
+            </div>
+            <button id="baPlayBtn">Jaa kierros</button>
+            <button id="baCash" class="danger">Kotiuta</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RULETTI -->
+    <section id="roulette" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>Eurooppalainen ruletti</h2>
+          <div class="balance">Pelisaldo: <span id="roBalance">0</span></div>
+        </div>
+        <div id="roBuy" class="buybox">
+          <div class="field">
+            <label>Buy-in</label>
+            <input id="roBuyin" type="number" min="1" value="1000">
+          </div>
+          <button id="roStart">Aloita peli</button>
+        </div>
+        <div id="roPlay" class="hidden">
+          <div id="roNumber" class="roulette-number green">0</div>
+          <div class="buybox">
+            <div class="field">
+              <label>Panos</label>
+              <input id="roBet" type="number" min="1" value="10">
+            </div>
+            <div class="field">
+              <label>Panostyyppi</label>
+              <select id="roType">
+                <option value="color">Väri</option>
+                <option value="number">Numero</option>
+                <option value="parity">Parillinen/pariton</option>
+                <option value="half">1–18 / 19–36</option>
+                <option value="dozen">Tusina</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Kohde</label>
+              <select id="roValue"></select>
+            </div>
+            <button id="roSpin">Pyöräytä</button>
+            <button id="roCash" class="danger">Kotiuta</button>
+          </div>
+          <p id="roResult" class="notice">Valitse panos ja pyöräytä.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CRAPS -->
+    <section id="craps" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>Craps – Noppapeli</h2>
+          <div class="balance">Pelisaldo: <span id="cpBalance">0</span></div>
+        </div>
+        <div id="cpBuy" class="buybox">
+          <div class="field">
+            <label>Buy-in (krediittiä)</label>
+            <input id="cpBuyin" type="number" min="1" value="1000">
+          </div>
+          <button id="cpStart">Aloita peli</button>
+        </div>
+        <div id="cpPlay" class="hidden">
+          <div class="tablefelt">
+            <h3>Pass Line</h3>
+            <div class="statgrid">
+              <div class="stat"><small>Ensimmäinen noppa</small><b id="cpDie1">—</b></div>
+              <div class="stat"><small>Toinen noppa</small><b id="cpDie2">—</b></div>
+              <div class="stat"><small>Yhteensä</small><b id="cpTotal">—</b></div>
+            </div>
+            <div class="notice" id="cpResult">Aseta panos ja heitä noppia.</div>
+            <div class="stat"><small>Piste</small><b id="cpPoint">Ei asetettu</b></div>
+          </div>
+          <div class="buybox" style="margin-top:12px">
+            <div class="field">
+              <label>Pass Line -panos</label>
+              <input id="cpBet" type="number" min="1" value="10">
+            </div>
+            <button id="cpRoll">Heitä noppia</button>
+            <button id="cpCash" class="danger">Kotiuta</button>
+          </div>
+          <p class="muted">Come-out: 7 tai 11 voittaa, 2, 3 tai 12 häviää. Muilla tuloksilla muodostuu piste. Heitä piste uudelleen ennen seitsemää voittaaksesi.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- THREE CARD POKER -->
+    <section id="threecard" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>Three Card Poker</h2>
+          <div class="balance">Pelisaldo: <span id="tpBalance">0</span></div>
+        </div>
+        <div id="tpBuy" class="buybox">
+          <div class="field">
+            <label>Buy-in (krediittiä)</label>
+            <input id="tpBuyin" type="number" min="1" value="1000">
+          </div>
+          <button id="tpStart">Aloita peli</button>
+        </div>
+        <div id="tpPlay" class="hidden">
+          <div class="tablefelt">
+            <h3>Jakaja</h3>
+            <div id="tpDealerCards" class="cards"></div>
+            <div id="tpDealerInfo" class="muted">Jakajan kortit</div>
+            <h3 style="margin-top:20px">Sinun korttisi</h3>
+            <div id="tpPlayerCards" class="cards"></div>
+            <div id="tpPlayerInfo" class="muted">Oma käsi</div>
+            <div class="notice" id="tpResult">Aseta Ante-panoksesi.</div>
+          </div>
+          <div class="statgrid">
+            <div class="stat"><small>Ante</small><b id="tpAnte">0</b></div>
+            <div class="stat"><small>Play</small><b id="tpPlayBet">0</b></div>
+            <div class="stat"><small>Voitto / maksu</small><b id="tpPayout">0</b></div>
+          </div>
+          <div class="buybox">
+            <div class="field">
+              <label>Ante-panoksesi</label>
+              <input id="tpBet" type="number" min="1" value="10">
+            </div>
+            <button id="tpAnteBtn">Jaa kortit</button>
+            <button id="tpPlayBtn" class="gold" disabled>Play</button>
+            <button id="tpFoldBtn" class="danger" disabled>Fold</button>
+            <button id="tpCash" class="danger">Kotiuta</button>
+          </div>
+          <p class="muted">Saat kolme korttia. Päätä, pelaatko käden loppuun samalla Play-panoksella kuin Ante, vai luovutatko. Jakajan täytyy saada vähintään Q-high kelvatakseen.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIDEO POKER -->
+    <section id="video_poker" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>Video Poker – Jacks or Better</h2>
+          <div class="balance">Pelisaldo: <span id="vpBalance">0</span></div>
+        </div>
+
+        <div id="vpBuy" class="buybox">
+          <div class="field">
+            <label>Buy-in (krediittiä)</label>
+            <input id="vpBuyin" type="number" min="1" value="1000">
+          </div>
+          <button id="vpStart">Aloita peli</button>
+        </div>
+
+        <div id="vpPlay" class="hidden">
+          <div class="tablefelt">
+            <h3>Sinun korttisi</h3>
+            <p class="muted">Jaa kortit ja valitse sitten kortit, jotka haluat pitää.</p>
+            <div id="vpCards" class="cards"></div>
+            <div id="vpResult" class="notice">Aloita jakamalla kortit.</div>
+          </div>
+
+          <div class="statgrid">
+            <div class="stat"><small>Panos</small><b id="vpBetDisplay">0</b></div>
+            <div class="stat"><small>Käsi / kerroin</small><b id="vpMultiplier">—</b></div>
+            <div class="stat"><small>Voittomaksu</small><b id="vpPayout">0</b></div>
+          </div>
+
+          <div class="buybox">
+            <div class="field">
+              <label>Panos</label>
+              <input id="vpBet" type="number" min="1" value="10">
+            </div>
+            <button id="vpDeal">Jaa kortit</button>
+            <button id="vpDraw" class="gold" disabled>Vaihda kortit</button>
+            <button id="vpCash" class="danger">Kotiuta</button>
+          </div>
+
+          <div class="log" style="margin-top:12px">
+            Royal Flush ×250 · Straight Flush ×50 · Four of a Kind ×25 · Full House ×9 · Flush ×6 · Straight ×4 · Three of a Kind ×3 · Two Pair ×2 · Jacks or Better ×1
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIC BO -->
+    <section id="sicbo" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Sic Bo – Kolme noppaa</h2><div class="balance">Pelisaldo: <span id="sbBalance">0</span></div></div>
+      <div id="sbBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="sbBuyin" type="number" min="1" value="1000"></div><button id="sbStart">Aloita peli</button></div>
+      <div id="sbPlay" class="hidden"><div class="tablefelt"><div class="reels"><div class="reel" id="sbDie1">⚀</div><div class="reel" id="sbDie2">⚁</div><div class="reel" id="sbDie3">⚂</div></div><div class="notice" id="sbResult">Valitse veto ja heitä.</div></div>
+      <div class="buybox" style="margin-top:12px"><div class="field"><label>Panos</label><input id="sbBet" type="number" min="1" value="10"></div><div class="field"><label>Veto</label><select id="sbType"><option value="small">Small 4–10 (1:1)</option><option value="big">Big 11–17 (1:1)</option><option value="triple">Mikä tahansa triple (150:1)</option><option value="total">Tarkka summa</option></select></div><div class="field"><label>Summa</label><select id="sbValue"></select></div><button id="sbRoll">Heitä</button><button id="sbCash" class="danger">Kotiuta</button></div></div>
+    </div></section>
+
+    <!-- KENO -->
+    <section id="keno" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Keno</h2><div class="balance">Pelisaldo: <span id="keBalance">0</span></div></div>
+      <div id="keBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="keBuyin" type="number" min="1" value="1000"></div><button id="keStart">Aloita peli</button></div>
+      <div id="kePlay" class="hidden"><p class="muted">Valitse 1–10 numeroa. Arvonta nostaa 10 numeroa väliltä 1–40.</p><div id="keNumbers" class="number-grid"></div>
+      <div class="buybox"><div class="field"><label>Panos</label><input id="keBet" type="number" min="1" value="10"></div><button id="keDraw">Arvo numerot</button><button id="keCash" class="danger">Kotiuta</button></div>
+      <div class="notice" id="keResult">Valitse numerot ja panos.</div><div class="log" id="keDrawn">Arvotut numerot näkyvät tässä.</div></div>
+    </div></section>
+
+    <!-- BIG SIX WHEEL -->
+    <section id="big_wheel" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Big Six Wheel</h2><div class="balance">Pelisaldo: <span id="bwBalance">0</span></div></div>
+      <div id="bwBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="bwBuyin" type="number" min="1" value="1000"></div><button id="bwStart">Aloita peli</button></div>
+      <div id="bwPlay" class="hidden"><div class="wheel-result" id="bwWheel">?</div><div class="buybox"><div class="field"><label>Panos</label><input id="bwBet" type="number" min="1" value="10"></div><div class="field"><label>Valitse kerroin</label><select id="bwChoice"><option value="1">×1</option><option value="2">×2</option><option value="5">×5</option><option value="10">×10</option><option value="20">×20</option><option value="0">Nolla (ei voittoa)</option></select></div><button id="bwSpin">Pyöräytä</button><button id="bwCash" class="danger">Kotiuta</button></div><div class="notice" id="bwResult">Valitse kerroin ja pyöräytä.</div><p class="muted">Pyörässä on 20 sektoria. Voitto on valitun kertoimen mukainen bruttomaksu.</p></div>
+    </div></section>
+
+    <!-- MINES -->
+    <section id="mines" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Mines</h2><div class="balance">Pelisaldo: <span id="miBalance">0</span></div></div>
+      <div id="miBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="miBuyin" type="number" min="1" value="1000"></div><button id="miStart">Aloita peli</button></div>
+      <div id="miPlay" class="hidden"><div class="buybox"><div class="field"><label>Kierroksen panos</label><input id="miBet" type="number" min="1" value="10"></div><div class="field"><label>Miinoja (1–20)</label><input id="miCount" type="number" min="1" max="20" value="3"></div><button id="miNew">Aloita kierros</button><button id="miTake" class="gold" disabled>Kotiuta kierros</button><button id="miCash" class="danger">Lopeta peli</button></div>
+      <div class="statgrid"><div class="stat"><small>Kerroin</small><b id="miMultiplier">×1.00</b></div><div class="stat"><small>Mahdollinen maksu</small><b id="miPayout">0</b></div><div class="stat"><small>Turvallisia ruutuja</small><b id="miSafe">0</b></div></div>
+      <div id="miGrid" class="mines-grid"></div><div class="notice" id="miResult">Valitse miinojen määrä ja aloita kierros.</div></div>
+    </div></section>
+
+    <!-- PLINKO -->
+    <section id="plinko" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Plinko</h2><div class="balance">Pelisaldo: <span id="plBalance">0</span></div></div>
+      <div id="plBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="plBuyin" type="number" min="1" value="1000"></div><button id="plStart">Aloita peli</button></div>
+      <div id="plPlay" class="hidden"><div class="tablefelt"><div id="plBoard" class="notice">Pallo putoaa tappien välistä.</div><div class="plinko-slots" id="plSlots"></div><div class="notice" id="plResult">Valitse panos, rivit ja riski.</div></div>
+      <div class="buybox" style="margin-top:12px"><div class="field"><label>Panos</label><input id="plBet" type="number" min="1" value="10"></div><div class="field"><label>Rivejä</label><select id="plRows"><option value="8">8</option><option value="12" selected>12</option><option value="16">16</option></select></div><div class="field"><label>Riski</label><select id="plRisk"><option value="low">Matala</option><option value="medium" selected>Keskitaso</option><option value="high">Korkea</option></select></div><button id="plDrop">Pudota pallo</button><button id="plCash" class="danger">Kotiuta</button></div></div>
+    </div></section>
+
+    <!-- DRAGON TIGER -->
+    <section id="dragon_tiger" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Dragon Tiger</h2><div class="balance">Pelisaldo: <span id="dtBalance">0</span></div></div>
+      <div id="dtBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="dtBuyin" type="number" min="1" value="1000"></div><button id="dtStart">Aloita peli</button></div>
+      <div id="dtPlay" class="hidden"><div class="tablefelt">
+        <div class="statgrid"><div class="stat"><small>Dragon</small><b id="dtDragon">🂠 —</b></div><div class="stat"><small>Tiger</small><b id="dtTiger">🂠 —</b></div></div>
+        <div class="notice" id="dtResult">Valitse Dragon, Tiger tai Tie.</div>
+      </div>
+      <div class="buybox" style="margin-top:12px"><div class="field"><label>Panos</label><input id="dtBet" type="number" min="1" value="10"></div>
+        <div class="field"><label>Veto</label><select id="dtChoice"><option value="dragon">Dragon (1:1)</option><option value="tiger">Tiger (1:1)</option><option value="tie">Tie (8:1)</option></select></div>
+        <button id="dtDeal">Jaa kortit</button><button id="dtCash" class="danger">Kotiuta</button>
+      </div></div>
+    </div></section>
+
+    <!-- HORSE RACING -->
+    <section id="horse_racing" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Horse Racing</h2><div class="balance">Pelisaldo: <span id="hrBalance">0</span></div></div>
+      <div id="hrBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="hrBuyin" type="number" min="1" value="1000"></div><button id="hrStart">Aloita peli</button></div>
+      <div id="hrPlay" class="hidden"><p class="muted">Valitse hevonen ja panos. Voittaja arvotaan palvelimella.</p>
+        <div class="horse-track" id="hrTrack"></div>
+        <div class="buybox"><div class="field"><label>Panos</label><input id="hrBet" type="number" min="1" value="10"></div>
+          <div class="field"><label>Hevonen ja kerroin</label><select id="hrHorse"><option value="1">1 · Salama · ×3,0</option><option value="2">2 · Myrsky · ×3,8</option><option value="3">3 · Tähtisumu · ×5,0</option><option value="4">4 · Rautias · ×6,5</option><option value="5">5 · Revontuli · ×10,0</option><option value="6">6 · Yökiitäjä · ×18,0</option></select></div>
+          <button id="hrRace">Lähtö!</button><button id="hrCash" class="danger">Kotiuta</button>
+        </div><div class="notice" id="hrResult">Valitse hevonen ja aseta panos.</div>
+      </div>
+    </div></section>
+
+    <!-- TOWER -->
+    <section id="tower" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Tower</h2><div class="balance">Pelisaldo: <span id="twBalance">0</span></div></div>
+      <div id="twBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="twBuyin" type="number" min="1" value="1000"></div><button id="twStart">Aloita peli</button></div>
+      <div id="twPlay" class="hidden">
+        <p class="muted">Valitse jokaisella kerroksella turvallinen ovi. Turvallisten ovien määrä riippuu vaikeustasosta. Voit kotiuttaa milloin tahansa.</p>
+        <div class="statgrid"><div class="stat"><small>Kerros</small><b id="twFloor">0 / 20</b></div><div class="stat"><small>Kerroin</small><b id="twMultiplier">×1,00</b></div><div class="stat"><small>Mahdollinen maksu</small><b id="twPayout">0</b></div></div>
+        <div class="buybox"><div class="field"><label>Kierroksen panos</label><input id="twBet" type="number" min="1" value="10"></div><div class="field"><label>Vaikeustaso</label><select id="twDifficulty"><option value="easy">Helppo · 2/3 turvallista</option><option value="medium" selected>Keskitaso · 1/3 turvallista</option><option value="hard">Vaikea · 1/4 turvallista</option></select></div><button id="twNew">Aloita kierros</button><button id="twTake" class="gold" disabled>Kotiuta kierros</button><button id="twCash" class="danger">Lopeta peli</button></div>
+        <div id="twDoors" class="tower-doors"></div><div class="notice" id="twResult">Valitse panos ja vaikeustaso, sitten aloita kierros.</div>
+      </div>
+    </div></section>
+
+    <!-- CRASH -->
+    <section id="crash" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Crash</h2><div class="balance">Pelisaldo: <span id="crBalance">0</span></div></div>
+      <div id="crBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="crBuyin" type="number" min="1" value="1000"></div><button id="crStart">Aloita peli</button></div>
+      <div id="crPlay" class="hidden"><div class="statgrid"><div class="stat"><small>Nykyinen kerroin</small><b id="crMultiplier">×1,00</b></div><div class="stat"><small>Mahdollinen maksu</small><b id="crPotential">0</b></div></div>
+        <div class="buybox"><div class="field"><label>Panos</label><input id="crBet" type="number" min="1" value="10"></div><button id="crGo">Käynnistä nousu</button><button id="crCashout" class="gold" disabled>Kotiuta nyt</button><button id="crCash" class="danger">Lopeta peli</button></div>
+        <div class="notice" id="crResult">Aseta panos ja käynnistä nousu. Kotiuta ennen romahdusta.</div>
+      </div>
+    </div></section>
+
+    <!-- DAILY LOTTERY -->
+    <section id="daily_lottery" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Daily Lottery</h2><div class="balance">Pelisaldo: <span id="dlBalance">0</span></div></div>
+      <div id="dlBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="dlBuyin" type="number" min="1" value="1000"></div><button id="dlStart">Aloita peli</button></div>
+      <div id="dlPlay" class="hidden"><p class="muted">Valitse kuusi eri numeroa väliltä 1–49. Kaikkien osallistujien numerot arvotaan palvelimella joka yö klo 00.00 Suomen aikaa. Osallistuminen sulkeutuu keskiyöllä.</p>
+        <div class="notice"><b>Päävoitto: ×1 000 000 panos</b><br>5 oikein: ×50 · 4 oikein: ×8 · 3 oikein: ×2<br><span class="muted">Yksi osallistuminen käyttäjää kohden päivässä.</span></div>
+        <div class="row" style="justify-content:space-between"><b>Valitse numerot</b><span id="dlCount" class="muted">0 / 6 valittu</span></div>
+        <div id="dlNumbers" class="number-grid" aria-label="Valitse kuusi lotto-numeroa"></div>
+        <div class="buybox"><div class="field"><label>Arvontapanos</label><input id="dlBet" type="number" min="1" value="10"></div><button id="dlDraw">Vahvista osallistuminen</button><button id="dlClear" class="secondary">Tyhjennä numerot</button><button id="dlCash" class="danger">Lopeta peli</button></div>
+        <div class="notice" id="dlResult">Valitse kuusi numeroa ja vahvista osallistuminen ennen keskiyötä.</div>
+      </div>
+    </div></section>
+
+    <!-- ROCKET LAUNCH -->
+    <section id="rocket_launch" class="game hidden"><div class="panel">
+      <div class="gamehead"><h2>Rocket Launch</h2><div class="balance">Pelisaldo: <span id="rlBalance">0</span></div></div>
+      <div id="rlBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="rlBuyin" type="number" min="1" value="1000"></div><button id="rlStart">Aloita peli</button></div>
+      <div id="rlPlay" class="hidden"><div class="rocket-stage"><div id="rlRocket" class="rocket-icon">🚀</div><div class="statgrid"><div class="stat"><small>Lentokerroin</small><b id="rlMultiplier">×1,00</b></div><div class="stat"><small>Mahdollinen maksu</small><b id="rlPotential">0</b></div></div></div>
+        <div class="buybox"><div class="field"><label>Panos</label><input id="rlBet" type="number" min="1" value="10"></div><button id="rlGo">Laukaise raketti</button><button id="rlCashout" class="gold" disabled>Kotiuta nyt</button><button id="rlCash" class="danger">Lopeta peli</button></div>
+        <div class="notice" id="rlResult">Laukaise raketti ja kotiuta ennen räjähdystä.</div>
+      </div>
+    </div></section>
+
+    <div id="globalMsg" class="error"></div>
+    <div class="foot">Kallen Kasino · Virtuaaliset krediitit · Ei oikean rahan rahapelejä</div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+const SUPABASE_URL="https://myntfiorlzhtigugutlb.supabase.co";
+const SUPABASE_KEY="sb_publishable_QvVwDPYF_IRqhRc9H1hmhA_a4VXwx3b";
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString("fi-FI");
+const msg=(s,err=false)=>{
+  $("globalMsg").textContent=s||"";
+  $("globalMsg").style.color=err?"#ff9999":"#8ce0b1";
+};
+
+let user=null;
+let activeGame="blackjack";
+let sessions={};
+let bjSession=null;
+let pokerState=null;
+let busy=false;
+let signup=false;
+let crapsPoint=null;
+let threeCardAnte=0;
+let dlSelected=new Set();
+
+let vpCards=[];
+let vpHeld=[];
+let vpPhase="ready";
+let vpBet=0;
+let vpBalance=0;
+
+const games=[
+  "blackjack",
+  "poker",
+  "slots",
+  "baccarat",
+  "roulette",
+  "craps",
+  "threecard",
+  "video_poker",
+  "sicbo",
+  "keno",
+  "big_wheel",
+  "mines",
+  "plinko",
+  "dragon_tiger",
+  "horse_racing",
+  "tower",
+  "crash",
+  "daily_lottery",
+  "rocket_launch"
+];
+
+function setBusy(v){
+  busy=v;
+}
+
+function validAmount(id,min=1){
+  const n=Number($(id).value);
+  if(!Number.isSafeInteger(n)||n<min){
+    throw new Error("Anna kelvollinen vähintään "+min+" krediitin summa.");
+  }
+  return n;
+}
+
+async function callRpc(name,args){
+  const {data,error}=await db.rpc(name,args);
+  if(error)throw error;
+  return data;
+}
+
+async function wallet(){
+  const {data,error}=await db
+    .from("wallets")
+    .select("balance")
+    .eq("user_id",user.id)
+    .single();
+
+  if(error)throw error;
+  $("walletBalance").textContent=fmt(data.balance);
+}
+
+function setBalance(game,n){
+  const id={
+    blackjack:"bjBalance",
+    poker:"pkBalance",
+    slots:"slBalance",
+    baccarat:"baBalance",
+    roulette:"roBalance",
+    craps:"cpBalance",
+    three_card_poker:"tpBalance",
+    video_poker:"vpBalance",
+    sicbo:"sbBalance",
+    keno:"keBalance",
+    big_wheel:"bwBalance",
+    mines:"miBalance",
+    plinko:"plBalance",
+    dragon_tiger:"dtBalance",
+    horse_racing:"hrBalance",
+    tower:"twBalance",
+    crash:"crBalance",
+    daily_lottery:"dlBalance",
+    rocket_launch:"rlBalance"
+  }[game];
+
+  if(id)$(id).textContent=fmt(n);
+}
+
+function switchGame(game){
+  activeGame=game;
+  games.forEach(g=>{
+    $(g).classList.toggle("hidden",g!==game);
+  });
+
+  document.querySelectorAll("#gameMenu button[data-game]").forEach(b=>{
+    b.classList.toggle("active",b.dataset.game===game);
+    if(b.dataset.game===game){
+      $("gameMenuLabel").textContent="🎮 Valitse peli · "+b.textContent.trim();
+    }
+  });
+
+  msg("");
+}
+
+async function startGeneric(game,buyin){
+  const data=await callRpc("casino_start_game",{
+    p_game:game,
+    p_buy_in:buyin
+  });
+
+  sessions[game]=data.session_id;
+  setBalance(game,data.game_balance);
+  showGameSession(game,true);
+
+  if(game==="craps"){
+    crapsPoint=null;
+    $("cpBet").disabled=false;
+    $("cpDie1").textContent="—";
+    $("cpDie2").textContent="—";
+    $("cpTotal").textContent="—";
+    $("cpPoint").textContent="Ei asetettu";
+    $("cpResult").textContent="Aseta panos ja heitä noppia.";
+  }
+
+  if(game==="three_card_poker"){
+    threeCardAnte=0;
+    $("tpDealerCards").innerHTML="";
+    $("tpPlayerCards").innerHTML="";
+    $("tpDealerInfo").textContent="Jakajan kortit";
+    $("tpPlayerInfo").textContent="Oma käsi";
+    $("tpResult").textContent="Aseta Ante-panoksesi.";
+    $("tpAnte").textContent="0";
+    $("tpPlayBet").textContent="0";
+    $("tpPayout").textContent="0";
+    $("tpAnteBtn").disabled=false;
+    $("tpPlayBtn").disabled=true;
+    $("tpFoldBtn").disabled=true;
+    $("tpBet").disabled=false;
+  }
+
+  if(game==="mines"){
+    minesRevealed=[]; minesShown=[]; minesActive=false; miRender();
+    $("miMultiplier").textContent="×1.00"; $("miPayout").textContent="0"; $("miSafe").textContent="0"; $("miResult").textContent="Valitse miinojen määrä ja aloita kierros.";
+  }
+
+  if(game==="crash"||game==="rocket_launch"){clearInterval(crashTimers[game]);crashTimers[game]=null;crashRounds[game]=null;}
+
+  if(game==="video_poker"){
+    vpCards=[];
+    vpHeld=[];
+    vpPhase="ready";
+    vpBet=0;
+    $("vpCards").innerHTML="";
+    $("vpResult").textContent="Aloita jakamalla kortit.";
+    $("vpBetDisplay").textContent="0";
+    $("vpMultiplier").textContent="—";
+    $("vpPayout").textContent="0";
+    $("vpDeal").disabled=false;
+    $("vpDraw").disabled=true;
+    $("vpBet").disabled=false;
+  }
+
+  if(game==="dragon_tiger"){
+    $("dtDragon").textContent="🂠 —"; $("dtTiger").textContent="🂠 —";
+    $("dtResult").textContent="Valitse Dragon, Tiger tai Tie.";
+  }
+  if(game==="horse_racing"){
+    hrRender(); $("hrResult").textContent="Valitse hevonen ja aseta panos."; $("hrRace").disabled=false;
+  }
+  if(game==="tower"){
+    towerActive=false; towerDoors=3; towerFloor=0; towerMultiplier=1;
+    $("twFloor").textContent="0 / 20"; $("twMultiplier").textContent="×1,00"; $("twPayout").textContent="0";
+    $("twResult").textContent="Valitse panos ja vaikeustaso, sitten aloita kierros."; $("twTake").disabled=true; towerRenderDoors();
+  }
+  if(game==="crash"||game==="rocket_launch"){
+    const p=game==="crash"?"cr":"rl";
+    crashRounds[game]=null; $(p+"Multiplier").textContent="×1,00"; $(p+"Potential").textContent="0";
+    $(p+"Go").disabled=false; $(p+"Cashout").disabled=true;
+    $(p+"Result").textContent=game==="crash"?"Aseta panos ja käynnistä nousu.":"Laukaise raketti ja kotiuta ennen räjähdystä.";
+  }
+  if(game==="daily_lottery"){
+    dlSelected.clear();
+    dlRenderNumbers();
+    $("dlResult").textContent="Valitse kuusi numeroa ja vahvista osallistuminen ennen keskiyötä.";
+    $("dlDraw").disabled=false;
+  }
+
+  await wallet();
+  if(game==="daily_lottery") await dlLoadTicket();
+  return data;
+}
+
+function showGameSession(game,on){
+  const p={
+    slots:"sl",
+    baccarat:"ba",
+    roulette:"ro",
+    poker:"pk",
+    craps:"cp",
+    three_card_poker:"tp",
+    video_poker:"vp",
+    sicbo:"sb",
+    keno:"ke",
+    big_wheel:"bw",
+    mines:"mi",
+    plinko:"pl",
+    dragon_tiger:"dt",
+    horse_racing:"hr",
+    tower:"tw",
+    crash:"cr",
+    daily_lottery:"dl",
+    rocket_launch:"rl"
+  }[game];
+
+  if(!p)return;
+
+  $(p+"Buy").classList.toggle("hidden",on);
+  $(p+"Play").classList.toggle("hidden",!on);
+}
+
+async function cashGeneric(game){
+  if((game==="crash"||game==="rocket_launch")&&crashRounds[game])throw new Error("Kotiuta tai ratkaise aktiivinen kierros ensin.");
+  const sid=sessions[game];
+
+  if(!sid)throw new Error("Aktiivista pelisessiota ei löydy.");
+
+  const data=await callRpc("casino_cash_out",{
+    p_session_id:sid
+  });
+
+  delete sessions[game];
+  showGameSession(game,false);
+  setBalance(game,0);
+
+  if(game==="mines"){
+    minesRevealed=[]; minesShown=[]; minesActive=false; miRender();
+  }
+
+  if(game==="craps"){
+    crapsPoint=null;
+    $("cpBet").disabled=false;
+  }
+
+  if(game==="three_card_poker"){
+    threeCardAnte=0;
+    $("tpAnteBtn").disabled=false;
+    $("tpPlayBtn").disabled=true;
+    $("tpFoldBtn").disabled=true;
+    $("tpBet").disabled=false;
+  }
+
+  if(game==="crash"||game==="rocket_launch"){clearInterval(crashTimers[game]);crashTimers[game]=null;crashRounds[game]=null;}
+
+  if(game==="video_poker"){
+    vpCards=[];
+    vpHeld=[];
+    vpPhase="ready";
+    vpBet=0;
+    $("vpCards").innerHTML="";
+  }
+
+  await wallet();
+  msg("Kotiutettu "+fmt(data.returned)+" krediittiä.");
+}
+
+function cardText(c){
+  if(!c)return "?";
+  if(c.hidden)return "🂠";
+
+  const raw=c.r??c.value??c.rank;
+  const rankMap={
+    "1":"A","11":"J","12":"Q","13":"K","14":"A",
+    "A":"A","J":"J","Q":"Q","K":"K",
+    "a":"A","j":"J","q":"Q","k":"K"
+  };
+
+  const rank=rankMap[String(raw)]??String(raw);
+  const suit=String(c.s??c.suit??"s").toLowerCase();
+
+  const suits={
+    s:"♠",spades:"♠",
+    h:"♥",hearts:"♥",
+    d:"♦",diamonds:"♦",
+    c:"♣",clubs:"♣"
+  };
+
+  return rank+(suits[suit]||suit);
+}
+
+function renderCards(el,cards){
+  el.innerHTML="";
+
+  (cards||[]).forEach(c=>{
+    const d=document.createElement("div");
+    const txt=cardText(c);
+    d.className="card"+(/[♥♦]/.test(txt)?" red":"")+(c?.hidden?" back":"");
+    d.textContent=txt;
+    el.appendChild(d);
+  });
+}
+
+// BLACKJACK
+function blackjackRender(d){
+  setBalance("blackjack",d.game_balance);
+  renderCards($("bjPlayer"),d.player_hand);
+  renderCards($("bjDealer"),d.dealer_hand);
+
+  $("bjPlayerScore").textContent=d.player_score??"";
+  $("bjDealerScore").textContent=d.dealer_score??"";
+
+  $("bjResult").textContent=d.result?({
+    win:"Voitit kierroksen!",
+    lose:"Hävisit kierroksen.",
+    push:"Tasapeli.",
+    blackjack:"Blackjack! Voitto 3:2."
+  }[d.result]||d.result):d.round_active?"Valitse toiminto.":"Valmis seuraavaan jakoon.";
+
+  const active=!!d.round_active;
+  ["bjHit","bjStand","bjDouble"].forEach(id=>{
+    $(id).disabled=!active;
+  });
+
+  $("bjDeal").disabled=active;
+}
+
+async function bjStart(){
+  const buy=validAmount("bjBuyin");
+  const d=await callRpc("start_blackjack",{p_buy_in:buy});
+
+  bjSession=d.session_id;
+  $("bjBuy").classList.add("hidden");
+  $("bjPlay").classList.remove("hidden");
+
+  blackjackRender({
+    game_balance:d.game_balance,
+    player_hand:[],
+    dealer_hand:[],
+    round_active:false
+  });
+
+  await wallet();
+}
+
+async function bjAction(action,bet=0){
+  const d=await callRpc("blackjack_play",{
+    p_session_id:bjSession,
+    p_action:action,
+    p_bet:bet
+  });
+
+  blackjackRender(d);
+  await wallet();
+}
+
+async function bjResume(){
+  const d=await callRpc("blackjack_resume",{});
+  if(!d.active)return;
+
+  bjSession=d.session_id;
+  $("bjBuy").classList.add("hidden");
+  $("bjPlay").classList.remove("hidden");
+  blackjackRender(d);
+}
+
+async function bjCash(){
+  const d=await callRpc("blackjack_cash_out",{
+    p_session_id:bjSession
+  });
+
+  bjSession=null;
+  $("bjBuy").classList.remove("hidden");
+  $("bjPlay").classList.add("hidden");
+
+  await wallet();
+  msg("Kotiutettu "+fmt(d.returned)+" krediittiä.");
+}
+
+// TEXAS HOLD'EM
+async function pokerCall(action,extra={}){
+  const {data,error}=await db.functions.invoke("poker",{
+    body:{
+      action,
+      session_id:sessions.poker,
+      ...extra
+    }
+  });
+
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  return data;
+}
+
+function pokerRender(data){
+  pokerState=data.state;
+  setBalance("poker",data.game_balance);
+
+  const s=pokerState;
+
+  $("pkPot").textContent=fmt(s.pot);
+  $("pkStage").textContent=({
+    preflop:"Preflop",
+    flop:"Flop",
+    turn:"Turn",
+    river:"River",
+    showdown:"Showdown"
+  }[s.stage]||s.stage);
+
+  $("pkHand").textContent=s.hand_no;
+  $("pkMessage").textContent=s.message||"";
+
+  renderCards($("pkBoard"),s.board);
+  $("pkSeats").innerHTML="";
+
+  s.players.forEach(p=>{
+    const box=document.createElement("div");
+    box.className="seat"+(p.is_you?" you":"");
+
+    const title=document.createElement("b");
+    title.textContent=p.name+(p.folded?" · Fold":"");
+
+    const chips=document.createElement("div");
+    chips.className="muted";
+    chips.textContent=fmt(p.stack)+" · panos "+fmt(p.bet);
+
+    const cards=document.createElement("div");
+    cards.className="cards";
+
+    (p.cards||[]).forEach(c=>{
+      const el=document.createElement("div");
+      const txt=cardText(c);
+      el.className="card"+(/[♥♦]/.test(txt)?" red":"")+(c?.hidden?" back":"");
+      el.textContent=txt;
+      cards.appendChild(el);
+    });
+
+    box.append(title,chips,cards);
+    $("pkSeats").appendChild(box);
+  });
+
+  const myTurn=s.status==="active"&&s.turn===0;
+
+  $("pkFold").disabled=!myTurn;
+  $("pkCheckCall").disabled=!myTurn;
+  $("pkRaiseBtn").disabled=!myTurn;
+
+  $("pkCheckCall").textContent=
+    s.current_bet>(s.players[0]?.bet||0)?"Call":"Check";
+
+  $("pkNext").classList.toggle("hidden",s.status!=="complete");
+  $("pkFold").classList.toggle("hidden",s.status==="complete");
+  $("pkCheckCall").classList.toggle("hidden",s.status==="complete");
+  $("pkRaiseBtn").classList.toggle("hidden",s.status==="complete");
+}
+
+async function pkStart(){
+  const buy=validAmount("pkBuyin",100);
+  const d=await pokerCall("start",{buy_in:buy});
+
+  sessions.poker=d.state.session_id;
+  $("pkBuy").classList.add("hidden");
+  $("pkPlay").classList.remove("hidden");
+
+  pokerRender(d);
+  await wallet();
+}
+
+async function pkAct(move,extra={}){
+  const d=await pokerCall("act",{move,...extra});
+  pokerRender(d);
+  await wallet();
+}
+
+async function pkNext(){
+  const d=await pokerCall("next");
+  pokerRender(d);
+  await wallet();
+}
+
+async function pkCash(){
+  const d=await pokerCall("cashout");
+
+  delete sessions.poker;
+  $("pkBuy").classList.remove("hidden");
+  $("pkPlay").classList.add("hidden");
+
+  await wallet();
+  msg("Pokerin saldo kotiutettu.");
+}
+
+// SLOTS
+async function slSpin(){
+  const bet=validAmount("slBet");
+
+  const d=await callRpc("casino_slots_spin",{
+    p_session_id:sessions.slots,
+    p_bet:bet
+  });
+
+  d.symbols.forEach((s,i)=>{
+    $("reel"+i).textContent=s;
+  });
+
+  setBalance("slots",d.game_balance);
+
+  $("slResult").textContent=
+    `${d.symbols.join("  ")} · kerroin ×${d.multiplier} · voitto ${fmt(d.payout)} krediittiä`;
+
+  await wallet();
+}
+
+// BACCARAT
+async function baPlay(){
+  const bet=validAmount("baBet");
+
+  const d=await callRpc("casino_baccarat_play",{
+    p_session_id:sessions.baccarat,
+    p_bet:bet,
+    p_choice:$("baChoice").value
+  });
+
+  renderCards($("baPlayerCards"),d.player_cards.map(r=>({r,s:"s"})));
+  renderCards($("baBankerCards"),d.banker_cards.map(r=>({r,s:"h"})));
+
+  $("baPlayerTotal").textContent=d.player_total;
+  $("baBankerTotal").textContent=d.banker_total;
+
+  $("baResult").textContent=
+    `Tulos: ${d.outcome.toUpperCase()} · ${d.net>=0?"+":""}${fmt(d.net)} krediittiä · maksu ${fmt(d.payout)}`;
+
+  setBalance("baccarat",d.game_balance);
+  await wallet();
+}
+
+// RULETTI
+const roOptions={
+  number:Array.from({length:37},(_,i)=>[String(i),String(i)]),
+  color:[["red","Punainen"],["black","Musta"]],
+  parity:[["even","Parillinen"],["odd","Pariton"]],
+  half:[["low","1–18"],["high","19–36"]],
+  dozen:[["1","1. tusina"],["2","2. tusina"],["3","3. tusina"]]
+};
+
+function roUpdate(){
+  const type=$("roType").value;
+  const sel=$("roValue");
+  sel.innerHTML="";
+
+  roOptions[type].forEach(([v,l])=>{
+    const o=document.createElement("option");
+    o.value=v;
+    o.textContent=l;
+    sel.appendChild(o);
+  });
+}
+
+async function roSpin(){
+  const bet=validAmount("roBet");
+  const type=$("roType").value;
+  const value=$("roValue").value;
+
+  const d=await callRpc("casino_roulette_spin",{
+    p_session_id:sessions.roulette,
+    p_bet:bet,
+    p_type:type,
+    p_value:value
+  });
+
+  const n=$("roNumber");
+  n.textContent=d.number;
+  n.className="roulette-number "+d.color;
+
+  $("roResult").textContent=
+    `${d.number} (${d.color}) · ${d.won?"VOITIT":"HÄVISIT"} · ${d.net>=0?"+":""}${fmt(d.net)} krediittiä`;
+
+  setBalance("roulette",d.game_balance);
+  await wallet();
+}
+
+// CRAPS
+function crapsRender(d){
+  setBalance("craps",d.game_balance);
+
+  if(d.dice){
+    $("cpDie1").textContent=d.dice[0];
+    $("cpDie2").textContent=d.dice[1];
+    $("cpTotal").textContent=d.total;
+  }
+
+  crapsPoint=d.point??null;
+  $("cpPoint").textContent=crapsPoint??"Ei asetettu";
+
+  const messages={
+    win:"VOITIT! Pass Line maksaa 1:1.",
+    lose:"HÄVISIT panoksesi.",
+    point_set:"Piste asetettu: "+d.point+". Heitä sama tulos ennen seitsemää.",
+    roll_again:"Jatka! Tarvitset pisteen ennen seitsemää."
+  };
+
+  if(d.result){
+    $("cpResult").textContent=messages[d.result]||d.result;
+  }
+
+  $("cpBet").disabled=crapsPoint!==null;
+}
+
+async function cpRoll(){
+  const bet=crapsPoint===null?validAmount("cpBet"):0;
+
+  const d=await callRpc("casino_craps_roll",{
+    p_session_id:sessions.craps,
+    p_bet:bet
+  });
+
+  crapsRender(d);
+  await wallet();
+}
+
+// THREE CARD POKER
+function threeCardRender(d){
+  setBalance("three_card_poker",d.game_balance);
+
+  if(d.player_cards)renderCards($("tpPlayerCards"),d.player_cards);
+  if(d.dealer_cards)renderCards($("tpDealerCards"),d.dealer_cards);
+
+  if(d.phase==="decision"){
+    threeCardAnte=Number(d.ante);
+
+    $("tpAnte").textContent=fmt(d.ante);
+    $("tpPlayBet").textContent="—";
+    $("tpPayout").textContent="—";
+    $("tpResult").textContent="Päätä: Play vai Fold?";
+
+    $("tpPlayBtn").disabled=false;
+    $("tpFoldBtn").disabled=false;
+    $("tpAnteBtn").disabled=true;
+    $("tpBet").disabled=true;
+
+    $("tpDealerInfo").textContent="Jakajan kortit piilossa";
+    $("tpPlayerInfo").textContent="Sinun kätesi";
+  }
+
+  if(d.phase==="complete"){
+    renderCards($("tpDealerCards"),d.dealer_cards);
+    renderCards($("tpPlayerCards"),d.player_cards);
+
+    $("tpAnte").textContent=fmt(d.ante);
+    $("tpPlayBet").textContent=fmt(d.play);
+    $("tpPayout").textContent=fmt(d.payout);
+
+    const messages={
+      win:"VOITIT käden!",
+      lose:"HÄVISIT käden.",
+      push:"TASAPELI.",
+      dealer_not_qualified:"Jakaja ei saanut Q-high-kättä. Ante maksetaan takaisin.",
+      fold:"Luovutit käden."
+    };
+
+    $("tpResult").textContent=
+      (messages[d.outcome]||d.outcome)+
+      " Oma käsi: "+(d.player_hand||"—")+
+      ". Bonus: "+fmt(d.bonus||0)+
+      ". Maksu: "+fmt(d.payout||0);
+
+    $("tpDealerInfo").textContent=
+      d.dealer_qualified?"Jakajan käsi kelpaa":"Jakajan käsi ei kelpaa";
+
+    $("tpPlayerInfo").textContent=d.player_hand||"";
+
+    $("tpPlayBtn").disabled=true;
+    $("tpFoldBtn").disabled=true;
+    $("tpAnteBtn").disabled=false;
+    $("tpBet").disabled=false;
+
+    threeCardAnte=0;
+  }
+}
+
+async function tpAction(action,bet=0){
+  const d=await callRpc("casino_three_card_action",{
+    p_session_id:sessions.three_card_poker,
+    p_action:action,
+    p_bet:bet
+  });
+
+  threeCardRender(d);
+  await wallet();
+}
+
+async function tpAnte(){
+  const bet=validAmount("tpBet");
+
+  const d=await callRpc("casino_three_card_action",{
+    p_session_id:sessions.three_card_poker,
+    p_action:"ante",
+    p_bet:bet
+  });
+
+  threeCardRender(d);
+  await wallet();
+}
+
+async function tpPlay(){
+  if(!threeCardAnte)throw new Error("Aloita ensin uusi käsi.");
+  await tpAction("play",threeCardAnte);
+}
+
+async function tpFold(){
+  await tpAction("fold",0);
+}
+
+// VIDEO POKER
+function vpRender(d){
+  if(d.game_balance!==undefined){
+    vpBalance=Number(d.game_balance);
+    setBalance("video_poker",vpBalance);
+  }
+
+  if(d.cards)vpCards=d.cards;
+  if(d.bet!==undefined)vpBet=Number(d.bet);
+
+  vpPhase=d.phase;
+
+  $("vpCards").innerHTML="";
+
+  vpCards.forEach((c,i)=>{
+    const el=document.createElement("div");
+    const rank=({11:"J",12:"Q",13:"K",14:"A"})[c.r]||c.r;
+    const suit=({s:"♠",h:"♥",d:"♦",c:"♣"})[c.s]||c.s;
+
+    el.className="card"+
+      ((c.s==="h"||c.s==="d")?" red":"")+
+      (vpHeld.includes(i)?" held":"");
+
+    const wrap=document.createElement("div");
+    wrap.style.display="flex";
+    wrap.style.flexDirection="column";
+    wrap.style.alignItems="center";
+
+    el.textContent=rank+suit;
+
+    const label=document.createElement("div");
+    label.className="vp-card-label";
+    label.textContent=vpHeld.includes(i)?"PIDÄ":"";
+
+    el.onclick=()=>{
+      if(vpPhase!=="draw")return;
+
+      if(vpHeld.includes(i)){
+        vpHeld=vpHeld.filter(x=>x!==i);
+      }else{
+        vpHeld.push(i);
+      }
+
+      vpRender({
+        phase:"draw",
+        game_balance:vpBalance,
+        cards:vpCards,
+        bet:vpBet
+      });
+    };
+
+    wrap.appendChild(el);
+    wrap.appendChild(label);
+    $("vpCards").appendChild(wrap);
+  });
+
+  $("vpBetDisplay").textContent=fmt(vpBet);
+  $("vpDeal").disabled=vpPhase==="draw";
+  $("vpDraw").disabled=vpPhase!=="draw";
+  $("vpBet").disabled=vpPhase==="draw";
+
+  if(d.phase==="draw"){
+    $("vpResult").textContent="Valitse pidettävät kortit. Napsauta korttia pitääksesi sen.";
+    $("vpMultiplier").textContent="—";
+    $("vpPayout").textContent="0";
+  }
+
+  if(d.phase==="complete"){
+    $("vpResult").textContent=
+      d.multiplier>0
+        ?"VOITTO! "+d.label+" · kerroin ×"+d.multiplier
+        :"Ei voittoa tällä kertaa.";
+
+    $("vpMultiplier").textContent=
+      d.multiplier>0?"×"+d.multiplier:"0";
+
+    $("vpPayout").textContent=fmt(d.payout);
+    vpHeld=[];
+  }
+}
+
+async function vpStart(){
+  const buy=validAmount("vpBuyin");
+  await startGeneric("video_poker",buy);
+
+  vpCards=[];
+  vpHeld=[];
+  vpPhase="ready";
+  vpBet=0;
+
+  $("vpCards").innerHTML="";
+  $("vpResult").textContent="Aloita jakamalla kortit.";
+  $("vpMultiplier").textContent="—";
+  $("vpPayout").textContent="0";
+}
+
+async function vpDeal(){
+  if(!sessions.video_poker){
+    throw new Error("Video Poker -pelisessiota ei löydy.");
+  }
+
+  const bet=validAmount("vpBet");
+
+  const d=await callRpc("casino_video_poker_action",{
+    p_session_id:sessions.video_poker,
+    p_action:"deal",
+    p_bet:bet,
+    p_hold:[]
+  });
+
+  vpHeld=[];
+  vpRender(d);
+  await wallet();
+}
+
+async function vpDraw(){
+  if(vpPhase!=="draw"){
+    throw new Error("Jaa ensin kortit.");
+  }
+
+  const d=await callRpc("casino_video_poker_action",{
+    p_session_id:sessions.video_poker,
+    p_action:"draw",
+    p_bet:0,
+    p_hold:vpHeld
+  });
+
+  vpRender(d);
+  await wallet();
+}
+
+// SIC BO
+function sbUpdate(){const sel=$("sbValue");sel.innerHTML="";for(let n=4;n<=17;n++){const o=document.createElement("option");o.value=n;o.textContent=String(n);sel.appendChild(o);}}
+async function sbRoll(){const d=await callRpc("casino_sicbo_play",{p_session_id:sessions.sicbo,p_bet:validAmount("sbBet"),p_type:$("sbType").value,p_value:Number($("sbValue").value)});["sbDie1","sbDie2","sbDie3"].forEach((id,i)=>$(id).textContent=["⚀","⚁","⚂","⚃","⚄","⚅"][d.dice[i]-1]);$("sbResult").textContent=`${d.dice.join(" + ")} = ${d.total} · ${d.won?"VOITIT":"HÄVISIT"} · kerroin ×${d.multiplier} · maksu ${fmt(d.payout)}`;setBalance("sicbo",d.game_balance);await wallet();}
+// KENO
+let kenoSelected=[];
+function keRenderNumbers(){const root=$("keNumbers");root.innerHTML="";for(let n=1;n<=40;n++){const b=document.createElement("button");b.type="button";b.textContent=n;b.classList.toggle("selected",kenoSelected.includes(n));b.onclick=()=>{if(kenoSelected.includes(n))kenoSelected=kenoSelected.filter(x=>x!==n);else if(kenoSelected.length<10)kenoSelected.push(n);keRenderNumbers();};root.appendChild(b);}}
+async function keDraw(){if(kenoSelected.length<1)throw new Error("Valitse vähintään yksi numero.");const d=await callRpc("casino_keno_draw",{p_session_id:sessions.keno,p_bet:validAmount("keBet"),p_numbers:kenoSelected});$("keDrawn").textContent="Arvotut: "+d.draw.join(", ")+" · Osumat: "+d.hits.join(", ");$("keResult").textContent=`${d.hit_count} osumaa · kerroin ×${d.multiplier} · ${d.payout?"VOITTO":"Ei voittoa"} · maksu ${fmt(d.payout)}`;setBalance("keno",d.game_balance);await wallet();}
+// BIG WHEEL
+async function bwSpin(){const d=await callRpc("casino_big_wheel_spin",{p_session_id:sessions.big_wheel,p_bet:validAmount("bwBet"),p_choice:Number($("bwChoice").value)});$("bwWheel").textContent="×"+d.segment;$("bwResult").textContent=`${d.won?"VOITIT":"HÄVISIT"} · sektori ×${d.segment} · maksu ${fmt(d.payout)} krediittiä`;setBalance("big_wheel",d.game_balance);await wallet();}
+// MINES
+let minesRevealed=[],minesShown=[],minesActive=false;
+function miRender(){const root=$("miGrid");root.innerHTML="";for(let i=0;i<25;i++){const b=document.createElement("button");b.type="button";b.textContent=minesShown.includes(i)?"💣":minesRevealed.includes(i)?"💎":"◆";if(minesShown.includes(i))b.classList.add("mine");else if(minesRevealed.includes(i))b.classList.add("safe");b.disabled=!minesActive||minesRevealed.includes(i)||minesShown.includes(i);b.onclick=()=>run(()=>miReveal(i));root.appendChild(b);}}
+function miApply(d){minesRevealed=d.revealed||[];minesShown=d.mines||[];minesActive=!!d.active;$("miTake").disabled=!minesActive||minesRevealed.length===0;$("miNew").disabled=minesActive;$("miMultiplier").textContent="×"+Number(d.multiplier||1).toFixed(2);$("miPayout").textContent=fmt(d.payout||0);$("miSafe").textContent=minesRevealed.length;$("miResult").textContent=d.hit_mine?"Miina! Kierros hävisi.":d.last_result==="cashout"?"Kierros kotiutettu.":minesActive?"Valitse seuraava ruutu tai kotiuta kierros.":"Aloita uusi kierros.";miRender();setBalance("mines",d.game_balance);}
+async function miNew(){const d=await callRpc("casino_mines_action",{p_session_id:sessions.mines,p_action:"start",p_bet:validAmount("miBet"),p_mines:validAmount("miCount")});minesRevealed=[];minesShown=[];miApply(d);await wallet();}
+async function miReveal(i){const d=await callRpc("casino_mines_action",{p_session_id:sessions.mines,p_action:"reveal",p_cell:i});miApply(d);await wallet();}
+async function miTake(){const d=await callRpc("casino_mines_action",{p_session_id:sessions.mines,p_action:"cashout"});miApply(d);await wallet();}
+// PLINKO
+function plRenderSlots(rows,risk,hit){const root=$("plSlots");root.innerHTML="";let vals;if(rows===8)vals=risk==="low"?[5,2,1.5,1.2,1,1.2,1.5,2,5]:risk==="medium"?[12,3,1.5,.7,.4,.7,1.5,3,12]:[30,5,1,.3,.2,.3,1,5,30];else if(rows===12)vals=risk==="low"?[8,3,1.8,1.3,1.1,1,1,1,1,1.1,1.3,3,8]:risk==="medium"?[25,8,3,1,.5,.2,.2,.2,.2,.5,1,3,8]:[100,15,3,1,.3,.1,.1,.1,.1,.3,1,3,15];else vals=risk==="low"?[10,5,3,2,1.5,1.2,1.1,1,1,1,1.1,1.2,1.5,2,3,5,10]:risk==="medium"?[50,10,4,2,1,.5,.2,.1,.1,.1,.2,.5,1,2,4,10,50]:[1000,100,10,3,1,.3,.1,.05,.01,.05,.1,.3,1,3,10,100,1000];vals.forEach((v,i)=>{const e=document.createElement("span");e.textContent="×"+v;if(i===hit)e.classList.add("hit");root.appendChild(e);});}
+async function plDrop(){const rows=Number($("plRows").value),risk=$("plRisk").value;const d=await callRpc("casino_plinko_drop",{p_session_id:sessions.plinko,p_bet:validAmount("plBet"),p_risk:risk,p_rows:rows});plRenderSlots(rows,risk,d.slot);$("plBoard").textContent=`Pallo päätyi lokeroon ${d.slot+1}/${rows+1} · kerroin ×${d.multiplier}`;$("plResult").textContent=`${d.payout?"Maksu":"Ei voittoa"}: ${fmt(d.payout)} krediittiä · nettotulos ${d.net>=0?"+":""}${fmt(d.net)}`;setBalance("plinko",d.game_balance);await wallet();}
+
+// DRAGON TIGER
+function dtRank(value){return ({1:"A",11:"J",12:"Q",13:"K"})[Number(value)]||String(value);}
+async function dtDeal(){
+  const d=await callRpc("casino_dragon_tiger_play",{p_session_id:sessions.dragon_tiger,p_bet:validAmount("dtBet"),p_choice:$("dtChoice").value});
+  $("dtDragon").textContent=dtRank(d.dragon); $("dtTiger").textContent=dtRank(d.tiger);
+  let result;
+  if(d.outcome==="tie") result=d.choice==="tie"?"TASAPELI – VOITIT":"TASAPELI – panos palautettu";
+  else result=d.choice===d.outcome?d.outcome.toUpperCase()+" – VOITIT":d.outcome.toUpperCase()+" – HÄVISIT";
+  $("dtResult").textContent=`${result} · maksu ${fmt(d.payout)} · nettotulos ${d.net>=0?"+":""}${fmt(d.net)} krediittiä`;
+  setBalance("dragon_tiger",d.game_balance); await wallet();
+}
+
+// HORSE RACING
+const hrNames=["Salama","Myrsky","Tähtisumu","Rautias","Revontuli","Yökiitäjä"];
+function hrRender(winner=0){
+  const root=$("hrTrack"); root.innerHTML="";
+  for(let i=1;i<=6;i++){
+    const lane=document.createElement("div"); lane.className="horse-lane";
+    const runner=document.createElement("div"); runner.className="horse-runner"; runner.id="hrHorse"+i;
+    runner.innerHTML=`<span>🐎</span><small>${i}. ${hrNames[i-1]}</small>`;
+    lane.appendChild(runner); root.appendChild(lane);
+  }
+  if(winner){
+    requestAnimationFrame(()=>{
+      for(let i=1;i<=6;i++) $("hrHorse"+i).style.left=(i===winner?"88%":(22+(i*11)%42)+"%");
+    });
+  }
+}
+async function hrRace(){
+  const chosen=Number($("hrHorse").value); $("hrRace").disabled=true;
+  try{
+    const d=await callRpc("casino_horse_racing_bet",{p_session_id:sessions.horse_racing,p_bet:validAmount("hrBet"),p_horse:chosen});
+    hrRender(d.winner); setBalance("horse_racing",d.game_balance);
+    $("hrResult").textContent="Hevoset kiihdyttävät lähtöön…";
+    await new Promise(resolve=>setTimeout(resolve,2850));
+    $("hrResult").textContent=`Voittaja: ${d.winner}. ${hrNames[d.winner-1]} · ${d.winner===chosen?"VOITIT":"HÄVISIT"} · valitsemasi hevosen kerroin ×${Number(d.odds).toFixed(1).replace(".",",")} · maksu ${fmt(d.payout)} krediittiä`;
+    await wallet();
+  }finally{$("hrRace").disabled=false;}
+}
+
+// TOWER
+let towerActive=false, towerDoors=3, towerFloor=0, towerDifficulty="medium", towerBet=0, towerMultiplier=1, towerLastSafe=[];
+function towerRenderDoors(revealed=[]){
+  const root=$("twDoors"); root.innerHTML="";
+  for(let door=1;door<=towerDoors;door++){
+    const b=document.createElement("button"); b.type="button"; b.textContent="🚪 "+door;
+    if(revealed.includes(door)) {b.classList.add("safe"); b.textContent="✓ "+door;}
+    else if(revealed.length) {b.classList.add("wrong"); b.textContent="✕ "+door;}
+    b.disabled=!towerActive||revealed.length>0;
+    b.onclick=()=>run(()=>towerClimb(door)); root.appendChild(b);
+  }
+}
+function towerApply(d){
+  towerActive=!!d.active; towerFloor=Number(d.floor||0); towerDoors=Number(d.doors||towerDoors||3);
+  towerMultiplier=Number(d.multiplier||1); towerBet=Number(d.bet||towerBet||0);
+  $("twFloor").textContent=towerFloor+" / 20";
+  $("twMultiplier").textContent="×"+towerMultiplier.toFixed(2).replace(".",",");
+  $("twPayout").textContent=fmt(d.active?Math.floor(towerBet*towerMultiplier):Number(d.payout||0));
+  $("twTake").disabled=!towerActive||towerFloor===0;
+  setBalance("tower",d.game_balance);
+  const safe=Array.isArray(d.safe_doors)?d.safe_doors.map(Number):[];
+  if(d.last_result==="fall"){
+    $("twResult").textContent=`Väärä ovi! Pudotus kerroksessa ${towerFloor}. Turvalliset ovet olivat: ${safe.join(", ")}. Kierros hävisi.`;
+    towerRenderDoors(safe);
+  }else if(d.last_result==="cashout"){
+    $("twResult").textContent=`Kotiutit kerroksesta ${towerFloor}. Maksu ${fmt(d.payout)} krediittiä.`;
+    towerRenderDoors();
+  }else if(d.last_result==="summit"){
+    $("twResult").textContent=`Huipulle päästy! 20 kerrosta · maksu ${fmt(d.payout)} krediittiä.`;
+    towerRenderDoors();
+  }else{
+    $("twResult").textContent=towerActive?`Kerros ${towerFloor}/20. Valitse ovi.`:"Aloita uusi kierros.";
+    towerRenderDoors();
+  }
+}
+async function twNew(){
+  towerDifficulty=$("twDifficulty").value; towerBet=validAmount("twBet");
+  const d=await callRpc("casino_tower_action",{p_session_id:sessions.tower,p_action:"start",p_bet:towerBet,p_difficulty:towerDifficulty,p_door:null});
+  towerApply(d); await wallet();
+}
+async function towerClimb(door){
+  const d=await callRpc("casino_tower_action",{p_session_id:sessions.tower,p_action:"climb",p_bet:0,p_difficulty:towerDifficulty,p_door:door});
+  towerApply(d); await wallet();
+}
+async function twTake(){
+  const d=await callRpc("casino_tower_action",{p_session_id:sessions.tower,p_action:"cashout",p_bet:0,p_difficulty:towerDifficulty,p_door:null});
+  towerApply(d); await wallet();
+}
+
+
+// CRASH + ROCKET LAUNCH
+const crashRounds={crash:null,rocket_launch:null};
+const crashTimers={crash:null,rocket_launch:null};
+function crashRender(game){const p=game==="crash"?"cr":"rl",r=crashRounds[game];$(p+"Multiplier").textContent="×"+r.multiplier.toFixed(2).replace(".",",");$(p+"Potential").textContent=fmt(Math.floor(r.bet*r.multiplier));}
+async function crashStartRound(game){
+  if(game==="rocket_launch")return rocketLaunchStartRound();
+  const bet=validAmount("crBet");
+  if(crashRounds.crash)throw new Error("Edellinen kierros on vielä kesken.");
+  const d=await callRpc("casino_crash_action",{p_session_id:sessions.crash,p_action:"start",p_bet:bet});
+  if(!d.active)throw new Error("Crash-kierroksen käynnistys epäonnistui.");
+  crashRounds.crash={bet,multiplier:Number(d.multiplier||1),polling:false};
+  $("crGo").disabled=true;$("crCashout").disabled=false;
+  $("crResult").textContent="Nousu käynnissä. Palvelin valvoo romahduskohtaa reaaliajassa.";
+  crashRender("crash");
+  setBalance("crash",d.game_balance);
+  clearInterval(crashTimers.crash);
+  crashTimers.crash=setInterval(crashPoll,100);
+}
+function crashStopControls(){
+  clearInterval(crashTimers.crash);crashTimers.crash=null;
+  $("crGo").disabled=false;$("crCashout").disabled=true;
+}
+function crashShowCrash(d){
+  crashStopControls();
+  const m=Number(d.multiplier||d.crash_at||1);
+  $("crMultiplier").textContent="×"+m.toFixed(2).replace(".",",");
+  $("crPotential").textContent="0";
+  $("crResult").textContent=`ROMAHTI! Kerroin pysähtyi tasolle ×${m.toFixed(2)}. Panos menetettiin.`;
+  crashRounds.crash=null;
+  if(d.game_balance!==undefined)setBalance("crash",d.game_balance);
+}
+async function crashPoll(){
+  const r=crashRounds.crash;
+  if(!r||r.polling)return;
+  r.polling=true;
+  try{
+    const d=await callRpc("casino_crash_action",{p_session_id:sessions.crash,p_action:"status",p_bet:0});
+    if(crashRounds.crash!==r)return;
+    if(d.crashed){crashShowCrash(d);return;}
+    if(d.active){r.multiplier=Number(d.multiplier||1);crashRender("crash");}
+  }catch(e){console.error("Crash-tilan tarkistus epäonnistui:",e);}
+  finally{if(crashRounds.crash===r)r.polling=false;}
+}
+async function crashCashout(game){
+  if(game==="rocket_launch")return rocketLaunchCashout();
+  const r=crashRounds.crash;
+  if(!r)throw new Error("Käynnissä olevaa Crash-kierrosta ei ole.");
+  clearInterval(crashTimers.crash);crashTimers.crash=null;
+  $("crCashout").disabled=true;
+  try{
+    const d=await callRpc("casino_crash_action",{p_session_id:sessions.crash,p_action:"cashout",p_bet:0});
+    if(d.crashed){crashShowCrash(d);}
+    else{
+      crashRounds.crash=null;crashStopControls();
+      $("crMultiplier").textContent="×"+Number(d.multiplier).toFixed(2).replace(".",",");
+      $("crPotential").textContent=fmt(d.payout);
+      $("crResult").textContent=`Kotiutus onnistui ×${Number(d.multiplier).toFixed(2)}! Maksu ${fmt(d.payout)} krediittiä.`;
+      setBalance("crash",d.game_balance);
+    }
+    await wallet();
+  }catch(e){
+    if(crashRounds.crash===r){$("crCashout").disabled=false;crashTimers.crash=setInterval(crashPoll,100);}
+    throw e;
+  }
+}
+async function crashRestore(){
+  const d=await callRpc("casino_crash_action",{p_session_id:sessions.crash,p_action:"status",p_bet:0});
+  if(d.active){
+    crashRounds.crash={bet:Number(d.bet),multiplier:Number(d.multiplier||1),polling:false};
+    $("crGo").disabled=true;$("crCashout").disabled=false;
+    $("crResult").textContent="Aktiivinen Crash-kierros palautettiin. Nousu jatkuu palvelimen ajan mukaan.";
+    crashRender("crash");
+    clearInterval(crashTimers.crash);crashTimers.crash=setInterval(crashPoll,100);
+  }else if(d.crashed){
+    crashShowCrash(d);
+  }else{
+    crashRounds.crash=null;crashStopControls();
+    $("crMultiplier").textContent="×1,00";$("crPotential").textContent="0";
+    $("crResult").textContent=d.cashed_out?"Edellinen Crash-kierros on kotiutettu.":"Aseta panos ja käynnistä nousu.";
+  }
+}
+
+// Rocket Launch: palvelin määrää sekä kertoimen että räjähdyshetken.
+function rocketLaunchPaint(multiplier,bet){
+  const m=Number(multiplier||1);
+  $("rlMultiplier").textContent="×"+m.toFixed(2).replace(".",",");
+  $("rlPotential").textContent=fmt(Math.floor(Number(bet||0)*m));
+  $("rlRocket").style.transform=`translateY(-${Math.min(95,m*9)}px) rotate(12deg)`;
+}
+function rocketLaunchStopControls(){
+  clearInterval(crashTimers.rocket_launch);crashTimers.rocket_launch=null;
+  $("rlGo").disabled=false;$("rlCashout").disabled=true;
+}
+function rocketLaunchShowCrash(d){
+  rocketLaunchStopControls();
+  $("rlMultiplier").textContent="×"+Number(d.multiplier||1).toFixed(2).replace(".",",");
+  $("rlPotential").textContent="0";
+  $("rlRocket").style.transform="translateY(-95px) rotate(85deg)";
+  $("rlResult").textContent=`RÄJÄHTI! Raketti tuhoutui kertoimessa ×${Number(d.multiplier||1).toFixed(2)}. Panos menetettiin.`;
+  crashRounds.rocket_launch=null;
+  if(d.game_balance!==undefined)setBalance("rocket_launch",d.game_balance);
+}
+async function rocketLaunchPoll(){
+  const r=crashRounds.rocket_launch;
+  if(!r||r.polling)return;
+  r.polling=true;
+  try{
+    const d=await callRpc("casino_rocket_launch_action",{p_session_id:sessions.rocket_launch,p_action:"status",p_bet:0});
+    if(crashRounds.rocket_launch!==r)return;
+    if(d.crashed){rocketLaunchShowCrash(d);return;}
+    if(d.active){r.multiplier=Number(d.multiplier);rocketLaunchPaint(r.multiplier,r.bet);}
+  }catch(e){console.error("Rocket Launch -tilan tarkistus epäonnistui:",e);}
+  finally{if(crashRounds.rocket_launch===r)r.polling=false;}
+}
+async function rocketLaunchStartRound(){
+  const bet=validAmount("rlBet");
+  if(crashRounds.rocket_launch)throw new Error("Edellinen kierros on vielä kesken.");
+  const d=await callRpc("casino_rocket_launch_action",{p_session_id:sessions.rocket_launch,p_action:"start",p_bet:bet});
+  if(!d.active)throw new Error("Rakettikierroksen käynnistys epäonnistui.");
+  crashRounds.rocket_launch={bet,multiplier:Number(d.multiplier||1),polling:false};
+  $("rlRocket").style.transform="translateY(0) rotate(0)";
+  $("rlGo").disabled=true;$("rlCashout").disabled=false;
+  $("rlResult").textContent="Raketti lentää. Palvelin valvoo räjähdyskohtaa reaaliajassa.";
+  rocketLaunchPaint(crashRounds.rocket_launch.multiplier,bet);
+  setBalance("rocket_launch",d.game_balance);
+  clearInterval(crashTimers.rocket_launch);
+  crashTimers.rocket_launch=setInterval(rocketLaunchPoll,100);
+}
+async function rocketLaunchCashout(){
+  const r=crashRounds.rocket_launch;
+  if(!r)throw new Error("Käynnissä olevaa rakettikierrosta ei ole.");
+  clearInterval(crashTimers.rocket_launch);crashTimers.rocket_launch=null;
+  $("rlCashout").disabled=true;
+  try{
+    const d=await callRpc("casino_rocket_launch_action",{p_session_id:sessions.rocket_launch,p_action:"cashout",p_bet:0});
+    if(d.crashed){rocketLaunchShowCrash(d);}
+    else{
+      crashRounds.rocket_launch=null;rocketLaunchStopControls();
+      rocketLaunchPaint(d.multiplier,r.bet);
+      $("rlResult").textContent=`Kotiutus onnistui ×${Number(d.multiplier).toFixed(2)}! Maksu ${fmt(d.payout)} krediittiä.`;
+      setBalance("rocket_launch",d.game_balance);
+    }
+    await wallet();
+  }catch(e){
+    if(crashRounds.rocket_launch===r){$("rlCashout").disabled=false;crashTimers.rocket_launch=setInterval(rocketLaunchPoll,100);}
+    throw e;
+  }
+}
+async function rocketLaunchRestore(){
+  const d=await callRpc("casino_rocket_launch_action",{p_session_id:sessions.rocket_launch,p_action:"status",p_bet:0});
+  if(d.active){
+    crashRounds.rocket_launch={bet:Number(d.bet),multiplier:Number(d.multiplier||1),polling:false};
+    $("rlGo").disabled=true;$("rlCashout").disabled=false;
+    $("rlResult").textContent="Aktiivinen rakettikierros palautettiin. Lento jatkuu palvelimen ajan mukaan.";
+    rocketLaunchPaint(d.multiplier,d.bet);
+    clearInterval(crashTimers.rocket_launch);crashTimers.rocket_launch=setInterval(rocketLaunchPoll,100);
+  }else if(d.crashed){
+    rocketLaunchShowCrash(d);
+  }else{
+    crashRounds.rocket_launch=null;rocketLaunchStopControls();
+    $("rlMultiplier").textContent="×1,00";$("rlPotential").textContent="0";
+    $("rlResult").textContent=d.cashed_out?"Edellinen rakettikierros on kotiutettu.":"Laukaise raketti ja kotiuta ennen räjähdystä.";
+  }
+}
+function dlRenderNumbers(){
+  const grid=$("dlNumbers");
+  if(!grid)return;
+  grid.innerHTML="";
+  for(let n=1;n<=49;n++){
+    const b=document.createElement("button");
+    b.type="button";
+    b.textContent=String(n);
+    b.className=dlSelected.has(n)?"selected":"";
+    b.setAttribute("aria-pressed",dlSelected.has(n)?"true":"false");
+    b.addEventListener("click",()=>run(async()=>{
+      if(dlSelected.has(n)) dlSelected.delete(n);
+      else if(dlSelected.size<6) dlSelected.add(n);
+      else throw new Error("Voit valita enintään kuusi numeroa.");
+      dlRenderNumbers();
+    }));
+    grid.appendChild(b);
+  }
+  $("dlCount").textContent=dlSelected.size+" / 6 valittu";
+}
+
+async function dlLoadTicket(){
+  const d=await callRpc("casino_daily_lottery_my_ticket",{});
+  const t=d.ticket;
+  const today=d.today;
+  const todayTicket=!!t&&t.draw_date===today;
+  $("dlDraw").disabled=todayTicket;
+  if(!t){
+    $("dlResult").textContent="Ei osallistumista vielä. Valitse kuusi numeroa ja vahvista ennen keskiyötä.";
+    return;
+  }
+  if(!t.settled){
+    $("dlResult").textContent=`Päivän ${t.draw_date} osallistuminen on lukittu. Numerosi: ${t.picked.join(", ")}. Arvonta ja tulos keskiyöllä Suomen aikaa.`;
+    return;
+  }
+  const result=`Arvonta ${t.draw_date} · Numerosi: ${t.picked.join(", ")} · Arvotut: ${t.drawn.join(", ")} · Osumat: ${t.matches}/6 · Voitto: ${fmt(t.payout)} krediittiä.`;
+  $("dlResult").textContent=todayTicket?result:result+" Voit osallistua tämän päivän arvontaan valitsemalla uudet numerot.";
+}
+
+async function dlDraw(){
+  if(dlSelected.size!==6)throw new Error("Valitse ensin täsmälleen kuusi numeroa.");
+  const d=await callRpc("casino_daily_lottery_draw",{
+    p_session_id:sessions.daily_lottery,
+    p_bet:validAmount("dlBet"),
+    p_numbers:Array.from(dlSelected).sort((a,b)=>a-b)
+  });
+  $("dlDraw").disabled=true;
+  setBalance("daily_lottery",d.game_balance);
+  await dlLoadTicket();
+  await wallet();
+}
+
+// SESSION RESTORE
+async function restore(){
+  await wallet();
+
+  const {data,error}=await db
+    .from("casino_game_sessions")
+    .select("id,game,balance,game_state")
+    .eq("user_id",user.id)
+    .eq("status","active");
+
+  if(error)throw error;
+
+  for(const s of data||[]){
+    sessions[s.game]=s.id;
+    setBalance(s.game,s.balance);
+    showGameSession(s.game,true);
+
+    if(s.game==="craps"){
+      const st=s.game_state||{};
+      crapsPoint=st.point??null;
+
+      $("cpPoint").textContent=crapsPoint??"Ei asetettu";
+      $("cpBet").disabled=crapsPoint!==null;
+
+      $("cpResult").textContent=crapsPoint
+        ?"Piste "+crapsPoint+" on käynnissä. Jatka heittämistä."
+        :"Aseta panos ja heitä noppia.";
+    }
+
+    if(s.game==="three_card_poker"){
+      const st=s.game_state||{};
+
+      if(st.phase==="decision"){
+        threeCardAnte=Number(st.ante);
+
+        threeCardRender({
+          phase:"decision",
+          game_balance:s.balance,
+          ante:st.ante,
+          player_cards:st.player,
+          dealer_cards:[
+            {hidden:true},
+            {hidden:true},
+            {hidden:true}
+          ]
+        });
+      }
+    }
+
+    if(s.game==="mines"){
+      const st=s.game_state||{};
+      minesRevealed=Array.isArray(st.revealed)?st.revealed:[];
+      minesShown=[];
+      minesActive=st.active===true;
+      let restoredMultiplier=1;
+      for(let i=1;i<=minesRevealed.length;i++) restoredMultiplier*=((26-i-Number(st.mines_count||3))/(26-i));
+      $("miMultiplier").textContent="×"+restoredMultiplier.toFixed(2);
+      $("miPayout").textContent=fmt(Math.floor(Number(st.bet||0)*restoredMultiplier));
+      $("miSafe").textContent=minesRevealed.length;
+      $("miNew").disabled=minesActive;
+      $("miTake").disabled=!minesActive||minesRevealed.length===0;
+      $("miResult").textContent=minesActive?"Kierros palautettu. Jatka ruutujen avaamista tai kotiuta.":"Aloita uusi kierros.";
+      miRender();
+    }
+
+    if(s.game==="video_poker"){
+      const st=s.game_state||{};
+
+      if(st.phase==="draw"){
+        vpHeld=[];
+        vpRender({
+          phase:"draw",
+          game_balance:s.balance,
+          cards:st.hand,
+          bet:st.bet
+        });
+      }else{
+        vpCards=[];
+        vpHeld=[];
+        vpPhase="ready";
+        vpBet=0;
+        $("vpCards").innerHTML="";
+        $("vpResult").textContent="Valmis seuraavaan jakoon.";
+        $("vpDeal").disabled=false;
+        $("vpDraw").disabled=true;
+        $("vpBet").disabled=false;
+      }
+    }
+
+    if(s.game==="horse_racing") hrRender();
+    if(s.game==="crash") await crashRestore();
+    if(s.game==="rocket_launch") await rocketLaunchRestore();
+    if(s.game==="tower"){
+      const st=s.game_state||{};
+      towerActive=st.active===true; towerDoors=Number(st.doors||3); towerFloor=Number(st.floor||0);
+      towerDifficulty=st.difficulty||"medium"; towerBet=Number(st.bet||0);
+      towerMultiplier=towerFloor===0?1:Math.pow(towerDifficulty==="easy"?1.42:towerDifficulty==="medium"?2.8:3.7,towerFloor);
+      $("twBet").value=towerBet||10; $("twDifficulty").value=towerDifficulty;
+      $("twFloor").textContent=towerFloor+" / 20"; $("twMultiplier").textContent="×"+towerMultiplier.toFixed(2).replace(".",",");
+      $("twPayout").textContent=fmt(Math.floor(towerBet*towerMultiplier)); $("twTake").disabled=!towerActive||towerFloor===0;
+      $("twResult").textContent=towerActive?"Kierros palautettu. Valitse seuraava ovi tai kotiuta.":"Aloita uusi Tower-kierros.";
+      towerRenderDoors();
+    }
+  }
+
+  await bjResume();
+  if(sessions.daily_lottery) await dlLoadTicket();
+
+  const {data:pokerRows,error:pokerError}=await db
+    .from("casino_game_sessions")
+    .select("id")
+    .eq("user_id",user.id)
+    .eq("game","poker")
+    .eq("status","active")
+    .limit(1);
+
+  if(pokerError)throw pokerError;
+
+  if(pokerRows?.length){
+    sessions.poker=pokerRows[0].id;
+
+    const d=await pokerCall("status");
+
+    $("pkBuy").classList.add("hidden");
+    $("pkPlay").classList.remove("hidden");
+
+    pokerRender(d);
+  }
+}
+
+// AUTH
+async function enter(u){
+  user=u;
+  $("authView").classList.add("hidden");
+  $("mainView").classList.remove("hidden");
+  await restore();
+}
+
+function bind(id,fn){
+  $(id).addEventListener("click",()=>run(fn));
+}
+
+async function run(fn){
+  if(busy)return;
+
+  setBusy(true);
+  msg("");
+
+  try{
+    await fn();
+  }catch(e){
+    console.error(e);
+    msg(e.message||"Toiminto epäonnistui.",true);
+  }finally{
+    setBusy(false);
+  }
+}
+
+$("authToggle").onclick=()=>{
+  signup=!signup;
+
+  $("nameField").classList.toggle("hidden",!signup);
+  $("authTitle").textContent=signup?"Luo käyttäjätili":"Kirjaudu sisään";
+  $("authSubmit").textContent=signup?"Rekisteröidy":"Kirjaudu";
+  $("authToggle").textContent=signup?"Takaisin kirjautumiseen":"Luo tili";
+  $("authMsg").textContent="";
+};
+
+$("authSubmit").onclick=async()=>{
+  const email=$("email").value.trim();
+  const password=$("password").value;
+
+  if(!email||!password){
+    $("authMsg").textContent="Täytä sähköposti ja salasana.";
+    return;
+  }
+
+  $("authSubmit").disabled=true;
+  $("authMsg").textContent="";
+
+  try{
+    if(signup){
+      const {data,error}=await db.auth.signUp({
+        email,
+        password,
+        options:{
+          data:{
+            display_name:$("displayName").value.trim()
+          }
+        }
+      });
+
+      if(error)throw error;
+
+      if(data.session){
+        await enter(data.user);
+      }else{
+        $("authMsg").textContent="Tarkista sähköpostisi ja vahvista käyttäjätili.";
+      }
+    }else{
+      const {data,error}=await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if(error)throw error;
+      await enter(data.user);
+    }
+  }catch(e){
+    $("authMsg").textContent=e.message;
+  }finally{
+    $("authSubmit").disabled=false;
+  }
+};
+
+$("logout").onclick=()=>run(async()=>{
+  await db.auth.signOut();
+  user=null;
+  sessions={};
+  bjSession=null;
+  pokerState=null;
+
+  $("mainView").classList.add("hidden");
+  $("authView").classList.remove("hidden");
+});
+
+bind("crStart",()=>startGeneric("crash",validAmount("crBuyin")));bind("crGo",()=>crashStartRound("crash"));bind("crCashout",()=>crashCashout("crash"));bind("crCash",()=>cashGeneric("crash"));
+bind("dlStart",()=>startGeneric("daily_lottery",validAmount("dlBuyin")));bind("dlDraw",dlDraw);bind("dlClear",()=>{dlSelected.clear();dlRenderNumbers();});bind("dlCash",()=>cashGeneric("daily_lottery"));
+bind("rlStart",()=>startGeneric("rocket_launch",validAmount("rlBuyin")));bind("rlGo",rocketLaunchStartRound);bind("rlCashout",rocketLaunchCashout);bind("rlCash",()=>cashGeneric("rocket_launch"));
+dlRenderNumbers();
+
+// PELIVALIKON AVAUS, SULKEMINEN JA VALINTA
+const gameMenu=$("gameMenu");
+const gameMenuToggle=$("gameMenuToggle");
+
+function closeGameMenu(){
+  gameMenu.classList.add("hidden");
+  gameMenuToggle.setAttribute("aria-expanded","false");
+  $("gameMenuArrow").textContent="▼";
+}
+
+gameMenuToggle.addEventListener("click",()=>{
+  const opening=gameMenu.classList.contains("hidden");
+  gameMenu.classList.toggle("hidden",!opening);
+  gameMenuToggle.setAttribute("aria-expanded",String(opening));
+  $("gameMenuArrow").textContent=opening?"▲":"▼";
+});
+
+gameMenu.querySelectorAll("button[data-game]").forEach(b=>{
+  b.addEventListener("click",()=>{
+    switchGame(b.dataset.game);
+    closeGameMenu();
+  });
+});
+
+document.addEventListener("click",e=>{
+  if(!e.target.closest(".game-menu-wrap"))closeGameMenu();
+});
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")closeGameMenu();
+});
+
+// BLACKJACK BUTTONS
+bind("bjStart",bjStart);
+bind("bjDeal",()=>bjAction("deal",validAmount("bjBet")));
+bind("bjHit",()=>bjAction("hit"));
+bind("bjStand",()=>bjAction("stand"));
+bind("bjDouble",()=>bjAction("double"));
+bind("bjCash",bjCash);
+
+// POKER BUTTONS
+bind("pkStart",pkStart);
+bind("pkFold",()=>pkAct("fold"));
+bind("pkCheckCall",()=>{
+  pkAct(
+    pokerState.current_bet>(pokerState.players[0]?.bet||0)
+      ?"call"
+      :"check"
+  );
+});
+bind("pkRaiseBtn",()=>{
+  pkAct("raise",{amount:validAmount("pkRaise",20)});
+});
+bind("pkNext",pkNext);
+bind("pkCash",pkCash);
+
+// SLOTS BUTTONS
+bind("slStart",()=>startGeneric("slots",validAmount("slBuyin")));
+bind("slSpin",slSpin);
+bind("slCash",()=>cashGeneric("slots"));
+
+// BACCARAT BUTTONS
+bind("baStart",()=>startGeneric("baccarat",validAmount("baBuyin")));
+bind("baPlayBtn",baPlay);
+bind("baCash",()=>cashGeneric("baccarat"));
+
+// ROULETTE BUTTONS
+bind("roStart",()=>startGeneric("roulette",validAmount("roBuyin")));
+bind("roSpin",roSpin);
+bind("roCash",()=>cashGeneric("roulette"));
+$("roType").onchange=roUpdate;
+roUpdate();
+
+// CRAPS BUTTONS
+bind("cpStart",()=>startGeneric("craps",validAmount("cpBuyin")));
+bind("cpRoll",cpRoll);
+bind("cpCash",()=>cashGeneric("craps"));
+
+// THREE CARD POKER BUTTONS
+bind("tpStart",()=>startGeneric("three_card_poker",validAmount("tpBuyin")));
+bind("tpAnteBtn",tpAnte);
+bind("tpPlayBtn",tpPlay);
+bind("tpFoldBtn",tpFold);
+bind("tpCash",()=>cashGeneric("three_card_poker"));
+
+// VIDEO POKER BUTTONS
+bind("vpStart",vpStart);
+bind("vpDeal",vpDeal);
+bind("vpDraw",vpDraw);
+bind("vpCash",()=>cashGeneric("video_poker"));
+
+// NEW GAMES
+bind("sbStart",()=>startGeneric("sicbo",validAmount("sbBuyin")));bind("sbRoll",sbRoll);bind("sbCash",()=>cashGeneric("sicbo"));$("sbType").onchange=()=>{$("sbValue").disabled=$("sbType").value!=="total";};sbUpdate();$("sbValue").disabled=true;
+bind("keStart",()=>startGeneric("keno",validAmount("keBuyin")));bind("keDraw",keDraw);bind("keCash",()=>cashGeneric("keno"));keRenderNumbers();
+bind("bwStart",()=>startGeneric("big_wheel",validAmount("bwBuyin")));bind("bwSpin",bwSpin);bind("bwCash",()=>cashGeneric("big_wheel"));
+bind("miStart",()=>startGeneric("mines",validAmount("miBuyin")));bind("miNew",miNew);bind("miTake",miTake);bind("miCash",()=>cashGeneric("mines"));miRender();
+bind("plStart",()=>startGeneric("plinko",validAmount("plBuyin")));bind("plDrop",plDrop);bind("plCash",()=>cashGeneric("plinko"));plRenderSlots(12,"medium",-1);
+
+bind("dtStart",()=>startGeneric("dragon_tiger",validAmount("dtBuyin")));bind("dtDeal",dtDeal);bind("dtCash",()=>cashGeneric("dragon_tiger"));
+bind("hrStart",()=>startGeneric("horse_racing",validAmount("hrBuyin")));bind("hrRace",hrRace);bind("hrCash",()=>cashGeneric("horse_racing"));hrRender();
+bind("twStart",()=>startGeneric("tower",validAmount("twBuyin")));bind("twNew",twNew);bind("twTake",twTake);bind("twCash",()=>cashGeneric("tower"));towerRenderDoors();
+
+// INITIAL SESSION
+db.auth.getSession().then(async({data,error})=>{
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
+  if(data.session){
+    try{
+      await enter(data.session.user);
+    }catch(e){
+      msg(e.message,true);
+    }
+  }
+});
+
+db.auth.onAuthStateChange((_event,session)=>{
+  if(!session){
+    user=null;
+    sessions={};
+    bjSession=null;
+    pokerState=null;
+
+    $("mainView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+  }
+});
+
+// AUTOMAATTINEN BÄNNÄYKSEN JA ISTUNNON TARKISTUS
+
+let sessionGuardTimer = null;
+let sessionGuardBusy = false;
+
+async function checkPlayerSession() {
+  if (sessionGuardBusy) return;
+
+  sessionGuardBusy = true;
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await db.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData?.session) {
+      clearInterval(sessionGuardTimer);
+      sessionGuardTimer = null;
+      return;
+    }
+
+    const { data, error } = await db.rpc(
+      "check_my_session_active"
+    );
+
+    if (error) {
+      console.error("Istunnon tarkistus epäonnistui:", error);
+      return;
+    }
+
+    if (data === false) {
+      clearInterval(sessionGuardTimer);
+      sessionGuardTimer = null;
+
+      await db.auth.signOut({ scope: "local" });
+
+      user = null;
+      sessions = {};
+      bjSession = null;
+      pokerState = null;
+
+      $("mainView").classList.add("hidden");
+      $("authView").classList.remove("hidden");
+
+      $("authMsg").textContent =
+        "Ylläpito on katkaissut yhteytesi peliin.";
+
+    }
+
+  } catch (error) {
+    console.error("Istuntotarkistuksen virhe:", error);
+
+  } finally {
+    sessionGuardBusy = false;
+  }
+}
+
+function startSessionGuard() {
+  clearInterval(sessionGuardTimer);
+
+  checkPlayerSession();
+
+  sessionGuardTimer = setInterval(
+    checkPlayerSession,
+    2000
+  );
+}
+
+db.auth.onAuthStateChange((_event, session) => {
+  if (session) {
+    startSessionGuard();
+  } else {
+    clearInterval(sessionGuardTimer);
+    sessionGuardTimer = null;
+
+    user = null;
+    sessions = {};
+    bjSession = null;
+    pokerState = null;
+
+    $("mainView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+  }
+});
+
+})();
+</script>
+</body>
+</html>
