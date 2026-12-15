@@ -1158,6 +1158,7 @@ let dlSelected=new Set();
 
 let vpCards=[];
 let vpHeld=[];
+let vpRenderedCards=[];
 let vpPhase="ready";
 let vpBet=0;
 let vpBalance=0;
@@ -1435,6 +1436,7 @@ async function startGeneric(game,buyin){
   if(game==="video_poker"){
     vpCards=[];
     vpHeld=[];
+    vpRenderedCards=[];
     vpPhase="ready";
     vpBet=0;
     $("vpCards").innerHTML="";
@@ -2041,6 +2043,7 @@ function vpRender(d){
 
   vpPhase=d.phase;
 
+  const previousCards=vpRenderedCards.slice();
   $("vpCards").innerHTML="";
 
   vpCards.forEach((c,i)=>{
@@ -2051,7 +2054,7 @@ function vpRender(d){
     el.className="card"+
       ((c.s==="h"||c.s==="d")?" red":"")+
       (vpHeld.includes(i)?" held":"");
-    if(i>= $("vpCards").children.length){
+    if(previousCards[i]!==String(c.r)+":"+c.s){
       el.classList.add("deal-in");
       el.style.setProperty("--deal-index",i);
     }
@@ -2088,6 +2091,7 @@ function vpRender(d){
     wrap.appendChild(label);
     $("vpCards").appendChild(wrap);
   });
+  vpRenderedCards=vpCards.map(c=>String(c.r)+":"+c.s);
 
   $("vpBetDisplay").textContent=fmt(vpBet);
   $("vpDeal").disabled=vpPhase==="draw";
@@ -2120,6 +2124,7 @@ async function vpStart(){
 
   vpCards=[];
   vpHeld=[];
+  vpRenderedCards=[];
   vpPhase="ready";
   vpBet=0;
 
