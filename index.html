@@ -399,6 +399,20 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:4px;max-width:100%;overflow-x:auto;}
 
 
+/* Pelihistoria */
+.history-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.history-filters .field{min-width:0;margin:0}
+.history-table-wrap{width:100%;overflow-x:auto;border:1px solid #d6bd7130;border-radius:15px;background:#08110c}
+.history-table{width:100%;border-collapse:collapse;min-width:520px}
+.history-table th{padding:13px 15px;background:linear-gradient(100deg,#203b29,#14271b);color:#e8c879;text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.history-table td{padding:12px 15px;border-top:1px solid #ffffff12;color:#eaf1e9;font-size:13px}
+.history-table tbody tr:nth-child(even){background:#ffffff05}
+.history-table .history-amount{text-align:right;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.history-amount.positive{color:#61d99b}
+.history-amount.negative{color:#e88989}
+.history-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.history-footer button{min-height:38px;padding:8px 13px}
+@media(max-width:560px){.history-filters{grid-template-columns:1fr}.history-table th,.history-table td{padding:10px 9px;font-size:12px}}
 /* Leaderboard */
 .leaderboard-table-wrap{width:100%;overflow-x:auto;border:1px solid #d6bd7130;border-radius:15px;background:#08110c}
 .leaderboard-table{width:100%;border-collapse:collapse;min-width:320px}
@@ -609,9 +623,31 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="daily_lottery">🎟️ Daily Lottery</button>
         <button type="button" data-game="rocket_launch">🚀 Rocket Launch</button>
         <button type="button" data-game="shop">🛍️ Shop</button>
+        <button type="button" data-game="history">📜 Pelihistoria</button>
         <button type="button" data-game="leaderboard">🏆 Leaderboard</button>
       </div>
     </div>
+
+    <!-- PELIHISTORIA -->
+    <section id="history" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <div><h2>📜 Pelihistoria</h2><p class="muted">Omat pelitapahtumasi uusimmasta vanhimpaan.</p></div>
+          <button id="historyRefresh" class="secondary" type="button">Päivitä</button>
+        </div>
+        <div class="history-filters">
+          <div class="field"><label>Peli</label><select id="historyGame"><option value="">Kaikki pelit</option></select></div>
+          <div class="field"><label>Tapahtuma</label><select id="historyType"><option value="">Kaikki tapahtumat</option><option value="buyin">Buy-in</option><option value="cashout">Kotiutus</option></select></div>
+        </div>
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead><tr><th>Ajankohta</th><th>Peli</th><th>Tapahtuma</th><th class="history-amount">Muutos</th></tr></thead>
+            <tbody id="historyRows"><tr><td colspan="4">Valitse Pelihistoria ladataksesi tapahtumat.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="history-footer"><span id="historyCount" class="muted"></span><button id="historyMore" class="secondary hidden" type="button">Lataa lisää</button></div>
+      </div>
+    </section>
 
     <!-- LEADERBOARD -->
     <section id="leaderboard" class="game hidden">
@@ -1253,7 +1289,8 @@ const games=[
   "crash",
   "daily_lottery",
   "rocket_launch",
-  "shop"
+  "shop",
+  "history"
 ];
 
 function setBusy(v){
@@ -1327,6 +1364,81 @@ function setBalance(game,n){
 
   if(id)$(id).textContent=fmt(n);
 }
+
+const HISTORY_PAGE_SIZE=50;
+let historyOffset=0;
+let historyLoading=false;
+const historyGameNames={
+  blackjack:"Blackjack",poker:"Texas Hold’em",slots:"Hedelmäpelit",baccarat:"Baccarat",
+  roulette:"Ruletti",craps:"Craps",three_card_poker:"Three Card Poker",video_poker:"Video Poker",
+  sicbo:"Sic Bo",keno:"Keno",big_wheel:"Big Six Wheel",mines:"Mines",plinko:"Plinko",
+  dragon_tiger:"Dragon Tiger",horse_racing:"Horse Racing",tower:"Tower",crash:"Crash",
+  daily_lottery:"Daily Lottery",rocket_launch:"Rocket Launch"
+};
+function historyEventLabel(type){
+  return type==="buy_in"||type==="game_buy_in"?"Buy-in":"Kotiutus";
+}
+function historyGameLabel(game){
+  return historyGameNames[game]||String(game||"Peli").replaceAll("_"," ");
+}
+function historyRenderRow(item){
+  const tr=document.createElement("tr");
+  const date=document.createElement("td");
+  const game=document.createElement("td");
+  const event=document.createElement("td");
+  const amount=document.createElement("td");
+  const time=new Date(item.created_at);
+  date.textContent=Number.isNaN(time.getTime())?"—":time.toLocaleString("fi-FI",{dateStyle:"short",timeStyle:"medium"});
+  game.textContent=historyGameLabel(item.game);
+  event.textContent=historyEventLabel(item.event_type);
+  const delta=Number(item.amount)||0;
+  amount.textContent=(delta>0?"+":delta<0?"−":"")+fmt(Math.abs(delta))+" CR";
+  amount.className="history-amount "+(delta>0?"positive":delta<0?"negative":"");
+  tr.append(date,game,event,amount);
+  return tr;
+}
+async function loadGameHistory(reset=true){
+  if(historyLoading)return;
+  historyLoading=true;
+  const rows=$("historyRows"),more=$("historyMore"),count=$("historyCount");
+  try{
+    if(reset){
+      historyOffset=0;
+      rows.replaceChildren();
+      rows.innerHTML="<tr><td colspan='4'>Ladataan pelihistoriaa…</td></tr>";
+    }
+    const selectedGame=$("historyGame").value;
+    const selectedType=$("historyType").value;
+    const types=selectedType==="buyin"?["buy_in","game_buy_in"]:selectedType==="cashout"?["cash_out","game_cash_out"]:["buy_in","cash_out","game_buy_in","game_cash_out"];
+    let query=db.from("transactions").select("id,event_type,game,amount,created_at").eq("user_id",user.id).in("event_type",types).order("created_at",{ascending:false}).order("id",{ascending:false}).range(historyOffset,historyOffset+HISTORY_PAGE_SIZE-1);
+    if(selectedGame)query=query.eq("game",selectedGame);
+    const {data,error}=await query;
+    if(error)throw error;
+    if(reset)rows.replaceChildren();
+    (data||[]).forEach(item=>rows.appendChild(historyRenderRow(item)));
+    historyOffset+=(data||[]).length;
+    if(historyOffset===0)rows.innerHTML="<tr><td colspan='4'>Ei pelitapahtumia valituilla suodattimilla.</td></tr>";
+    more.classList.toggle("hidden",(data||[]).length<HISTORY_PAGE_SIZE);
+    count.textContent=historyOffset+" tapahtumaa ladattu";
+  }catch(error){
+    if(reset)rows.innerHTML="<tr><td colspan='4'>Pelihistorian lataus epäonnistui.</td></tr>";
+    throw error;
+  }finally{
+    historyLoading=false;
+  }
+}
+function initHistoryFilters(){
+  const select=$("historyGame");
+  if(select.options.length>1)return;
+  Object.entries(historyGameNames).forEach(([value,label])=>{
+    const option=document.createElement("option");option.value=value;option.textContent=label;select.appendChild(option);
+  });
+  select.addEventListener("change",()=>run(()=>loadGameHistory(true)));
+  $("historyType").addEventListener("change",()=>run(()=>loadGameHistory(true)));
+  $("historyRefresh").addEventListener("click",()=>run(()=>loadGameHistory(true)));
+  $("historyMore").addEventListener("click",()=>run(()=>loadGameHistory(false)));
+}
+initHistoryFilters();
 
 async function loadLeaderboard(){
   const rows=$("leaderboardRows");
@@ -3009,6 +3121,7 @@ gameMenu.querySelectorAll("button[data-game]").forEach(b=>{
     switchGame(b.dataset.game);
     if(b.dataset.game.startsWith("slots_")&&sessions.slots){showGameSession(b.dataset.game,true);setBalance(b.dataset.game,slotSessionBalance);}
     if(b.dataset.game==="leaderboard")run(loadLeaderboard);
+    if(b.dataset.game==="history")run(()=>loadGameHistory(true));
     if(b.dataset.game==="shop")run(loadShop);
     closeGameMenu();
   });
