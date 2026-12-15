@@ -454,6 +454,33 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .account-settings-card input:disabled{opacity:.65}
 @media(max-width:700px){.top{flex-wrap:wrap}.top>.row{flex-wrap:wrap;justify-content:flex-start}.account-settings-card .row>*{flex:1 1 100%}}
 
+
+/* Credits shop */
+.player-identity{align-self:center;min-height:28px;padding:5px 11px;border:1px solid #ffffff20;border-radius:999px;color:#c5d6ca;font-size:12px;font-weight:900;letter-spacing:.04em}
+.player-identity:empty{display:none}
+.player-identity.style-vip,.player-identity.style-royal{border-color:#e9c57499;background:linear-gradient(120deg,#5b421b,#2d2414);color:#ffe29a;box-shadow:0 0 18px #e9c57425}
+.player-identity.style-neon{border-color:#35d68b99;background:#0d422b;color:#7affb5;box-shadow:0 0 18px #21c17b33}
+.player-identity.style-diamond{border-color:#68caff99;background:#102e48;color:#9be0ff;box-shadow:0 0 18px #36baff33}
+.player-identity.style-lucky{border-color:#7fd38b99;background:#17391e;color:#b4ff9d}
+.shop-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 0 12px}
+.shop-section-head h3{margin:0;font-size:20px}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}
+.shop-item{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:18px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(145deg,#1a2c21,#0c1510);box-shadow:0 10px 24px #0004}
+.shop-item.rarity-rare{border-color:#46c68b66}
+.shop-item.rarity-epic{border-color:#62a9ed88}
+.shop-item.rarity-legendary{border-color:#e7c56eaa;box-shadow:0 0 22px #d5a94420}
+.shop-item-icon{display:grid;place-items:center;width:58px;height:58px;border:1px solid #ffffff25;border-radius:16px;background:#ffffff0b;font-size:32px}
+.shop-item h3{margin:0;font-size:18px}
+.shop-item p{margin:0;color:#aabdaf;font-size:13px;flex:1}
+.shop-category{color:#d8bd78;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.shop-price{color:#ffe29a;font-size:17px}
+.shop-item button{width:100%;margin-top:5px}
+.shop-inventory{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.inventory-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid #ffffff1b;border-radius:13px;background:#ffffff08}
+.inventory-item span{font-weight:750}
+.inventory-item button{min-height:38px;padding:8px 12px;font-size:12px}
+@media(max-width:700px){.shop-section-head{align-items:flex-start;flex-direction:column}.player-identity{order:3}}
+
 </style>
 </head>
 <body>
@@ -485,6 +512,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
   <div id="mainView" class="hidden">
     <header class="top">
       <div class="brand">KALLEN <span>KASINO</span></div>
+      <div id="playerIdentity" class="player-identity"></div>
       <div class="row">
         <div class="wallet">Lompakko: <b id="walletBalance">—</b> krediittiä</div>
         <button id="accountSettingsOpen" class="secondary" type="button">⚙ Tiliasetukset</button>
@@ -534,6 +562,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="crash">📈 Crash</button>
         <button type="button" data-game="daily_lottery">🎟️ Daily Lottery</button>
         <button type="button" data-game="rocket_launch">🚀 Rocket Launch</button>
+        <button type="button" data-game="shop">🛍️ Shop</button>
         <button type="button" data-game="leaderboard">🏆 Leaderboard</button>
       </div>
     </div>
@@ -553,6 +582,17 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
           </table>
         </div>
         <p id="leaderboardUpdated" class="muted leaderboard-updated"></p>
+      </div>
+    </section>
+
+    <!-- SHOP -->
+    <section id="shop" class="game hidden">
+      <div class="panel shop-panel">
+        <div class="gamehead"><div><h2>🛍️ Kallen Shop</h2><p class="muted">Osta profiilikosmetiikkaa nykyisillä krediiteilläsi.</p></div><div class="balance">CR: <span id="shopWallet">—</span></div></div>
+        <div class="shop-section-head"><h3>Tuotteet</h3><span class="muted">Ostokset tallentuvat käyttäjätilillesi.</span></div>
+        <div id="shopItems" class="shop-grid"><p class="muted">Ladataan tuotteita…</p></div>
+        <div class="shop-section-head"><h3>Oma kokoelma</h3><span class="muted">Varusta omistamasi ulkoasu.</span></div>
+        <div id="shopInventory" class="shop-inventory"><p class="muted">Ladataan kokoelmaa…</p></div>
       </div>
     </section>
 
@@ -1076,7 +1116,8 @@ const games=[
   "tower",
   "crash",
   "daily_lottery",
-  "rocket_launch"
+  "rocket_launch",
+  "shop"
 ];
 
 function setBusy(v){
@@ -1159,6 +1200,62 @@ async function loadLeaderboard(){
     });
   }
   $("leaderboardUpdated").textContent="Päivitetty "+new Date().toLocaleTimeString("fi-FI");
+}
+
+async function loadShop(){
+  const [catalog,inventory,profile]=await Promise.all([
+    db.from("shop_items").select("id,name,category,description,icon,price,rarity,style_key").eq("active",true).order("sort_order"),
+    db.from("user_shop_items").select("item_id").eq("user_id",user.id),
+    db.from("profiles").select("equipped_shop_item_id").eq("id",user.id).maybeSingle()
+  ]);
+  if(catalog.error)throw catalog.error;
+  if(inventory.error)throw inventory.error;
+  if(profile.error)throw profile.error;
+  const owned=new Set((inventory.data||[]).map(x=>x.item_id));
+  const equipped=profile.data?.equipped_shop_item_id||null;
+  const items=$("shopItems"),collection=$("shopInventory");
+  items.replaceChildren();collection.replaceChildren();
+  if(!catalog.data?.length)items.textContent="Shopissa ei ole tällä hetkellä tuotteita.";
+  (catalog.data||[]).forEach(item=>{
+    const card=document.createElement("article");card.className="shop-item rarity-"+item.rarity;
+    const icon=document.createElement("div");icon.className="shop-item-icon";icon.textContent=item.icon;
+    const title=document.createElement("h3");title.textContent=item.name;
+    const category=document.createElement("span");category.className="shop-category";category.textContent=item.category+" · "+item.rarity;
+    const desc=document.createElement("p");desc.textContent=item.description;
+    const price=document.createElement("strong");price.className="shop-price";price.textContent=fmt(item.price)+" CR";
+    const button=document.createElement("button");button.type="button";
+    if(owned.has(item.id)){button.textContent=equipped===item.id?"✓ Varustettu":"Omistat jo";button.disabled=true;button.className="secondary";}
+    else{button.textContent="Osta";button.addEventListener("click",()=>run(()=>shopBuy(item.id)));}
+    card.append(icon,category,title,desc,price,button);items.appendChild(card);
+    if(owned.has(item.id)){
+      const inv=document.createElement("div");inv.className="inventory-item";
+      const label=document.createElement("span");label.textContent=item.icon+" "+item.name;
+      const equip=document.createElement("button");equip.type="button";equip.className=equipped===item.id?"gold":"secondary";equip.textContent=equipped===item.id?"Varustettu":"Varusta";
+      equip.disabled=equipped===item.id;
+      equip.addEventListener("click",()=>run(()=>shopEquip(item.id)));
+      inv.append(label,equip);collection.appendChild(inv);
+    }
+  });
+  if(!owned.size)collection.textContent="Kokoelmasi on vielä tyhjä. Käy ostamassa ensimmäinen tuotteesi!";
+  const active=(catalog.data||[]).find(x=>x.id===equipped);
+  const identity=$("playerIdentity");
+  identity.replaceChildren();
+  if(active){identity.textContent=active.icon+" "+active.name;identity.className="player-identity style-"+active.style_key;}
+  else{identity.textContent="";identity.className="player-identity";}
+  const {data:walletData,error:walletError}=await db.from("wallets").select("balance").eq("user_id",user.id).single();
+  if(walletError)throw walletError;
+  $("shopWallet").textContent=fmt(walletData.balance);
+}
+async function shopBuy(itemId){
+  const result=await callRpc("shop_buy_item",{p_item_id:itemId});
+  await wallet();
+  await loadShop();
+  msg("Ostit tuotteen. Käytettävissä "+fmt(result.balance)+" CR.");
+}
+async function shopEquip(itemId){
+  await callRpc("shop_equip_item",{p_item_id:itemId});
+  await loadShop();
+  msg("Ulkoasu varustettu.");
 }
 
 function switchGame(game){
@@ -2566,6 +2663,7 @@ gameMenu.querySelectorAll("button[data-game]").forEach(b=>{
     switchGame(b.dataset.game);
     if(b.dataset.game.startsWith("slots_")&&sessions.slots){showGameSession(b.dataset.game,true);setBalance(b.dataset.game,slotSessionBalance);}
     if(b.dataset.game==="leaderboard")run(loadLeaderboard);
+    if(b.dataset.game==="shop")run(loadShop);
     closeGameMenu();
   });
 });
