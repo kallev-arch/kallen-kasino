@@ -2581,7 +2581,7 @@ async function miTake(){const d=await callRpc("casino_mines_action",{p_session_i
 function plRenderSlots(rows,risk,hit){
   const root=$("plSlots");root.innerHTML="";
   const geometry=plGeometry(rows);
-  root.style.width=(geometry.binSpan*0.74/720*100)+"%";
+  root.style.width=(geometry.binSpan*0.666/720*100)+"%";
   root.style.maxWidth="100%";root.style.marginLeft="auto";root.style.marginRight="auto";root.style.gap="2px";
   let vals;
   if(rows===8)vals=risk==="low"?[5,2,1.5,1.2,1,1.2,1.5,2,5]:risk==="medium"?[12,3,1.5,.7,.4,.7,1.5,3,12]:[30,5,1,.3,.2,.3,1,5,30];
