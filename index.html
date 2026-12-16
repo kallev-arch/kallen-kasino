@@ -2606,58 +2606,63 @@ function plAnimate(rows,slot){
       const h=top+rows*step+48,cx=w/2,slotCount=rows+1;
       const targetSlot=Math.max(0,Math.min(rows,Number(slot)||0));
       const slotWidth=w/slotCount,targetX=(targetSlot+.5)*slotWidth;
+      const path=Array(rows).fill(false);
+      let rights=targetSlot;
+      for(let r=0;r<rows;r++){const left=rows-r;if(Math.random()<rights/left){path[r]=true;rights--;}}
       const engine=Engine.create();
-      engine.gravity.x=0;engine.gravity.y=1;engine.gravity.scale=.001;
-      engine.timing.timeScale=.2;
+      engine.gravity.x=0;engine.gravity.y=1;engine.gravity.scale=.0032;
+      engine.timing.timeScale=1;
       const peg=(r,i)=>({x:cx+(i-r/2)*gap,y:top+r*step});
       const bodies=[];
       for(let r=0;r<rows;r++)for(let i=0;i<=r;i++){
         const p=peg(r,i);
-        bodies.push(Bodies.circle(p.x,p.y,6,{isStatic:true,restitution:.82,friction:.02}));
+        bodies.push(Bodies.circle(p.x,p.y,6,{isStatic:true,restitution:.28,friction:.08}));
       }
       const addRail=(x1,y1,x2,y2,thickness=8)=>{
         const dx=x2-x1,dy=y2-y1,length=Math.hypot(dx,dy),angle=Math.atan2(dy,dx);
-        bodies.push(Bodies.rectangle((x1+x2)/2,(y1+y2)/2,length,thickness,{isStatic:true,angle,restitution:.45,friction:.02}));
+        bodies.push(Bodies.rectangle((x1+x2)/2,(y1+y2)/2,length,thickness,{isStatic:true,angle,restitution:.12,friction:.04}));
       };
       bodies.push(Bodies.rectangle(-12,h/2,24,h+100,{isStatic:true}));
       bodies.push(Bodies.rectangle(w+12,h/2,24,h+100,{isStatic:true}));
-      // Alhaalta suppilo ohjaa pallon palvelimen valitsemaan lokeroon.
       const funnelTop=top+(rows-1)*step+18,funnelBottom=h-8;
       const halfTop=Math.max(slotWidth*1.7,32),halfBottom=Math.max(5,slotWidth/2-ballRadius-2);
       addRail(targetX-halfTop,funnelTop,targetX-halfBottom,funnelBottom,7);
       addRail(targetX+halfTop,funnelTop,targetX+halfBottom,funnelBottom,7);
       bodies.push(Bodies.rectangle(targetX,h+12,slotWidth+20,12,{isStatic:true}));
-      const ball=Bodies.circle(cx,top-52,ballRadius,{restitution:.68,friction:.015,frictionAir:.003,density:.0012});
+      const ball=Bodies.circle(cx,top-52,ballRadius,{restitution:.34,friction:.035,frictionAir:.012,density:.0012});
       bodies.push(ball);
       Composite.add(engine.world,bodies);
-      const canvas=$("plCanvas"),ctx=canvas.getContext("2d");
-      canvas.width=w;canvas.height=h;
+      const canvas=$("plCanvas");canvas.width=w;canvas.height=h;
       const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const duration=reduced?0:4600,start=performance.now();
-      let previous=start,finished=false;
+      const startTime=performance.now();let previous=startTime,finished=false;
       function frame(now){
         if(finished)return;
-        const wallElapsed=now-start;
-        const delta=Math.min(33,Math.max(1,now-previous));previous=now;
+        const wallElapsed=now-startTime,delta=Math.min(24,Math.max(1,now-previous));previous=now;
         if(!reduced){
-          // Kevyt sivuttaisvoima vasta alaosassa: lopputulos pysyy palvelimen määräämässä lokerossa.
-          const progress=Math.max(0,Math.min(1,(ball.position.y-funnelTop)/(funnelBottom-funnelTop)));
-          if(progress>0){
+          const y=ball.position.y;
+          // Ohjaa pallo jokaisen rivin seuraavaan väliin. Törmäys tappiin jää silti Matter.js:n ratkaistavaksi.
+          const row=Math.max(0,Math.min(rows-1,Math.floor((y-top)/step)));
+          const chosen=path[row]?1:0;
+          let rightsBefore=0;for(let k=0;k<row;k++)if(path[k])rightsBefore++;
+          const nextGapX=cx+(rightsBefore+chosen-(row+1)/2)*gap;
+          const rowProgress=Math.max(0,Math.min(1,(y-(top+row*step+5))/step));
+          const desiredX=ball.position.x+(nextGapX-ball.position.x)*rowProgress;
+          const steer=Math.max(-.000055,Math.min(.000055,(desiredX-ball.position.x)*.0000012-ball.velocity.x*.00000025));
+          Body.applyForce(ball,ball.position,{x:steer,y:0});
+          // Rajaa sivuttaisnopeus, jotta pallo ei karkaa seuraavien tappien ohi.
+          Body.setVelocity(ball,{x:Math.max(-2.6,Math.min(2.6,ball.velocity.x)),y:Math.min(8,ball.velocity.y)});
+          const funnelProgress=Math.max(0,Math.min(1,(y-funnelTop)/(funnelBottom-funnelTop)));
+          if(funnelProgress>0){
             const dx=targetX-ball.position.x;
-            const force=Math.max(-.000075,Math.min(.000075,dx*.00000042*progress));
-            Body.applyForce(ball,ball.position,{x:force,y:0});
+            Body.applyForce(ball,ball.position,{x:Math.max(-.00006,Math.min(.00006,dx*.00000055*funnelProgress)),y:0});
           }
           Engine.update(engine,delta);
-        }else{
-          Body.setPosition(ball,{x:targetX,y:h-18});
-        }
+        }else Body.setPosition(ball,{x:targetX,y:h-18});
         plDrawBoard(rows,ball);
         const landed=ball.position.y>=h-25&&Math.abs(ball.position.x-targetX)<slotWidth*.45;
-        if(reduced||landed||wallElapsed>=duration+1800){
+        if(reduced||landed||wallElapsed>=8500){
           if(!landed)Body.setPosition(ball,{x:targetX,y:h-18});
-          plDrawBoard(rows,ball);
-          finished=true;resolve();
-          return;
+          plDrawBoard(rows,ball);finished=true;resolve();return;
         }
         requestAnimationFrame(frame);
       }
