@@ -1649,7 +1649,37 @@ async function loadAchievements(){
     const bar=document.createElement("div");bar.className="achievement-progress";
     const fill=document.createElement("span");fill.style.width=Math.min(100,Number(item.progress)/Math.max(1,Number(item.target))*100)+"%";bar.appendChild(fill);
     body.append(title,desc,progress,bar);
-    if(item.unlocked_at){const stamp=document.createElement("div");stamp.className="achievement-unlocked";stamp.textContent="✓ Avattu "+new Date(item.unlocked_at).toLocaleDateString("fi-FI");body.appendChild(stamp);}
+    const reward=document.createElement("div");
+    reward.className="achievement-meta";
+    reward.textContent="Palkinto: "+(item.reward||"—");
+    body.appendChild(reward);
+    if(item.unlocked_at){
+      const stamp=document.createElement("div");
+      stamp.className="achievement-unlocked";
+      stamp.textContent="✓ Avattu "+new Date(item.unlocked_at).toLocaleDateString("fi-FI");
+      body.appendChild(stamp);
+      if(item.reward_claimed_at){
+        const claimed=document.createElement("div");
+        claimed.className="achievement-meta";
+        claimed.textContent="✓ Palkinto lunastettu";
+        body.appendChild(claimed);
+      }else{
+        const claim=document.createElement("button");
+        claim.type="button";
+        claim.textContent="Lunasta palkinto";
+        claim.addEventListener("click",()=>run(async()=>{
+          claim.disabled=true;
+          const result=await callRpc("claim_achievement_reward",{p_achievement_id:item.id});
+          await wallet();
+          await loadShop();
+          msg(result.reward_type==="item"
+            ? "Saavutus palkitsi esineellä: "+result.item_name+"."
+            : "Saavutus palkitsi "+fmt(result.amount)+" CR.");
+          await loadAchievements();
+        }));
+        body.appendChild(claim);
+      }
+    }
     card.append(icon,body);grid.appendChild(card);
   });
 }
