@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kallen Kasino</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
 <style>
 
 /* MAJOR VISUAL PASS — CSS ONLY */
@@ -410,7 +409,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .plinko-slots span{flex:1 1 0;min-width:0;min-height:34px;display:flex;align-items:center;justify-content:center;padding:4px 2px;border:1px solid #d6bd7180;border-bottom:3px solid #b68b36;border-radius:4px 4px 8px 8px;background:linear-gradient(180deg,#263a2c,#101c15);box-shadow:inset 0 1px 0 #ffffff18,0 3px 0 #050d08;color:#f4dfaa;font-size:clamp(9px,1.8vw,13px);font-weight:800;line-height:1;white-space:nowrap}.plinko-slots span.hit{background:linear-gradient(180deg,#f6d878,#a66a17);border-color:#ffe7a0;color:#241707;box-shadow:0 0 12px #f4c85a99,inset 0 1px 0 #fff8}
 .plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:4px;max-width:100%;overflow-x:auto;position:relative;z-index:2;margin-top:-43px;min-height:28px;}
 .plinko-board{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:220px;padding:12px 10px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#17613c,#0b281b 72%);}
-.plinko-board canvas{display:block;width:min(100%,720px);height:auto;max-height:460px;}
+.plinko-board canvas{display:block;width:min(100%,720px);height:auto;max-height:none;}
 .plinko-board span{font-size:12px;color:#d4e9d8;text-align:center;}
 
 
@@ -2576,112 +2575,199 @@ async function miNew(){const d=await callRpc("casino_mines_action",{p_session_id
 async function miReveal(i){const d=await callRpc("casino_mines_action",{p_session_id:sessions.mines,p_action:"reveal",p_cell:i});miApply(d);await wallet();}
 async function miTake(){const d=await callRpc("casino_mines_action",{p_session_id:sessions.mines,p_action:"cashout"});miApply(d);await wallet();}
 // PLINKO
-function plRenderSlots(rows,risk,hit){const root=$("plSlots");root.innerHTML="";let vals;if(rows===8)vals=risk==="low"?[5,2,1.5,1.2,1,1.2,1.5,2,5]:risk==="medium"?[12,3,1.5,.7,.4,.7,1.5,3,12]:[30,5,1,.3,.2,.3,1,5,30];else if(rows===12)vals=risk==="low"?[8,3,1.8,1.3,1.1,1,1,1,1,1.1,1.3,3,8]:risk==="medium"?[25,8,3,1,.5,.2,.2,.2,.2,.5,1,3,8]:[100,15,3,1,.3,.1,.1,.1,.1,.3,1,3,15];else vals=risk==="low"?[10,5,3,2,1.5,1.2,1.1,1,1,1,1.1,1.2,1.5,2,3,5,10]:risk==="medium"?[50,10,4,2,1,.5,.2,.1,.1,.1,.2,.5,1,2,4,10,50]:[1000,100,10,3,1,.3,.1,.05,.01,.05,.1,.3,1,3,10,100,1000];const scale=rows===8?(risk==="low"?0.7360774818401937:risk==="medium"?0.926829268292683:0.9983579638752053):rows===12?(risk==="low"?0.8908220965637232:risk==="medium"?2.421255677929189:2.926154308918634):(risk==="low"?0.8593307458302737:risk==="medium"?3.382512414295183:3.0982279262108676);vals=vals.map(v=>v*scale);vals.forEach((v,i)=>{const e=document.createElement("span");e.textContent="×"+Number(v.toFixed(2));if(i===hit)e.classList.add("hit");root.appendChild(e);});}
+// Fysiikkamalli sovitettu projektista TrentPierce/HTMLPlinko.
+// Copyright Trent Pierce; Apache-2.0. Muutettu: Supabase määrää edelleen tuloksen ja maksun.
+function plRenderSlots(rows,risk,hit){
+  const root=$("plSlots");
+  root.innerHTML="";
+  const slotGap=36;
+  root.style.width=((rows+1)*slotGap/720*100)+"%";
+  root.style.maxWidth="100%";
+  let vals;
+  if(rows===8)vals=risk==="low"?[5,2,1.5,1.2,1,1.2,1.5,2,5]:risk==="medium"?[12,3,1.5,.7,.4,.7,1.5,3,12]:[30,5,1,.3,.2,.3,1,5,30];
+  else if(rows===12)vals=risk==="low"?[8,3,1.8,1.3,1.1,1,1,1,1,1.1,1.3,3,8]:risk==="medium"?[25,8,3,1,.5,.2,.2,.2,.2,.5,1,3,8]:[100,15,3,1,.3,.1,.1,.1,.1,.3,1,3,15];
+  else vals=risk==="low"?[10,5,3,2,1.5,1.2,1.1,1,1,1,1.1,1.2,1.5,2,3,5,10]:risk==="medium"?[50,10,4,2,1,.5,.2,.1,.1,.1,.2,.5,1,2,4,10,50]:[1000,100,10,3,1,.3,.2,.1,.01,.05,.1,.3,1,3,10,100,1000];
+  const scale=rows===8?(risk==="low"?0.7360774818401937:risk==="medium"?0.926829268292683:0.9983579638752053):rows===12?(risk==="low"?0.8908220965637232:risk==="medium"?2.421255677929189:2.926154308918634):(risk==="low"?0.8593307458302737:risk==="medium"?3.382512414295183:3.0982279262108676);
+  vals=vals.map(v=>v*scale);
+  vals.forEach((v,i)=>{
+    const e=document.createElement("span");
+    e.textContent="×"+Number(v.toFixed(2));
+    if(i===hit)e.classList.add("hit");
+    root.appendChild(e);
+  });
+}
 function plDrawBoard(rows,ball){
-  const canvas=$("plCanvas"),ctx=canvas.getContext("2d"),w=720,top=34,step=30,gap=42;
-  const h=top+rows*step+48;
+  const canvas=$("plCanvas"),ctx=canvas.getContext("2d");
+  const w=720,top=32,gap=36,step=36;
+  const h=top+(rows+1)*gap+40;
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  const cx=w/2;
   ctx.clearRect(0,0,w,h);
-  const peg=(r,i)=>({x:cx+(i-r/2)*gap,y:top+r*step});
-  ctx.fillStyle="#e8d39a";ctx.shadowColor="#f4d58b88";ctx.shadowBlur=8;
+  const cx=w/2;
+  ctx.fillStyle="#e8d39a";
+  ctx.shadowColor="#f4d58b88";
+  ctx.shadowBlur=8;
   for(let r=0;r<rows;r++)for(let i=0;i<=r;i++){
-    const p=peg(r,i);ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();
+    const x=cx+(i-r/2)*gap,y=top+(r+1)*step;
+    ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();
   }
   ctx.shadowBlur=0;
   if(ball){
-    const speed=Math.hypot(ball.velocity.x,ball.velocity.y);
-    const grad=ctx.createRadialGradient(ball.position.x-4,ball.position.y-5,1,ball.position.x,ball.position.y,8);
-    grad.addColorStop(0,"#ffffff");grad.addColorStop(.3,"#8edcff");grad.addColorStop(1,"#1479d4");
-    ctx.beginPath();ctx.arc(ball.position.x,ball.position.y,8,0,Math.PI*2);
-    ctx.fillStyle=grad;ctx.shadowColor="#4db9ff";ctx.shadowBlur=12+Math.min(10,speed*2);ctx.fill();ctx.shadowBlur=0;
+    const speed=Math.hypot(ball.vx,ball.vy);
+    const grad=ctx.createRadialGradient(ball.x-4,ball.y-5,1,ball.x,ball.y,8);
+    grad.addColorStop(0,"#ffffff");
+    grad.addColorStop(.3,"#8edcff");
+    grad.addColorStop(1,"#1479d4");
+    ctx.beginPath();ctx.arc(ball.x,ball.y,8,0,Math.PI*2);
+    ctx.fillStyle=grad;
+    ctx.shadowColor="#4db9ff";
+    ctx.shadowBlur=12+Math.min(10,speed*.025);
+    ctx.fill();
+    ctx.shadowBlur=0;
   }
 }
 function plAnimate(rows,slot){
   return new Promise((resolve,reject)=>{
     try{
-      if(!window.Matter)throw new Error("Plinko-fysiikkamoottorin lataus epäonnistui. Päivitä sivu ja yritä uudelleen.");
-      const {Engine,Bodies,Body,Composite}=Matter;
-      const w=720,top=34,step=30,ballRadius=8;
-      const slotWidth=w/(rows+1),gap=slotWidth;
-      const h=top+rows*step+48,cx=w/2,slotCount=rows+1;
+      const w=720,top=32,gap=36,step=36,ballRadius=8,pegRadius=6;
+      const h=top+(rows+1)*gap+40,cx=w/2;
+      const floorY=top+(rows+1)*gap;
       const targetSlot=Math.max(0,Math.min(rows,Number(slot)||0));
-      const targetX=(targetSlot+.5)*slotWidth;
-      const path=Array(rows).fill(false);
-      let rights=targetSlot;
-      for(let r=0;r<rows;r++){const left=rows-r;if(Math.random()<rights/left){path[r]=true;rights--;}}
-      const engine=Engine.create();
-      engine.gravity.x=0;engine.gravity.y=1;engine.gravity.scale=.0032;
-      engine.timing.timeScale=1;
-      const peg=(r,i)=>({x:cx+(i-r/2)*gap,y:top+r*step});
-      const bodies=[];
-      for(let r=0;r<rows;r++)for(let i=0;i<=r;i++){
-        const p=peg(r,i);
-        bodies.push(Bodies.circle(p.x,p.y,6,{isStatic:true,restitution:.88,friction:.015}));
+      const targetX=cx+(targetSlot-rows/2)*gap;
+      const pegRows=[];
+      const rowBounds=[];
+      for(let r=0;r<rows;r++){
+        const row=[];
+        for(let i=0;i<=r;i++)row.push({x:cx+(i-r/2)*gap,y:top+(r+1)*step});
+        pegRows.push(row);
+        rowBounds.push({
+          min:row[0].x-gap/2-ballRadius,
+          max:row[row.length-1].x+gap/2+ballRadius
+        });
       }
-      const addRail=(x1,y1,x2,y2,thickness=8)=>{
-        const dx=x2-x1,dy=y2-y1,length=Math.hypot(dx,dy),angle=Math.atan2(dy,dx);
-        bodies.push(Bodies.rectangle((x1+x2)/2,(y1+y2)/2,length,thickness,{isStatic:true,angle,restitution:.12,friction:.04}));
-      };
-      bodies.push(Bodies.rectangle(-12,h/2,24,h+100,{isStatic:true}));
-      bodies.push(Bodies.rectangle(w+12,h/2,24,h+100,{isStatic:true}));
-      const funnelTop=top+(rows-1)*step+18,funnelBottom=h-8;
-      const halfTop=Math.max(slotWidth*1.7,32),halfBottom=Math.max(5,slotWidth/2-ballRadius-2);
-      addRail(targetX-halfTop,funnelTop,targetX-halfBottom,funnelBottom,7);
-      addRail(targetX+halfTop,funnelTop,targetX+halfBottom,funnelBottom,7);
-      bodies.push(Bodies.rectangle(targetX,h+12,slotWidth+20,12,{isStatic:true}));
-      const ball=Bodies.circle(cx,top-52,ballRadius,{restitution:.82,friction:.008,frictionAir:.002,density:.0012});
-      bodies.push(ball);
-      Composite.add(engine.world,bodies);
-      const canvas=$("plCanvas");canvas.width=w;canvas.height=h;
+      const ball={x:cx,y:ballRadius+10,vx:0,vy:0};
+      const canvas=$("plCanvas");
+      canvas.width=w;canvas.height=h;
       const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const startTime=performance.now();let previous=startTime,finished=false;
-      function frame(now){
-        if(finished)return;
-        const wallElapsed=now-startTime,delta=Math.min(24,Math.max(1,now-previous));previous=now;
-        if(!reduced){
-          const y=ball.position.y;
-          // Ohjaa pallo jokaisen rivin seuraavaan väliin. Törmäys tappiin jää silti Matter.js:n ratkaistavaksi.
-          const row=Math.max(0,Math.min(rows-1,Math.floor((y-top)/step)));
-          const chosen=path[row]?1:0;
-          let rightsBefore=0;for(let k=0;k<row;k++)if(path[k])rightsBefore++;
-          const nextGapX=cx+(rightsBefore+chosen-(row+1)/2)*gap;
-          const rowProgress=Math.max(0,Math.min(1,(y-(top+row*step+5))/step));
-          const desiredX=ball.position.x+(nextGapX-ball.position.x)*rowProgress;
-          const steer=Math.max(-.000055,Math.min(.000055,(desiredX-ball.position.x)*.0000012-ball.velocity.x*.00000025));
-          Body.applyForce(ball,ball.position,{x:steer,y:0});
-          // Rajaa sivuttaisnopeus, jotta pallo ei karkaa seuraavien tappien ohi.
-          Body.setVelocity(ball,{x:Math.max(-2.6,Math.min(2.6,ball.velocity.x)),y:Math.min(8,ball.velocity.y)});
-          const funnelProgress=Math.max(0,Math.min(1,(y-funnelTop)/(funnelBottom-funnelTop)));
-          if(funnelProgress>0){
-            const dx=targetX-ball.position.x;
-            Body.applyForce(ball,ball.position,{x:Math.max(-.00006,Math.min(.00006,dx*.00000055*funnelProgress)),y:0});
-          }
-          Engine.update(engine,delta);
-        }else Body.setPosition(ball,{x:targetX,y:h-18});
+      if(reduced){
+        ball.x=targetX;
+        ball.y=floorY-ballRadius;
         plDrawBoard(rows,ball);
-        const landed=ball.position.y>=h-25&&Math.abs(ball.position.x-targetX)<slotWidth*.45;
-        if(reduced||landed||wallElapsed>=8500){
-          if(!landed)Body.setPosition(ball,{x:targetX,y:h-18});
-          plDrawBoard(rows,ball);finished=true;resolve();return;
+        resolve();
+        return;
+      }
+      const gravity=2200,restitution=.32,friction=.995;
+      const fixed=1/120,timeScale=.36;
+      const funnelTop=top+Math.max(1,rows-2)*gap+gap*.2;
+      const funnelHalfTop=(rows+1)*gap/2;
+      const funnelHalfBottom=gap/2;
+      let previous=performance.now(),accumulator=0,simTime=0,landed=false;
+      const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+      function envelopeAt(y){
+        if(y<=pegRows[0][0].y)return rowBounds[0];
+        for(let r=0;r<rows-1;r++){
+          const y1=pegRows[r][0].y,y2=pegRows[r+1][0].y;
+          if(y>=y1&&y<=y2){
+            const t=clamp((y-y1)/(y2-y1),0,1);
+            return {
+              min:rowBounds[r].min+(rowBounds[r+1].min-rowBounds[r].min)*t,
+              max:rowBounds[r].max+(rowBounds[r+1].max-rowBounds[r].max)*t
+            };
+          }
+        }
+        return rowBounds[rows-1];
+      }
+      function physicsStep(){
+        ball.vy+=gravity*fixed;
+        ball.x+=ball.vx*fixed;
+        ball.y+=ball.vy*fixed;
+        ball.vx*=Math.pow(friction,fixed*60);
+        const env=envelopeAt(ball.y);
+        const minX=env.min+ballRadius,maxX=env.max-ballRadius;
+        if(ball.x<minX){ball.x=minX;ball.vx=Math.abs(ball.vx)*.35;}
+        if(ball.x>maxX){ball.x=maxX;ball.vx=-Math.abs(ball.vx)*.35;}
+        for(const row of pegRows){
+          for(const peg of row){
+            const dx=ball.x-peg.x,dy=ball.y-peg.y;
+            const dist=Math.hypot(dx,dy),minDist=ballRadius+pegRadius;
+            if(dist>0&&dist<minDist){
+              const nx=dx/dist,ny=dy/dist;
+              const overlap=minDist-dist+.01;
+              ball.x+=nx*overlap;
+              ball.y+=ny*overlap;
+              const vn=ball.vx*nx+ball.vy*ny;
+              if(vn<0){
+                ball.vx-=(1+restitution)*vn*nx;
+                ball.vy-=(1+restitution)*vn*ny;
+                ball.vx+=(Math.random()-.5)*30;
+              }
+            }
+          }
+        }
+        if(ball.y>funnelTop){
+          const t=clamp((ball.y-funnelTop)/(floorY-funnelTop),0,1);
+          const half=funnelHalfTop+(funnelHalfBottom-funnelHalfTop)*t;
+          const left=targetX-half,right=targetX+half;
+          if(ball.x<left+ballRadius){
+            ball.x=left+ballRadius;
+            ball.vx=Math.abs(ball.vx)*.28;
+          }
+          if(ball.x>right-ballRadius){
+            ball.x=right-ballRadius;
+            ball.vx=-Math.abs(ball.vx)*.28;
+          }
+        }
+        if(ball.y>=floorY-ballRadius){
+          ball.y=floorY-ballRadius;
+          ball.vy=0;ball.vx=0;
+          landed=true;
+        }
+      }
+      function frame(now){
+        if(landed){plDrawBoard(rows,ball);resolve();return;}
+        const delta=clamp(now-previous,0,40);
+        previous=now;
+        accumulator+=delta*timeScale/1000;
+        while(accumulator>=fixed&&!landed&&simTime<8){
+          physicsStep();
+          accumulator-=fixed;
+          simTime+=fixed;
+        }
+        plDrawBoard(rows,ball);
+        if(landed){requestAnimationFrame(frame);return;}
+        if(simTime>=8){
+          ball.x=clamp(ball.x,targetX-gap/2+ballRadius,targetX+gap/2-ballRadius);
+          ball.y=floorY-ballRadius;
+          ball.vx=0;ball.vy=0;
+          landed=true;
+          requestAnimationFrame(frame);
+          return;
         }
         requestAnimationFrame(frame);
       }
+      plDrawBoard(rows,ball);
       requestAnimationFrame(frame);
     }catch(error){reject(error);}
   });
 }
 async function plDrop(){
-  const button=$("plDrop");if(button.disabled)return;button.disabled=true;
+  const button=$("plDrop");
+  if(button.disabled)return;
+  button.disabled=true;
   try{
     const rows=Number($("plRows").value),risk=$("plRisk").value;
     $("plBoardLabel").textContent="Pallo putoaa ja pomppii tappien välissä…";
-    const d=await callRpc("casino_plinko_drop",{p_session_id:sessions.plinko,p_bet:validAmount("plBet"),p_risk:risk,p_rows:rows});
+    const d=await callRpc("casino_plinko_drop",{
+      p_session_id:sessions.plinko,
+      p_bet:validAmount("plBet"),
+      p_risk:risk,
+      p_rows:rows
+    });
     await plAnimate(rows,d.slot);
     plRenderSlots(rows,risk,d.slot);
-    $("plBoardLabel").textContent=`Pallo päätyi lokeroon ${d.slot+1}/${rows+1} · kerroin ×${Number(d.multiplier).toFixed(2)}`;
-    $("plResult").textContent=`${d.payout?"Maksu":"Ei voittoa"}: ${fmt(d.payout)} krediittiä · nettotulos ${d.net>=0?"+":""}${fmt(d.net)}`;
-    setBalance("plinko",d.game_balance);await wallet();
+    $("plBoardLabel").textContent="Pallo päätyi lokeroon "+(d.slot+1)+"/"+(rows+1)+" · kerroin ×"+Number(d.multiplier).toFixed(2);
+    $("plResult").textContent=(d.payout?"Maksu":"Ei voittoa")+": "+fmt(d.payout)+" krediittiä · nettotulos "+(d.net>=0?"+":"")+fmt(d.net);
+    setBalance("plinko",d.game_balance);
+    await wallet();
   }finally{button.disabled=false;}
 }
 
