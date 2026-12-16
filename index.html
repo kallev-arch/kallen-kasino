@@ -3121,6 +3121,7 @@ async function enter(u){
   user=u;
   $("authView").classList.add("hidden");
   $("mainView").classList.remove("hidden");
+  await loadFavoriteGames();
   await restore();
   await loadAvatar();
 }
@@ -3248,7 +3249,51 @@ const gameCategories={
   shop:"other",history:"other",leaderboard:"other"
 };
 let favoriteGames=new Set();
+let favoriteSaveQueue=Promise.resolve();
 try{favoriteGames=new Set(JSON.parse(localStorage.getItem("kk_favorite_games")||"[]"));}catch(_){}
+function updateFavoriteStars(){
+  gameMenuButtons.forEach(b=>{
+    const star=b.querySelector(".game-menu-fav");
+    if(!star)return;
+    const active=favoriteGames.has(b.dataset.game);
+    star.textContent=active?"★":"☆";
+    star.classList.toggle("is-favorite",active);
+    star.setAttribute("aria-label",active?"Poista suosikeista":"Lisää suosikiksi");
+  });
+}
+async function loadFavoriteGames(){
+  if(!user?.id)return;
+  const {data,error}=await db.from("user_game_favorites")
+    .select("favorite_games").eq("user_id",user.id).maybeSingle();
+  if(error)throw error;
+  if(data){
+    favoriteGames=new Set(Array.isArray(data.favorite_games)?data.favorite_games:[]);
+  }else{
+    // Siirrä mahdolliset vanhat selaimeen tallennetut suosikit palvelimelle.
+    const legacy=[...favoriteGames];
+    if(legacy.length){
+      const {error:saveError}=await db.from("user_game_favorites").upsert({
+        user_id:user.id,favorite_games:legacy,updated_at:new Date().toISOString()
+      });
+      if(saveError)throw saveError;
+    }
+  }
+  try{localStorage.setItem("kk_favorite_games",JSON.stringify([...favoriteGames]));}catch(_){}
+  updateFavoriteStars();
+  renderGameMenu();
+}
+function saveFavoriteGames(){
+  if(!user?.id)return Promise.resolve();
+  const snapshot=[...favoriteGames];
+  try{localStorage.setItem("kk_favorite_games",JSON.stringify(snapshot));}catch(_){}
+  favoriteSaveQueue=favoriteSaveQueue.then(async()=>{
+    const {error}=await db.from("user_game_favorites").upsert({
+      user_id:user.id,favorite_games:snapshot,updated_at:new Date().toISOString()
+    });
+    if(error)throw error;
+  });
+  return favoriteSaveQueue;
+}
 function renderGameMenu(){
   const q=(gameSearch?.value||"").trim().toLocaleLowerCase("fi");
   const category=gameCategory?.value||"all";
@@ -3268,20 +3313,17 @@ gameMenuButtons.forEach(b=>{
   star.setAttribute("tabindex","0");
   star.setAttribute("aria-label","Lisää suosikiksi");
   star.textContent="☆";
-  const updateStar=()=>{
-    const active=favoriteGames.has(b.dataset.game);
-    star.textContent=active?"★":"☆";
-    star.classList.toggle("is-favorite",active);
-    star.setAttribute("aria-label",active?"Poista suosikeista":"Lisää suosikiksi");
-  };
   star.addEventListener("click",e=>{
     e.preventDefault();e.stopPropagation();
     if(favoriteGames.has(b.dataset.game))favoriteGames.delete(b.dataset.game);else favoriteGames.add(b.dataset.game);
-    try{localStorage.setItem("kk_favorite_games",JSON.stringify([...favoriteGames]));}catch(_){}
-    updateStar();renderGameMenu();
+    updateFavoriteStars();renderGameMenu();
+    saveFavoriteGames().catch(error=>{
+      console.error("Suosikkien tallennus epäonnistui:",error);
+      msg("Suosikkien tallennus palvelimelle epäonnistui: "+error.message,true);
+    });
   });
   star.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();star.click();}});
-  b.appendChild(star);updateStar();
+  b.appendChild(star);
 });
 gameSearch?.addEventListener("input",renderGameMenu);
 gameCategory?.addEventListener("change",renderGameMenu);
