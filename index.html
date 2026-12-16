@@ -3269,14 +3269,8 @@ async function loadFavoriteGames(){
   if(data){
     favoriteGames=new Set(Array.isArray(data.favorite_games)?data.favorite_games:[]);
   }else{
-    // Siirrä mahdolliset vanhat selaimeen tallennetut suosikit palvelimelle.
-    const legacy=[...favoriteGames];
-    if(legacy.length){
-      const {error:saveError}=await db.from("user_game_favorites").upsert({
-        user_id:user.id,favorite_games:legacy,updated_at:new Date().toISOString()
-      });
-      if(saveError)throw saveError;
-    }
+    // Palvelin on käyttäjäkohtainen totuus; älä siirrä jaetun selaimen vanhaa välimuistia tililtä toiselle.
+    favoriteGames=new Set();
   }
   try{localStorage.setItem("kk_favorite_games",JSON.stringify([...favoriteGames]));}catch(_){}
   updateFavoriteStars();
@@ -3286,7 +3280,7 @@ function saveFavoriteGames(){
   if(!user?.id)return Promise.resolve();
   const snapshot=[...favoriteGames];
   try{localStorage.setItem("kk_favorite_games",JSON.stringify(snapshot));}catch(_){}
-  favoriteSaveQueue=favoriteSaveQueue.then(async()=>{
+  favoriteSaveQueue=favoriteSaveQueue.catch(()=>{}).then(async()=>{
     const {error}=await db.from("user_game_favorites").upsert({
       user_id:user.id,favorite_games:snapshot,updated_at:new Date().toISOString()
     });
