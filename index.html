@@ -2591,13 +2591,28 @@ function plDrawBoard(rows,progress,path){
   }
   const posAt=n=>({x:cx+(2*path.slice(0,n).filter(Boolean).length-n)*gap/2,y:top+n*step+8});
   const p0={x:cx,y:top-18};
+  const segment=(n,t)=>{
+    const a=n===0?p0:posAt(n),b=posAt(n+1),dx=b.x-a.x;
+    const bend=(n%2===0?1:-1)*Math.min(11,Math.abs(dx)*.42);
+    const control={x:(a.x+b.x)/2+bend,y:(a.y+b.y)/2-12};
+    const u=1-t;
+    return {x:u*u*a.x+2*u*t*control.x+t*t*b.x,y:u*u*a.y+2*u*t*control.y+t*t*b.y};
+  };
   ctx.beginPath();ctx.moveTo(p0.x,p0.y);
-  for(let i=1;i<=finished;i++){const p=posAt(i);ctx.lineTo(p.x,p.y);}
-  if(finished<rows){const a=posAt(finished),b=posAt(finished+1);ctx.lineTo(a.x+(b.x-a.x)*fraction,a.y+(b.y-a.y)*fraction);}
+  for(let n=0;n<finished;n++){
+    const a=posAt(n),b=posAt(n+1),c=segment(n,.5);
+    ctx.quadraticCurveTo(c.x*2-(a.x+b.x)/2,c.y*2-(a.y+b.y)/2,b.x,b.y);
+  }
+  if(finished<rows){
+    const a=finished===0?p0:posAt(finished),b=posAt(finished+1);
+    const c=segment(finished,.5),control={x:c.x*2-(a.x+b.x)/2,y:c.y*2-(a.y+b.y)/2};
+    const t=fraction,u=1-t;
+    const end={x:u*u*a.x+2*u*t*control.x+t*t*b.x,y:u*u*a.y+2*u*t*control.y+t*t*b.y};
+    const partialControl={x:a.x+(control.x-a.x)*t,y:a.y+(control.y-a.y)*t};
+    ctx.quadraticCurveTo(partialControl.x,partialControl.y,end.x,end.y);
+  }
   ctx.strokeStyle="#8ce7b4";ctx.lineWidth=3;ctx.lineCap="round";ctx.shadowColor="#43f59b";ctx.shadowBlur=9;ctx.stroke();ctx.shadowBlur=0;
-  let ball;
-  if(finished>=rows)ball=posAt(rows);
-  else{const a=finished===0?p0:posAt(finished),b=posAt(finished+1);ball={x:a.x+(b.x-a.x)*fraction,y:a.y+(b.y-a.y)*fraction};}
+  const ball=finished>=rows?posAt(rows):segment(finished,fraction);
   const grad=ctx.createRadialGradient(ball.x-5,ball.y-6,2,ball.x,ball.y,13);
   grad.addColorStop(0,"#ffffff");grad.addColorStop(.28,"#8edcff");grad.addColorStop(1,"#1479d4");
   ctx.beginPath();ctx.arc(ball.x,ball.y,12,0,Math.PI*2);ctx.fillStyle=grad;ctx.shadowColor="#4db9ff";ctx.shadowBlur=20;ctx.fill();ctx.shadowBlur=0;
