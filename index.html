@@ -29,6 +29,12 @@ body{
 .brand span{color:var(--gold);text-shadow:0 0 28px #e9c57466}
 .wallet{padding:12px 18px;border:1px solid #d8b85d6b;border-radius:14px;background:linear-gradient(135deg,#3b3018,#211e12);color:#e7d8ad;font-weight:650;box-shadow:inset 0 1px #fff2,0 6px 18px #0005}
 .wallet b{font-size:21px;color:#ffe29a;font-variant-numeric:tabular-nums}
+.player-level{min-width:170px;max-width:230px;flex:1;padding:10px 13px;border:1px solid #7eaa8055;border-radius:13px;background:linear-gradient(135deg,#142c20,#102018);box-shadow:inset 0 1px #ffffff12}
+.player-level-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;color:#e8e2c8;font-size:12px}
+.player-level-top strong{color:#f2d58c;font-size:13px;white-space:nowrap}
+.player-level-top span{color:#b8cbbd;font-variant-numeric:tabular-nums;white-space:nowrap}
+.player-xp-track{height:7px;overflow:hidden;border-radius:99px;background:#050d08;border:1px solid #ffffff18}
+.player-xp-track span{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#4caa70,#e4c36e);box-shadow:0 0 10px #e4c36e66;transition:width .35s ease}
 #logout{border-radius:12px}
 .game-menu-wrap{grid-area:menu;position:sticky;top:18px;margin:0;padding:16px;border:1px solid #ffffff17;border-radius:20px;background:linear-gradient(160deg,#14221b,#0c1510);box-shadow:0 15px 40px #0006}
 .game-menu-wrap:before{content:"KASINON PELIT";display:block;padding:4px 8px 14px;color:#d7bc77;font-size:12px;font-weight:900;letter-spacing:.17em}
@@ -597,7 +603,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
     min-width:0;
     margin:0;
   }
-  .top .wallet{grid-column:1/-1;justify-content:center;min-width:0;padding:10px 12px;font-size:13px}
+  .top .player-level{grid-column:1/-1;width:100%;max-width:none;min-width:0}.top .wallet{grid-column:1/-1;justify-content:center;min-width:0;padding:10px 12px;font-size:13px}
   .top .wallet b{font-size:20px}
   .top .row button{width:100%;min-width:0;min-height:44px;padding:10px 8px;font-size:12px;white-space:normal}
   .game-menu-wrap{width:100%;min-width:0;margin:0 0 12px;padding:10px;border-radius:15px}
@@ -719,6 +725,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
       <div class="brand">KALLEN <span>KASINO</span></div>
       <img id="headerAvatar" class="header-avatar hidden" alt="Profiilikuva" width="36" height="36"><div id="playerIdentity" class="player-identity"></div>
       <div class="row">
+        <div id="playerLevel" class="player-level" aria-label="Pelaajataso ja kokemuspisteet"><div class="player-level-top"><strong id="playerLevelName">Taso 1 · Aloittelija</strong><span id="playerXpText">0 / 100 XP</span></div><div class="player-xp-track"><span id="playerXpFill"></span></div></div>
         <div class="wallet">Lompakko: <b id="walletBalance">—</b> krediittiä</div>
         <button id="soundToggle" class="secondary" type="button" aria-pressed="true" title="Äänitehosteet päällä">🔊 Äänet</button>
         <button id="accountSettingsOpen" class="secondary" type="button">⚙ Tiliasetukset</button>
@@ -1501,7 +1508,23 @@ async function callRpc(name,args){
     if(data?.outcome==="win"||Number(data?.net)>0||Number(data?.payout)>0)playSound("win");
     else if(data?.outcome==="lose"||data?.result==="lose")playSound("lose");
   }else playSound("chip");
+  loadPlayerProgress().catch(e=>console.warn("XP-päivitys epäonnistui:",e));
   return data;
+}
+
+async function loadPlayerProgress(){
+  if(!user)return;
+  const {data,error}=await db.rpc("get_my_player_progress");
+  if(error)throw error;
+  if(!data)return;
+  const level=Number(data.level)||1;
+  const current=Number(data.xp_in_level)||0;
+  const needed=Number(data.xp_for_next)||100;
+  const total=Number(data.total_xp)||0;
+  const pct=Math.max(0,Math.min(100,Number(data.progress_percent)||0));
+  $("playerLevelName").textContent="Taso "+level+" · "+(data.title||"Aloittelija");
+  $("playerXpText").textContent=fmt(current)+" / "+fmt(needed)+" XP · "+fmt(total)+" yhteensä";
+  $("playerXpFill").style.width=pct+"%";
 }
 
 async function wallet(){
@@ -1624,6 +1647,7 @@ async function loadAchievements(){
   const {data,error}=await db.rpc("get_my_achievements");
   if(error)throw error;
   const items=Array.isArray(data)?data:[];
+  await loadPlayerProgress();
   const unlocked=items.filter(x=>x.unlocked_at).length;
   $("achievementCount").textContent=unlocked+" / "+items.length+" avattu";
   $("achievementPercent").textContent=(items.length?Math.round(unlocked/items.length*100):0)+" % valmiina";
@@ -3391,6 +3415,7 @@ async function enter(u){
   $("mainView").classList.remove("hidden");
   await loadFavoriteGames();
   await restore();
+  await loadPlayerProgress();
   await loadAvatar();
 }
 
