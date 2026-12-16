@@ -2608,7 +2608,7 @@ function plAnimate(rows,slot){
     let remaining=rights;
     for(let i=0;i<rows;i++){const left=rows-i;if(Math.random()<remaining/left){path[i]=true;remaining--;}}
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){plDrawBoard(rows,rows,path);resolve();return;}
-    const duration=1450,start=performance.now();
+    const duration=2600,start=performance.now();
     function frame(now){const progress=Math.min(rows,(now-start)/duration*rows);plDrawBoard(rows,progress,path);if(progress<rows)requestAnimationFrame(frame);else resolve();}
     requestAnimationFrame(frame);
   });
