@@ -682,6 +682,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 
 
 .achievement-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 18px;padding:12px 14px;border:1px solid var(--line,#334);border-radius:12px;background:var(--panel2,#18221f)}
+.task-period{margin:18px 0 24px}.task-period h3{margin:0 0 12px;color:#e8d49b}.task-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.task-card{padding:15px;border:1px solid var(--line,#334);border-radius:14px;background:linear-gradient(145deg,#17271e,#101a15);min-width:0}.task-card h4{margin:0 0 5px;font-size:16px}.task-card p{margin:0;color:var(--muted,#9aa);font-size:13px;min-height:34px}.task-rewards{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;color:#ead69b;font-size:13px;font-weight:700}.task-progress-label{display:flex;justify-content:space-between;gap:8px;margin-top:12px;font-size:12px;color:#c3d0c6}.task-progress{height:8px;margin:7px 0 12px;background:#050d08;border:1px solid #ffffff18;border-radius:99px;overflow:hidden}.task-progress span{display:block;height:100%;background:linear-gradient(90deg,#4caa70,#e4c36e);border-radius:99px}.task-card button{width:100%;min-height:40px}.task-card button:disabled{opacity:.55;cursor:not-allowed}.task-note{margin-top:16px;font-size:12px}@media(max-width:600px){.task-grid{grid-template-columns:1fr}.task-card{padding:14px}}
 .achievement-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 .achievement-card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:start;padding:13px;border:1px solid var(--line,#334);border-radius:12px;background:var(--panel2,#18221f);min-width:0}
 .achievement-card.locked{opacity:.72}
@@ -789,6 +790,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="daily_lottery">🎟️ Daily Lottery</button>
         <button type="button" data-game="rocket_launch">🚀 Rocket Launch</button>
         <button type="button" data-game="shop">🛍️ Shop</button>
+        <button type="button" data-game="tasks">📅 Tehtävät</button>
         <button type="button" data-game="history">📜 Pelihistoria</button>
         <button type="button" data-game="leaderboard">🏆 Leaderboard</button>
         <button type="button" data-game="achievements">🎖️ Saavutukset</button>
@@ -813,6 +815,19 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
           </table>
         </div>
         <div class="history-footer"><span id="historyCount" class="muted"></span><button id="historyMore" class="secondary hidden" type="button">Lataa lisää</button></div>
+      </div>
+    </section>
+
+    <!-- DAILY AND WEEKLY TASKS -->
+    <section id="tasks" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <div><h2>📅 Päivittäiset ja viikoittaiset tehtävät</h2><p class="muted">Tehtävät päivittyvät päivittäin ja maanantaisin. Edistyminen tarkistetaan palvelimella.</p></div>
+          <button id="tasksRefresh" class="secondary" type="button">Päivitä</button>
+        </div>
+        <div class="task-period"><h3>☀️ Päivän tehtävät</h3><div id="dailyTasks" class="task-grid"><p class="muted">Ladataan tehtäviä…</p></div></div>
+        <div class="task-period"><h3>🗓️ Viikon tehtävät</h3><div id="weeklyTasks" class="task-grid"><p class="muted">Ladataan tehtäviä…</p></div></div>
+        <p class="muted task-note">Palkinnot ovat virtuaalisia krediittejä ja kokemuspisteitä. Kukin tehtäväpalkinto voidaan lunastaa vain kerran kyseisellä ajanjaksolla.</p>
       </div>
     </section>
 
@@ -1473,6 +1488,7 @@ const games=[
   "daily_lottery",
   "rocket_launch",
   "shop",
+  "tasks",
   "history",
   "achievements"
 ];
@@ -1641,6 +1657,48 @@ function initHistoryFilters(){
 initHistoryFilters();
 
 
+async function loadTasks(){
+  const daily=$("dailyTasks"),weekly=$("weeklyTasks");
+  daily.innerHTML="<p class='muted'>Ladataan…</p>";
+  weekly.innerHTML="<p class='muted'>Ladataan…</p>";
+  const {data,error}=await db.rpc("get_my_tasks");
+  if(error)throw error;
+  const items=Array.isArray(data)?data:[];
+  daily.replaceChildren();weekly.replaceChildren();
+  for(const task of items){
+    const card=document.createElement("article");card.className="task-card";
+    const title=document.createElement("h4");title.textContent=task.title;
+    const desc=document.createElement("p");desc.textContent=task.description;
+    const rewards=document.createElement("div");rewards.className="task-rewards";
+    rewards.textContent="⭐ "+fmt(task.reward_xp)+" XP   ·   🪙 "+fmt(task.reward_credits)+" CR";
+    const label=document.createElement("div");label.className="task-progress-label";
+    const progress=Math.max(0,Number(task.progress)||0),target=Math.max(1,Number(task.target)||1);
+    const pct=Math.min(100,progress/target*100);
+    const left=document.createElement("span");left.textContent=fmt(progress)+" / "+fmt(target);
+    const right=document.createElement("span");right.textContent=task.claimed?"Lunastettu":(progress>=target?"Valmis":"Kesken");
+    label.append(left,right);
+    const bar=document.createElement("div");bar.className="task-progress";
+    const fill=document.createElement("span");fill.style.width=pct+"%";bar.appendChild(fill);
+    const button=document.createElement("button");button.type="button";
+    button.textContent=task.claimed?"✓ Palkinto lunastettu":"Lunasta palkinto";
+    button.disabled=!!task.claimed||progress<target;
+    if(!task.claimed&&progress>=target){
+      button.addEventListener("click",()=>run(async()=>{
+        button.disabled=true;
+        const result=await callRpc("claim_player_task",{p_task_id:task.id});
+        await wallet();
+        await loadPlayerProgress();
+        await loadTasks();
+        msg("Tehtävä suoritettu! Sait "+fmt(result.xp_awarded)+" XP ja "+fmt(result.credits_awarded)+" CR.");
+      }));
+    }
+    card.append(title,desc,rewards,label,bar,button);
+    (task.period==="daily"?daily:weekly).appendChild(card);
+  }
+  if(!daily.children.length)daily.innerHTML="<p class='muted'>Ei päivittäisiä tehtäviä.</p>";
+  if(!weekly.children.length)weekly.innerHTML="<p class='muted'>Ei viikoittaisia tehtäviä.</p>";
+}
+
 async function loadAchievements(){
   const grid=$("achievementGrid");
   grid.innerHTML="<p class='muted'>Ladataan saavutuksia…</p>";
@@ -1711,6 +1769,7 @@ async function loadAchievements(){
     card.append(icon,body);grid.appendChild(card);
   });
 }
+$("tasksRefresh").addEventListener("click",()=>run(loadTasks));
 $("achievementsRefresh").addEventListener("click",()=>run(loadAchievements));
 
 async function loadLeaderboard(){
@@ -3621,6 +3680,7 @@ gameMenu.querySelectorAll("button[data-game]").forEach(b=>{
     switchGame(b.dataset.game);
     if(b.dataset.game.startsWith("slots_")&&sessions.slots){showGameSession(b.dataset.game,true);setBalance(b.dataset.game,slotSessionBalance);}
     if(b.dataset.game==="leaderboard")run(loadLeaderboard);
+    if(b.dataset.game==="tasks")run(loadTasks);
     if(b.dataset.game==="achievements")run(loadAchievements);
     if(b.dataset.game==="history")run(()=>loadGameHistory(true));
     if(b.dataset.game==="shop")run(loadShop);
