@@ -2616,7 +2616,7 @@ function plAnimate(rows,slot){
       const bodies=[];
       for(let r=0;r<rows;r++)for(let i=0;i<=r;i++){
         const p=peg(r,i);
-        bodies.push(Bodies.circle(p.x,p.y,6,{isStatic:true,restitution:.28,friction:.08}));
+        bodies.push(Bodies.circle(p.x,p.y,6,{isStatic:true,restitution:.88,friction:.015}));
       }
       const addRail=(x1,y1,x2,y2,thickness=8)=>{
         const dx=x2-x1,dy=y2-y1,length=Math.hypot(dx,dy),angle=Math.atan2(dy,dx);
@@ -2629,7 +2629,7 @@ function plAnimate(rows,slot){
       addRail(targetX-halfTop,funnelTop,targetX-halfBottom,funnelBottom,7);
       addRail(targetX+halfTop,funnelTop,targetX+halfBottom,funnelBottom,7);
       bodies.push(Bodies.rectangle(targetX,h+12,slotWidth+20,12,{isStatic:true}));
-      const ball=Bodies.circle(cx,top-52,ballRadius,{restitution:.34,friction:.035,frictionAir:.012,density:.0012});
+      const ball=Bodies.circle(cx,top-52,ballRadius,{restitution:.82,friction:.008,frictionAir:.002,density:.0012});
       bodies.push(ball);
       Composite.add(engine.world,bodies);
       const canvas=$("plCanvas");canvas.width=w;canvas.height=h;
