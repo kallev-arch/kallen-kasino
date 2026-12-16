@@ -704,6 +704,16 @@ hr { border-top-color: var(--border); margin: 22px 0; }
 #sessionCount{font-size:12px}
 @media(max-width:640px){.session-filters{grid-template-columns:1fr}.session-toolbar{align-items:stretch}.session-toolbar button{width:100%}}
 
+
+/* LOTTERY ADMIN FILTERS */
+.lottery-filters{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin:12px 0}
+.lottery-filters input,.lottery-filters select{min-width:0;width:100%;min-height:42px;padding:9px 11px;border:1px solid #ffffff24;border-radius:9px;background:#101a14;color:inherit;font:inherit}
+.lottery-toolbar{align-items:center;justify-content:space-between;margin:12px 0 8px}
+.lottery-summary{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.lottery-summary span{padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface);font-size:12px;color:var(--muted)}
+.lottery-summary strong{color:var(--text);margin-left:4px}
+@media(max-width:640px){.lottery-filters{grid-template-columns:1fr}.lottery-toolbar{align-items:stretch}.lottery-toolbar button{width:100%}}
+
 </style>
 </head>
 
@@ -970,7 +980,20 @@ hr { border-top-color: var(--border); margin: 22px 0; }
         Näet lotto-osallistumiset ja niiden tilan. Vain arvomattoman
         osallistumisen voi poistaa; panos palautetaan samalla käyttäjän lompakkoon.
       </p>
-      <button id="lotteryRefreshBtn" class="secondary">Päivitä lotto-osallistumiset</button>
+      <div class="row lottery-toolbar">
+        <button id="lotteryRefreshBtn" class="secondary">Päivitä lotto-osallistumiset</button>
+        <span id="lotteryCount" class="muted" aria-live="polite">0 osallistumista</span>
+      </div>
+      <div class="lottery-filters">
+        <input id="lotterySearch" type="search" placeholder="Hae käyttäjän nimellä, sähköpostilla tai UUID:llä" aria-label="Hae lotto-osallistumisia">
+        <select id="lotteryStatusFilter" aria-label="Suodata arvonnan tilan mukaan">
+          <option value="all">Kaikki tilat</option>
+          <option value="pending">Arvontaa odottavat</option>
+          <option value="settled">Arvotut / käsitellyt</option>
+        </select>
+        <input id="lotteryDateFilter" type="date" aria-label="Suodata arvontapäivän mukaan">
+      </div>
+      <div id="lotterySummary" class="lottery-summary" aria-live="polite"></div>
       <div id="lotteryMsg" class="status hidden"></div>
       <div id="lotteryList" class="session-list">
         <div class="muted">Lataa lotto-osallistumiset painamalla Päivitä.</div>
@@ -1405,6 +1428,83 @@ async function closeGameSession(session, button) {
 ========================================= */
 
 $("lotteryRefreshBtn").addEventListener("click", loadLottery);
+$("lotterySearch").addEventListener("input", renderLotteryEntries);
+$("lotteryStatusFilter").addEventListener("change", renderLotteryEntries);
+$("lotteryDateFilter").addEventListener("change", renderLotteryEntries);
+
+let allLotteryEntries = [];
+
+function isLotteryEntrySettled(entry) {
+  return !!entry.settled_at || (Array.isArray(entry.drawn) && entry.drawn.length > 0);
+}
+
+function renderLotteryEntries() {
+  const list = $("lotteryList");
+  const query = $("lotterySearch").value.trim().toLocaleLowerCase("fi");
+  const status = $("lotteryStatusFilter").value;
+  const date = $("lotteryDateFilter").value;
+  const filtered = allLotteryEntries.filter(entry => {
+    const haystack = [
+      entry.display_name || "", entry.email || "", entry.user_email || "",
+      entry.user_id || "", entry.draw_date || "",
+      Array.isArray(entry.picked) ? entry.picked.join(" ") : ""
+    ].join(" ").toLocaleLowerCase("fi");
+    const settled = isLotteryEntrySettled(entry);
+    return (!query || haystack.includes(query)) &&
+      (status === "all" || (status === "settled" ? settled : !settled)) &&
+      (!date || String(entry.draw_date || "").slice(0, 10) === date);
+  });
+
+  list.innerHTML = "";
+  $("lotteryCount").textContent = filtered.length + " / " + allLotteryEntries.length + " osallistumista";
+  const uniqueUsers = new Set(filtered.map(entry => entry.user_id).filter(Boolean)).size;
+  const totalBets = filtered.reduce((sum, entry) => sum + Number(entry.bet || 0), 0);
+  const totalPayouts = filtered.reduce((sum, entry) => sum + Number(entry.payout || 0), 0);
+  $("lotterySummary").innerHTML =
+    '<span>Osallistujia<strong>' + formatNumber(uniqueUsers) + '</strong></span>' +
+    '<span>Panos yhteensä<strong>' + formatNumber(totalBets) + ' cr</strong></span>' +
+    '<span>Voitot yhteensä<strong>' + formatNumber(totalPayouts) + ' cr</strong></span>';
+
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "muted";
+    empty.textContent = allLotteryEntries.length
+      ? "Suodattimilla ei löytynyt lotto-osallistumisia."
+      : "Lotto-osallistumisia ei löytynyt.";
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const entry of filtered) {
+    const item = document.createElement("div");
+    item.className = "lottery-item";
+    const info = document.createElement("div");
+    info.className = "lottery-info grow";
+    const title = document.createElement("strong");
+    title.textContent = (entry.display_name || "Tuntematon käyttäjä") + " · " + entry.draw_date;
+    const meta = document.createElement("div");
+    meta.className = "lottery-meta";
+    const picked = Array.isArray(entry.picked) ? entry.picked.join(", ") : "–";
+    const settled = isLotteryEntrySettled(entry);
+    const identity = entry.email || entry.user_email || entry.user_id || "";
+    meta.textContent = (identity ? identity + " · " : "") +
+      'Numerot: ' + picked + ' · Panos: ' + formatNumber(entry.bet) +
+      ' cr · Voitto: ' + formatNumber(entry.payout) + ' cr · ' +
+      (settled ? "Arvottu / käsitelty" : "Arvontaa odottava");
+    info.append(title, meta);
+    item.appendChild(info);
+
+    const removable = !settled && Number(entry.payout || 0) === 0;
+    if (removable) {
+      const remove = document.createElement("button");
+      remove.className = "danger";
+      remove.textContent = "Poista ja palauta panos";
+      remove.addEventListener("click", () => removeLotteryEntry(entry, remove));
+      item.appendChild(remove);
+    }
+    list.appendChild(item);
+  }
+}
 
 async function loadLottery(silent = false) {
   if ($("lotteryRefreshBtn").disabled && !silent) return;
@@ -1422,40 +1522,11 @@ async function loadLottery(silent = false) {
 
   try {
     const data = await adminCall({ action: "lottery_entries" });
-    const entries = Array.isArray(data.entries) ? data.entries : [];
-    list.innerHTML = "";
-
-    if (!entries.length) {
-      message("lotteryMsg", "Lotto-osallistumisia ei löytynyt.", "info");
-      return;
-    }
-
-    for (const entry of entries) {
-      const item = document.createElement("div");
-      item.className = "lottery-item";
-      const info = document.createElement("div");
-      info.className = "lottery-info grow";
-      const title = document.createElement("strong");
-      title.textContent = `${entry.display_name || "Tuntematon käyttäjä"} · ${entry.draw_date}`;
-      const meta = document.createElement("div");
-      meta.className = "lottery-meta";
-      const picked = Array.isArray(entry.picked) ? entry.picked.join(", ") : "–";
-      const settled = !!entry.settled_at || (Array.isArray(entry.drawn) && entry.drawn.length > 0);
-      meta.textContent = `Numerot: ${picked} · Panos: ${formatNumber(entry.bet)} cr · Voitto: ${formatNumber(entry.payout)} cr · ${settled ? "Arvottu / käsitelty" : "Arvontaa odottava"}`;
-      info.append(title, meta);
-      item.appendChild(info);
-
-      const removable = !settled && Number(entry.payout || 0) === 0;
-      if (removable) {
-        const remove = document.createElement("button");
-        remove.className = "danger";
-        remove.textContent = "Poista ja palauta panos";
-        remove.addEventListener("click", () => removeLotteryEntry(entry, remove));
-        item.appendChild(remove);
-      }
-      list.appendChild(item);
-    }
-    message("lotteryMsg", `Lotto-osallistumisia: ${entries.length}.`, "ok");
+    allLotteryEntries = Array.isArray(data.entries) ? data.entries : [];
+    renderLotteryEntries();
+    message("lotteryMsg", allLotteryEntries.length
+      ? "Lotto-osallistumiset päivitetty."
+      : "Lotto-osallistumisia ei löytynyt.", allLotteryEntries.length ? "ok" : "info");
   } catch (error) {
     if (!silent) {
       list.innerHTML = "";
