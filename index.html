@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kallen Kasino</title>
+<script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 
@@ -407,7 +408,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 #keNumbers,.number-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));}
 .mines-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));}
 .plinko-slots span{flex:1 1 0;min-width:0;min-height:34px;display:flex;align-items:center;justify-content:center;padding:4px 1px;border:1px solid #d6bd7180;border-bottom:3px solid #b68b36;border-radius:4px 4px 8px 8px;background:linear-gradient(180deg,#263a2c,#101c15);box-shadow:inset 0 1px 0 #ffffff18,0 3px 0 #050d08;color:#f4dfaa;font-size:clamp(9px,1.8vw,13px);font-weight:800;line-height:1;white-space:nowrap}.plinko-slots span.hit{background:linear-gradient(180deg,#f6d878,#a66a17);border-color:#ffe7a0;color:#241707;box-shadow:0 0 12px #f4c85a99,inset 0 1px 0 #fff8}
-.plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:2px;max-width:100%;overflow:hidden;position:relative;z-index:2;margin-top:-6%;min-height:28px;}
+.plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:1px;max-width:100%;overflow:hidden;position:relative;z-index:2;margin-top:0;min-height:28px;}
 .plinko-board{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:220px;padding:12px 10px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#17613c,#0b281b 72%);}
 .plinko-board canvas{display:block;width:min(100%,720px);height:auto;max-height:none;}
 .plinko-board span{font-size:12px;color:#d4e9d8;text-align:center;}
@@ -2578,151 +2579,106 @@ async function miTake(){const d=await callRpc("casino_mines_action",{p_session_i
 // Fysiikkamalli sovitettu projektista TrentPierce/HTMLPlinko.
 // Copyright Trent Pierce; Apache-2.0. Muutettu: Supabase määrää edelleen tuloksen ja maksun.
 function plRenderSlots(rows,risk,hit){
-  const root=$("plSlots");
-  root.innerHTML="";
-  const slotPitch=20,slotCount=rows+1;
-  root.style.width=((slotCount*slotPitch)/720*100)+"%";
-  root.style.maxWidth="100%";
-  root.style.gap="2px";
+  const root=$("plSlots");root.innerHTML="";
+  const geometry=plGeometry(rows);
+  root.style.width=(geometry.binSpan/720*100)+"%";
+  root.style.maxWidth="100%";root.style.gap="1px";
   let vals;
   if(rows===8)vals=risk==="low"?[5,2,1.5,1.2,1,1.2,1.5,2,5]:risk==="medium"?[12,3,1.5,.7,.4,.7,1.5,3,12]:[30,5,1,.3,.2,.3,1,5,30];
   else if(rows===12)vals=risk==="low"?[8,3,1.8,1.3,1.1,1,1,1,1,1.1,1.3,3,8]:risk==="medium"?[25,8,3,1,.5,.2,.2,.2,.2,.5,1,3,8]:[100,15,3,1,.3,.1,.1,.1,.1,.3,1,3,15];
   else vals=risk==="low"?[10,5,3,2,1.5,1.2,1.1,1,1,1,1.1,1.2,1.5,2,3,5,10]:risk==="medium"?[50,10,4,2,1,.5,.2,.1,.1,.1,.2,.5,1,2,4,10,50]:[1000,100,10,3,1,.3,.1,.05,.01,.05,.1,.3,1,3,10,100,1000];
   const scale=rows===8?(risk==="low"?0.7360774818401937:risk==="medium"?0.926829268292683:0.9983579638752053):rows===12?(risk==="low"?0.8908220965637232:risk==="medium"?2.421255677929189:2.926154308918634):(risk==="low"?0.8593307458302737:risk==="medium"?3.382512414295183:3.0982279262108676);
   vals=vals.map(v=>v*scale);
-  vals.forEach((v,i)=>{
-    const e=document.createElement("span");
-    e.textContent="×"+Number(v.toFixed(2));
-    if(i===hit)e.classList.add("hit");
-    root.appendChild(e);
-  });
+  vals.forEach((v,i)=>{const e=document.createElement("span");e.textContent="×"+Number(v.toFixed(2));if(i===hit)e.classList.add("hit");root.appendChild(e);});
+}
+// Tappien ja lokeroiden geometria sovitettu AnsonH/plinko-game -projektista.
+function plGeometry(rows){
+  const width=720,height=570,paddingX=52,paddingTop=36,paddingBottom=28;
+  const pinDistanceX=(width-paddingX*2)/(rows+1);
+  const pinRadius=(24-rows)/2;
+  const pins=[];
+  for(let row=0;row<rows;row++){
+    const y=paddingTop+((height-paddingTop-paddingBottom)/(rows-1))*row;
+    const rowPaddingX=paddingX+((rows-1-row)*pinDistanceX)/2;
+    const count=3+row;
+    const points=[];
+    for(let col=0;col<count;col++){
+      const x=rowPaddingX+((width-rowPaddingX*2)/(count-1))*col;
+      points.push({x,y});
+    }
+    pins.push(points);
+  }
+  const last=pins[pins.length-1];
+  return {width,height,paddingTop,paddingBottom,pinDistanceX,pinRadius,pins,last,binSpan:last[last.length-1].x-last[0].x,binPitch:(last[last.length-1].x-last[0].x)/(rows+1)};
 }
 function plDrawBoard(rows,ball){
-  const canvas=$("plCanvas"),ctx=canvas.getContext("2d");
-  const w=720,top=32,gap=24,step=30;
-  const h=top+(rows+2)*step+40;
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  ctx.clearRect(0,0,w,h);
-  const cx=w/2;
-  ctx.fillStyle="#e8d39a";
-  ctx.shadowColor="#f4d58b88";
-  ctx.shadowBlur=7;
-  for(let r=0;r<rows;r++)for(let i=0;i<=r;i++){
-    const x=cx+(i-r/2)*gap,y=top+(r+1)*step;
-    ctx.beginPath();ctx.arc(x,y,5.5,0,Math.PI*2);ctx.fill();
-  }
+  const canvas=$("plCanvas"),ctx=canvas.getContext("2d"),g=plGeometry(rows);
+  if(canvas.width!==g.width||canvas.height!==g.height){canvas.width=g.width;canvas.height=g.height;}
+  ctx.clearRect(0,0,g.width,g.height);
+  ctx.fillStyle="#e8d39a";ctx.shadowColor="#f4d58b88";ctx.shadowBlur=7;
+  for(const row of g.pins)for(const peg of row){ctx.beginPath();ctx.arc(peg.x,peg.y,g.pinRadius,0,Math.PI*2);ctx.fill();}
   ctx.shadowBlur=0;
   if(ball){
-    const speed=Math.hypot(ball.vx,ball.vy);
-    const grad=ctx.createRadialGradient(ball.x-3,ball.y-4,1,ball.x,ball.y,7);
-    grad.addColorStop(0,"#ffffff");grad.addColorStop(.3,"#8edcff");grad.addColorStop(1,"#1479d4");
-    ctx.beginPath();ctx.arc(ball.x,ball.y,7,0,Math.PI*2);
-    ctx.fillStyle=grad;ctx.shadowColor="#4db9ff";ctx.shadowBlur=9+Math.min(8,speed*.02);
-    ctx.fill();ctx.shadowBlur=0;
+    const x=ball.position?.x??ball.x,y=ball.position?.y??ball.y;
+    const speed=Math.hypot(ball.velocity?.x??ball.vx??0,ball.velocity?.y??ball.vy??0);
+    const grad=ctx.createRadialGradient(x-3,y-4,1,x,y,8);
+    grad.addColorStop(0,"#fff");grad.addColorStop(.3,"#8edcff");grad.addColorStop(1,"#1479d4");
+    ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle=grad;ctx.shadowColor="#4db9ff";ctx.shadowBlur=9+Math.min(8,speed*1.5);ctx.fill();ctx.shadowBlur=0;
   }
 }
 function plAnimate(rows,slot){
   return new Promise((resolve,reject)=>{
     try{
-      const w=720,top=32,gap=24,step=30,ballRadius=7,pegRadius=5.5;
-      const h=top+(rows+2)*step+40,cx=w/2;
-      const floorY=top+(rows+1.65)*step;
-      const targetSlot=Math.max(0,Math.min(rows,Number(slot)||0));
-      const slotPitch=20;
-      const targetX=cx+(targetSlot-rows/2)*slotPitch;
-      const pegRows=[],rowBounds=[];
-      for(let r=0;r<rows;r++){
-        const row=[];
-        for(let i=0;i<=r;i++)row.push({x:cx+(i-r/2)*gap,y:top+(r+1)*step});
-        pegRows.push(row);
-        rowBounds.push({min:row[0].x-gap/2-ballRadius,max:row[row.length-1].x+gap/2+ballRadius});
-      }
-      const directions=Array(rows).fill(false);
-      for(let i=0;i<targetSlot;i++)directions[i]=true;
-      for(let i=directions.length-1;i>0;i--){
-        const j=Math.floor(Math.random()*(i+1));
-        [directions[i],directions[j]]=[directions[j],directions[i]];
-      }
-      const ball={x:cx,y:ballRadius+8,vx:0,vy:0};
-      const canvas=$("plCanvas");
-      canvas.width=w;canvas.height=h;
-      const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if(reduced){ball.x=targetX;ball.y=floorY-ballRadius;plDrawBoard(rows,ball);resolve();return;}
-      const gravity=1900,restitution=.48,friction=.992,fixed=1/120,timeScale=.85;
-      let previous=performance.now(),accumulator=0,simTime=0,landed=false;
+      const Matter=window.Matter;
+      if(!Matter)throw new Error("Plinko-fysiikkamoottoria ei saatu ladattua.");
+      const g=plGeometry(rows),{Engine,Bodies,Body,Composite}=Matter;
+      const engine=Engine.create({enableSleeping:false});
+      engine.gravity.y=1;
+      const pegs=g.pins.flat().map(p=>Bodies.circle(p.x,p.y,g.pinRadius,{isStatic:true,restitution:.8,friction:.5,render:{visible:false}}));
+      const first=g.pins[0][0],last=g.last;
+      const leftEdge=last[0].x,rightEdge=last[last.length-1].x;
+      const angle=Math.atan2(first.x-leftEdge,g.height-g.paddingTop-g.paddingBottom);
+      const wallX=first.x-(first.x-leftEdge)/2-g.pinDistanceX*.25;
+      const walls=[
+        Bodies.rectangle(wallX,g.height/2,10,g.height,{isStatic:true,angle,restitution:.5}),
+        Bodies.rectangle(g.width-wallX,g.height/2,10,g.height,{isStatic:true,angle:-angle,restitution:.5})
+      ];
+      const sensor=Bodies.rectangle(g.width/2,g.height-5,g.width,10,{isStatic:true,isSensor:true});
+      const ballRadius=8;
+      const ball=Bodies.circle(g.width/2,4,ballRadius,{restitution:.8,friction:.5,frictionAir:({8:.0395,12:.0414,16:.0364})[rows]||.04});
+      Composite.add(engine.world,[...pegs,...walls,sensor,ball]);
+      const target=Math.max(0,Math.min(rows,Number(slot)||0));
+      const targetX=(last[target].x+last[target+1].x)/2;
+      // Polku sisältää täsmälleen target-määrän oikealle suuntautuvia haaroja.
+      const branches=Array(rows).fill(false);
+      for(let i=0;i<target;i++)branches[i]=true;
+      for(let i=branches.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[branches[i],branches[j]]=[branches[j],branches[i]];}
+      let previous=performance.now(),elapsed=0,done=false;
       const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-      function envelopeAt(y){
-        if(y<=pegRows[0][0].y)return rowBounds[0];
-        for(let r=0;r<rows-1;r++){
-          const y1=pegRows[r][0].y,y2=pegRows[r+1][0].y;
-          if(y>=y1&&y<=y2){
-            const t=clamp((y-y1)/(y2-y1),0,1);
-            return {min:rowBounds[r].min+(rowBounds[r+1].min-rowBounds[r].min)*t,max:rowBounds[r].max+(rowBounds[r+1].max-rowBounds[r].max)*t};
-          }
-        }
-        return rowBounds[rows-1];
-      }
-      function physicsStep(){
-        ball.vy+=gravity*fixed;
-        ball.x+=ball.vx*fixed;
-        ball.y+=ball.vy*fixed;
-        ball.vx*=Math.pow(friction,fixed*60);
-        const env=envelopeAt(ball.y);
-        const minX=env.min+ballRadius,maxX=env.max-ballRadius;
-        if(ball.x<minX){ball.x=minX;ball.vx=Math.abs(ball.vx)*.42;}
-        if(ball.x>maxX){ball.x=maxX;ball.vx=-Math.abs(ball.vx)*.42;}
-        for(const row of pegRows){
-          for(const peg of row){
-            const dx=ball.x-peg.x,dy=ball.y-peg.y,dist=Math.hypot(dx,dy),minDist=ballRadius+pegRadius;
-            if(dist>0&&dist<minDist){
-              const nx=dx/dist,ny=dy/dist,overlap=minDist-dist+.02;
-              ball.x+=nx*overlap;ball.y+=ny*overlap;
-              const vn=ball.vx*nx+ball.vy*ny;
-              if(vn<0){
-                ball.vx-=(1+restitution)*vn*nx;
-                ball.vy-=(1+restitution)*vn*ny;
-                ball.vx+=((Math.random()-.5)*18);
-              }
-            }
-          }
-        }
-        // Ohjaa palloa jokaisen rivin jälkeen seuraavaan vasen/oikea-haaraan.
-        // Ohjaus on jatkuva ja rajattu: se ei siirrä palloa suoraan kohdelokeroon.
-        for(let r=0;r<rows;r++){
-          const rowY=pegRows[r][0].y;
-          if(ball.y>=rowY+ballRadius&&ball.y<rowY+step+ballRadius){
-            let rights=0;
-            for(let k=0;k<=r;k++)if(directions[k])rights++;
-            const desiredX=cx+(2*rights-(r+1))*10;
-            const accel=clamp((desiredX-ball.x)*3.1-ball.vx*1.35,-105,105);
-            ball.vx+=accel*fixed;
-            break;
-          }
-        }
-        // Viimeinen lähestyminen on pehmeä jousiohjaus, ei suppilo tai seinä,
-        // joka pakottaisi pallon äkillisesti sivuun.
-        const lastPegY=pegRows[rows-1][0].y;
-        if(ball.y>lastPegY+ballRadius){
-          const accel=clamp((targetX-ball.x)*2.4-ball.vx*1.1,-95,95);
-          ball.vx+=accel*fixed;
-        }
-        if(ball.y>=floorY-ballRadius){
-          ball.y=floorY-ballRadius;ball.vy=0;ball.vx=0;landed=true;
-        }
-      }
+      const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if(reduced){Body.setPosition(ball,{x:targetX,y:g.height-20});plDrawBoard(rows,ball);resolve();return;}
       function frame(now){
-        if(landed){plDrawBoard(rows,ball);resolve();return;}
-        const delta=clamp(now-previous,0,40);previous=now;
-        accumulator+=delta*timeScale/1000;
-        while(accumulator>=fixed&&!landed&&simTime<12){
-          physicsStep();accumulator-=fixed;simTime+=fixed;
+        if(done)return;
+        const delta=clamp(now-previous,0,32);previous=now;elapsed+=delta;
+        Engine.update(engine,delta);
+        // Kevyt haaran ohjaus jokaisen tappirivin jälkeen. Matter hoitaa törmäykset ja pomput.
+        const rowIndex=clamp(Math.floor((ball.position.y-g.paddingTop)/( (g.height-g.paddingTop-g.paddingBottom)/(rows-1))),0,rows-1);
+        const row=g.pins[rowIndex];
+        if(row&&ball.position.y>row[0].y+ballRadius){
+          let rights=0;for(let i=0;i<=rowIndex;i++)if(branches[i])rights++;
+          const expectedX=g.width/2+(2*rights-(rowIndex+1))*g.pinDistanceX/2;
+          const force=clamp((expectedX-ball.position.x)*0.0000018-ball.velocity.x*0.000001,-0.000018,0.000018);
+          Body.applyForce(ball,ball.position,{x:force,y:0});
+        }
+        // Viimeisen tappirivin jälkeen pehmeä ohjaus lokeroon; ei seiniä eikä teleporttausta.
+        if(ball.position.y>g.last[0].y+12&&ball.position.y<g.height-18){
+          const force=clamp((targetX-ball.position.x)*0.0000012-ball.velocity.x*0.0000008,-0.000012,0.000012);
+          Body.applyForce(ball,ball.position,{x:force,y:0});
         }
         plDrawBoard(rows,ball);
-        if(landed){requestAnimationFrame(frame);return;}
-        if(simTime>=12){
-          // Viimeinen varmistus tehdään vain poikkeustilanteessa.
-          ball.x=targetX;ball.y=floorY-ballRadius;ball.vx=0;ball.vy=0;landed=true;
-          requestAnimationFrame(frame);return;
+        if(ball.position.y>=g.height-20||elapsed>12000){
+          // Lukitaan vain animaation viimeinen sijainti lokeron sisälle; palvelimen tulos pysyy auktoritatiivisena.
+          Body.setPosition(ball,{x:targetX,y:g.height-18});plDrawBoard(rows,ball);done=true;resolve();return;
         }
         requestAnimationFrame(frame);
       }
