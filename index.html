@@ -325,6 +325,16 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 
 
 
+
+/* Fruit Five bonus feature meters */
+.fruit-five-features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.fruit-five-feature{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #d6bd7138;border-radius:14px;background:linear-gradient(145deg,#172b20,#0b140e);min-width:0}
+.fruit-five-feature small{font-size:10px;font-weight:900;letter-spacing:.13em;color:#d9c17b}
+.fruit-five-feature b{font-size:clamp(22px,3vw,30px);color:#ffe29a;font-variant-numeric:tabular-nums}
+.fruit-five-feature span{font-size:11px;color:#a8b9aa}
+.fruit-five-feature.jackpot{border-color:#d9b86688;background:linear-gradient(120deg,#3b301b,#201b10)}
+@media(max-width:560px){.fruit-five-features{gap:7px}.fruit-five-feature{padding:10px}.fruit-five-feature span{font-size:10px}}
+
 /* Fruit Five: five compact reels, always in one horizontal row */
 #slots_five .slot-five-reels{display:flex;flex-direction:row;flex-wrap:nowrap;gap:clamp(5px,1.3vw,13px);overflow:hidden}
 #slots_five .slot-five-reels .reel{flex:1 1 0;width:auto;min-width:0;max-width:112px;height:auto;aspect-ratio:1;font-size:clamp(27px,4vw,48px)}
@@ -936,6 +946,10 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <div class="slot-hero">
           <div class="slot-brand">🍓 Fruit Five</div>
           <div class="slot-subtitle">5 rullaa · 5 samaa: 💎 ×452,84 · 7️⃣ ×271,70 · ⭐ ×181,14 · 🔔 ×113,21 · 🍒 ×67,93 · 🍉 ×45,28 · 🍇 ×36,23 · 🍋 ×27,17 · 🍊 ×22,64 · 4 samaa ×13,59 · 3 samaa ×4,53</div>
+          <div class="fruit-five-features">
+            <div class="fruit-five-feature jackpot"><small>PROGRESSIVE JACKPOT</small><b id="sl_fiveJackpot">10 000</b><span>krediittiä · 5 × 7️⃣ voittaa potin</span></div>
+            <div class="fruit-five-feature"><small>ILMAISKIERROKSET</small><b id="sl_fiveFreeSpins">0</b><span>3+ ⭐ Scatteria antaa 5 kierrosta</span></div>
+          </div>
           <div class="balance">Pelisaldo: <span id="sl_fiveBalance">0</span></div>
         </div>
         <div id="sl_fiveBuy" class="buybox">
@@ -2130,6 +2144,11 @@ async function slotStart(theme){
   }
   setBalance("slots_"+theme,slotSessionBalance);
   showGameSession("slots_"+theme,true);
+  if(theme==="five"){
+    const status=await callRpc("casino_slots_five_status",{p_session_id:sessions.slots});
+    $("sl_fiveJackpot").textContent=fmt(status.jackpot);
+    $("sl_fiveFreeSpins").textContent=String(status.free_spins_remaining||0);
+  }
 }
 const SLOT_ROLL_SYMBOLS=["🍒","🍋","🍊","🍇","🍉","💎","⭐","🔔","7️⃣","🍀","💰","🌟","🪐","🌍","🌙","☄️","🚀","🛰️","👑","🐍","🪲","🏺","🔱","🐈","🪙","🌈","🍭","🍬","🍫","🍩","🧁","🍡"];
 
@@ -2174,7 +2193,11 @@ async function slotSpin(theme){
     if(Number(d.net)>0)reels.classList.add("slot-win");
     slotSessionBalance=Number(d.game_balance);
     setBalance("slots_"+theme,d.game_balance);
-    result.textContent=d.symbols.join("  ")+" · kerroin ×"+Number(d.multiplier).toFixed(2)+" · voitto "+fmt(d.payout)+" krediittiä"+(d.bonus?" · BONUS: "+d.bonus:"");
+    if(theme==="five"){
+      $("sl_fiveJackpot").textContent=fmt(d.jackpot);
+      $("sl_fiveFreeSpins").textContent=String(d.free_spins_remaining||0);
+    }
+    result.textContent=d.symbols.join("  ")+" · kerroin ×"+Number(d.multiplier).toFixed(2)+" · voitto "+fmt(d.payout)+" krediittiä"+(theme==="five"?(d.free_spin?" · ILMAISKIERROS":"")+(d.free_spins_awarded?" · +"+d.free_spins_awarded+" ILMAISKIERROSTA":"")+(d.free_spins_remaining?" · jäljellä "+d.free_spins_remaining:"")+(d.jackpot_won?" · JACKPOT! "+fmt(d.jackpot_won):""):"")+(d.bonus?" · BONUS: "+d.bonus:"");
     result.classList.remove("slot-result-pop");
     void result.offsetWidth;
     result.classList.add("slot-result-pop");
