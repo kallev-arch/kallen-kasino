@@ -2599,7 +2599,7 @@ function plRenderSlots(rows,risk,hit){
 function plDrawBoard(rows,ball){
   const canvas=$("plCanvas"),ctx=canvas.getContext("2d");
   const w=720,top=32,gap=36,step=36;
-  const h=top+(rows+1)*gap+40;
+  const h=top+(rows+2)*gap+40;
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   ctx.clearRect(0,0,w,h);
   const cx=w/2;
@@ -2630,7 +2630,7 @@ function plAnimate(rows,slot){
     try{
       const w=720,top=32,gap=36,step=36,ballRadius=8,pegRadius=6;
       const h=top+(rows+1)*gap+40,cx=w/2;
-      const floorY=top+(rows+1)*gap;
+      const floorY=top+(rows+2)*gap;
       const targetSlot=Math.max(0,Math.min(rows,Number(slot)||0));
       const targetX=cx+(targetSlot-rows/2)*gap;
       const pegRows=[];
@@ -2656,8 +2656,8 @@ function plAnimate(rows,slot){
         return;
       }
       const gravity=2200,restitution=.32,friction=.995;
-      const fixed=1/120,timeScale=.36;
-      const funnelTop=top+Math.max(1,rows-2)*gap+gap*.2;
+      const fixed=1/120,timeScale=.6;
+      const funnelTop=top+rows*gap+2;
       const funnelHalfTop=(rows+1)*gap/2;
       const funnelHalfBottom=gap/2;
       let previous=performance.now(),accumulator=0,simTime=0,landed=false;
@@ -2762,6 +2762,7 @@ async function plDrop(){
       p_risk:risk,
       p_rows:rows
     });
+    plRenderSlots(rows,risk,-1);
     await plAnimate(rows,d.slot);
     plRenderSlots(rows,risk,d.slot);
     $("plBoardLabel").textContent="Pallo päätyi lokeroon "+(d.slot+1)+"/"+(rows+1)+" · kerroin ×"+Number(d.multiplier).toFixed(2);
