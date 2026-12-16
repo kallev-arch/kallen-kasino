@@ -674,6 +674,18 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .game-menu button.menu-filtered{display:none!important}
 @media(max-width:560px){.game-menu-tools{grid-column:1/-1}.game-menu-tools input,.game-menu-tools select{font-size:16px}}
 
+
+.achievement-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 18px;padding:12px 14px;border:1px solid var(--line,#334);border-radius:12px;background:var(--panel2,#18221f)}
+.achievement-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.achievement-card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:start;padding:13px;border:1px solid var(--line,#334);border-radius:12px;background:var(--panel2,#18221f);min-width:0}
+.achievement-card.locked{opacity:.72}
+.achievement-icon{font-size:28px;line-height:1.3;text-align:center}
+.achievement-title{font-weight:750;margin-bottom:3px}
+.achievement-meta{font-size:12px;color:var(--muted,#9aa);margin-top:5px}
+.achievement-progress{height:7px;background:rgba(128,128,128,.22);border-radius:99px;overflow:hidden;margin-top:9px}
+.achievement-progress>span{display:block;height:100%;background:linear-gradient(90deg,#2caa79,#a5d86e);border-radius:99px}
+.achievement-unlocked{color:#77d6a6;font-weight:700;font-size:12px}
+@media(max-width:600px){.achievement-grid{grid-template-columns:1fr}.achievement-card{padding:15px}.achievement-icon{font-size:32px}}
 </style>
 </head>
 <body>
@@ -772,6 +784,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="shop">🛍️ Shop</button>
         <button type="button" data-game="history">📜 Pelihistoria</button>
         <button type="button" data-game="leaderboard">🏆 Leaderboard</button>
+        <button type="button" data-game="achievements">🎖️ Saavutukset</button>
       </div>
     </div>
 
@@ -793,6 +806,18 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
           </table>
         </div>
         <div class="history-footer"><span id="historyCount" class="muted"></span><button id="historyMore" class="secondary hidden" type="button">Lataa lisää</button></div>
+      </div>
+    </section>
+
+    <!-- SAAVUTUKSET -->
+    <section id="achievements" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <div><h2>🎖️ Saavutukset</h2><p class="muted">Palvelin seuraa edistymistäsi automaattisesti. Saavutuksia ei voi avata selainta muokkaamalla.</p></div>
+          <button id="achievementsRefresh" class="secondary" type="button">Päivitä</button>
+        </div>
+        <div class="achievement-summary"><strong id="achievementCount">0 / 33 avattu</strong><span id="achievementPercent" class="muted">0 % valmiina</span></div>
+        <div class="achievement-grid" id="achievementGrid"><p class="muted">Ladataan saavutuksia…</p></div>
       </div>
     </section>
 
@@ -1441,7 +1466,8 @@ const games=[
   "daily_lottery",
   "rocket_launch",
   "shop",
-  "history"
+  "history",
+  "achievements"
 ];
 
 function setBusy(v){
@@ -1590,6 +1616,44 @@ function initHistoryFilters(){
   $("historyMore").addEventListener("click",()=>run(()=>loadGameHistory(false)));
 }
 initHistoryFilters();
+
+
+async function loadAchievements(){
+  const grid=$("achievementGrid");
+  grid.innerHTML="<p class='muted'>Ladataan saavutuksia…</p>";
+  const {data,error}=await db.rpc("get_my_achievements");
+  if(error)throw error;
+  const items=Array.isArray(data)?data:[];
+  const unlocked=items.filter(x=>x.unlocked_at).length;
+  $("achievementCount").textContent=unlocked+" / "+items.length+" avattu";
+  $("achievementPercent").textContent=(items.length?Math.round(unlocked/items.length*100):0)+" % valmiina";
+  grid.replaceChildren();
+  let currentCategory="";
+  items.forEach(item=>{
+    if(item.category!==currentCategory){
+      currentCategory=item.category;
+      const heading=document.createElement("h3");
+      heading.className="achievement-category";
+      heading.style.gridColumn="1 / -1";
+      heading.textContent=currentCategory;
+      grid.appendChild(heading);
+    }
+    const card=document.createElement("article");
+    card.className="achievement-card "+(item.unlocked_at?"unlocked":"locked");
+    const icon=document.createElement("div");icon.className="achievement-icon";icon.textContent=item.icon||"🏅";
+    const body=document.createElement("div");
+    const title=document.createElement("div");title.className="achievement-title";title.textContent=item.title;
+    const desc=document.createElement("div");desc.className="muted";desc.textContent=item.description;
+    const progress=document.createElement("div");progress.className="achievement-meta";
+    progress.textContent=fmt(item.progress)+" / "+fmt(item.target)+" · Palkinto: "+item.reward;
+    const bar=document.createElement("div");bar.className="achievement-progress";
+    const fill=document.createElement("span");fill.style.width=Math.min(100,Number(item.progress)/Math.max(1,Number(item.target))*100)+"%";bar.appendChild(fill);
+    body.append(title,desc,progress,bar);
+    if(item.unlocked_at){const stamp=document.createElement("div");stamp.className="achievement-unlocked";stamp.textContent="✓ Avattu "+new Date(item.unlocked_at).toLocaleDateString("fi-FI");body.appendChild(stamp);}
+    card.append(icon,body);grid.appendChild(card);
+  });
+}
+$("achievementsRefresh").addEventListener("click",()=>run(loadAchievements));
 
 async function loadLeaderboard(){
   const rows=$("leaderboardRows");
@@ -3416,7 +3480,7 @@ const gameCategories={
   blackjack:"table",poker:"table",baccarat:"table",roulette:"table",craps:"table",threecard:"table",video_poker:"table",sicbo:"table",
   slots_classic:"slots",slots_diamond:"slots",slots_space:"slots",slots_pharaoh:"slots",slots_candy:"slots",slots_five:"slots",
   big_wheel:"chance",mines:"chance",plinko:"chance",dragon_tiger:"chance",horse_racing:"chance",tower:"chance",crash:"chance",daily_lottery:"chance",rocket_launch:"chance",
-  shop:"other",history:"other",leaderboard:"other"
+  shop:"other",history:"other",leaderboard:"other",achievements:"other"
 };
 let favoriteGames=new Set();
 let favoriteSaveQueue=Promise.resolve();
@@ -3498,6 +3562,7 @@ gameMenu.querySelectorAll("button[data-game]").forEach(b=>{
     switchGame(b.dataset.game);
     if(b.dataset.game.startsWith("slots_")&&sessions.slots){showGameSession(b.dataset.game,true);setBalance(b.dataset.game,slotSessionBalance);}
     if(b.dataset.game==="leaderboard")run(loadLeaderboard);
+    if(b.dataset.game==="achievements")run(loadAchievements);
     if(b.dataset.game==="history")run(()=>loadGameHistory(true));
     if(b.dataset.game==="shop")run(loadShop);
     closeGameMenu();
