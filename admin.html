@@ -696,6 +696,14 @@ hr { border-top-color: var(--border); margin: 22px 0; }
   overflow-wrap: anywhere;
 }
 
+
+/* SESSION MANAGEMENT FILTERS */
+.session-filters{display:grid;grid-template-columns:1.3fr 1fr 1.2fr;gap:8px;margin:12px 0}
+.session-filters input,.session-filters select{min-width:0;width:100%;min-height:42px;padding:9px 11px;border:1px solid #ffffff24;border-radius:9px;background:#101a14;color:inherit;font:inherit}
+.session-toolbar{align-items:center;justify-content:space-between;margin-bottom:8px}
+#sessionCount{font-size:12px}
+@media(max-width:640px){.session-filters{grid-template-columns:1fr}.session-toolbar{align-items:stretch}.session-toolbar button{width:100%}}
+
 </style>
 </head>
 
@@ -936,7 +944,21 @@ hr { border-top-color: var(--border); margin: 22px 0; }
         Näet kaikkien käyttäjien aktiiviset pelisessiot. Voit lopettaa
         yksittäisen session ja palauttaa käyttämättömän pelisaldon käyttäjän lompakkoon.
       </p>
-      <button id="sessionsRefreshBtn" class="secondary">Päivitä sessiot</button>
+      <div class="session-filters">
+        <input id="sessionSearch" type="search" placeholder="Hae käyttäjää tai peliä…" aria-label="Hae pelisessioita">
+        <select id="sessionGameFilter" aria-label="Suodata pelin mukaan">
+          <option value="all">Kaikki pelit</option>
+        </select>
+        <select id="sessionBalanceFilter" aria-label="Suodata pelisaldon mukaan">
+          <option value="all">Kaikki saldot</option>
+          <option value="positive">Vain sessiot, joissa saldoa</option>
+          <option value="zero">Saldottomat sessiot</option>
+        </select>
+      </div>
+      <div class="row session-toolbar">
+        <button id="sessionsRefreshBtn" class="secondary">Päivitä sessiot</button>
+        <span id="sessionCount" class="muted" aria-live="polite">0 sessiota</span>
+      </div>
       <div id="sessionMsg" class="status hidden"></div>
       <div id="sessionList" class="session-list">
         <div class="muted">Avaa sessiolista lataamalla sessiot.</div>
@@ -1234,6 +1256,66 @@ async function closeUserGameSession(session, button, userId) {
 
 $("sessionsRefreshBtn").addEventListener("click", loadSessions);
 
+let allAdminSessions = [];
+
+$("sessionSearch").addEventListener("input", renderAdminSessions);
+$("sessionGameFilter").addEventListener("change", renderAdminSessions);
+$("sessionBalanceFilter").addEventListener("change", renderAdminSessions);
+
+function renderAdminSessions() {
+  const list = $("sessionList");
+  const query = $("sessionSearch").value.trim().toLocaleLowerCase("fi");
+  const game = $("sessionGameFilter").value;
+  const balanceMode = $("sessionBalanceFilter").value;
+  const filtered = allAdminSessions.filter(session => {
+    const haystack = [
+      session.display_name || "",
+      session.game || "",
+      session.detail || "",
+      session.user_id || ""
+    ].join(" ").toLocaleLowerCase("fi");
+    const balance = Number(session.balance || 0);
+    return (!query || haystack.includes(query)) &&
+      (game === "all" || session.game === game) &&
+      (balanceMode === "all" || (balanceMode === "positive" ? balance > 0 : balance <= 0));
+  });
+
+  list.innerHTML = "";
+  $("sessionCount").textContent = filtered.length + " / " + allAdminSessions.length + " sessiota";
+
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "muted";
+    empty.textContent = allAdminSessions.length
+      ? "Suodattimilla ei löytynyt sessioita."
+      : "Aktiivisia pelisessioita ei löytynyt.";
+    list.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(session => {
+    const item = document.createElement("div");
+    item.className = "session-item";
+    const info = document.createElement("div");
+    info.className = "session-info grow";
+    const title = document.createElement("strong");
+    title.textContent = (session.display_name || "Tuntematon käyttäjä") + " · " +
+      (session.game || "Tuntematon peli");
+    const meta = document.createElement("div");
+    meta.className = "session-meta";
+    meta.textContent = "Pelissä: " + formatNumber(session.balance) + " cr" +
+      " · Aloitettu: " + formatDate(session.created_at) +
+      (session.detail ? " · " + session.detail : "");
+    info.append(title, meta);
+    const closeBtn = document.createElement("button");
+    closeBtn.className = "danger";
+    closeBtn.textContent = "Lopeta sessio";
+    closeBtn.addEventListener("click", () => closeGameSession(session, closeBtn));
+    item.append(info, closeBtn);
+    list.appendChild(item);
+  });
+}
+
 async function loadSessions(silent = false) {
   if ($("sessionsRefreshBtn").disabled && !silent) return;
   const list = $("sessionList");
@@ -1251,50 +1333,27 @@ async function loadSessions(silent = false) {
 
   try {
     const data = await adminCall({ action: "sessions" });
-    const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+    allAdminSessions = Array.isArray(data.sessions) ? data.sessions : [];
 
-    list.innerHTML = "";
-
-    if (!sessions.length) {
-      message("sessionMsg", "Aktiivisia pelisessioita ei löytynyt.", "info");
-      return;
-    }
-
-    sessions.forEach(session => {
-      const item = document.createElement("div");
-      item.className = "session-item";
-
-      const info = document.createElement("div");
-      info.className = "session-info grow";
-
-      const title = document.createElement("strong");
-      title.textContent =
-        (session.display_name || "Tuntematon käyttäjä") + " · " +
-        (session.game || "Tuntematon peli");
-
-      const meta = document.createElement("div");
-      meta.className = "session-meta";
-      meta.textContent =
-        "Pelissä: " + formatNumber(session.balance) + " cr" +
-        " · Aloitettu: " + formatDate(session.created_at) +
-        (session.detail ? " · " + session.detail : "");
-
-      info.append(title, meta);
-
-      const closeBtn = document.createElement("button");
-      closeBtn.className = "danger";
-      closeBtn.textContent = "Lopeta sessio";
-
-      closeBtn.addEventListener("click", () => {
-        closeGameSession(session, closeBtn);
-      });
-
-      item.append(info, closeBtn);
-      list.appendChild(item);
+    const gameSelect = $("sessionGameFilter");
+    const selectedGame = gameSelect.value;
+    const games = [...new Set(allAdminSessions.map(s => s.game).filter(Boolean))]
+      .sort((a,b) => a.localeCompare(b, "fi"));
+    gameSelect.innerHTML = '<option value="all">Kaikki pelit</option>';
+    games.forEach(gameName => {
+      const option = document.createElement("option");
+      option.value = gameName;
+      option.textContent = gameName;
+      gameSelect.appendChild(option);
     });
+    gameSelect.value = games.includes(selectedGame) ? selectedGame : "all";
 
-    message("sessionMsg", "Aktiivisia sessioita: " + sessions.length, "ok");
-
+    renderAdminSessions();
+    if (!allAdminSessions.length) {
+      message("sessionMsg", "Aktiivisia pelisessioita ei löytynyt.", "info");
+    } else {
+      message("sessionMsg", "Aktiivisia sessioita: " + allAdminSessions.length, "ok");
+    }
   } catch (error) {
     if (!silent) {
       list.innerHTML = "";
