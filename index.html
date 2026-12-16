@@ -1592,7 +1592,7 @@ async function callRpc(name,args){
     if(data?.hit_mine)playSound("lose");else if(data?.last_result==="cashout")playSound("win");else playSound("bounce");
   }else if(name==="casino_keno_draw"||name==="casino_daily_lottery_draw"){
     if(Number(data?.payout)>0)playSound("win");else playSound("lose");
-  }else if(name==="casino_baccarat_play"||name==="casino_three_card_action"||name==="casino_video_poker_action"||name==="casino_dragon_tiger_play"){
+  }else if(name==="casino_baccarat_play"||name==="casino_three_card_action"||name==="casino_video_poker_action"||name==="casino_double_bonus_poker_action"||name==="casino_dragon_tiger_play"){
     if(data?.outcome==="win"||Number(data?.net)>0||Number(data?.payout)>0)playSound("win");
     else if(data?.outcome==="lose"||data?.result==="lose")playSound("lose");
   }else playSound("chip");
