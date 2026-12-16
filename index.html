@@ -407,6 +407,9 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 #keNumbers,.number-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));}
 .mines-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));}
 .plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:4px;max-width:100%;overflow-x:auto;}
+.plinko-board{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:220px;padding:12px 10px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#17613c,#0b281b 72%);}
+.plinko-board canvas{display:block;width:min(100%,720px);height:auto;max-height:460px;}
+.plinko-board span{font-size:12px;color:#d4e9d8;text-align:center;}
 
 
 /* Pelihistoria */
@@ -1224,7 +1227,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
     <section id="plinko" class="game hidden"><div class="panel">
       <div class="gamehead"><h2>Plinko</h2><div class="balance">Pelisaldo: <span id="plBalance">0</span></div></div>
       <div id="plBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="plBuyin" type="number" min="1" value="1000"></div><button id="plStart">Aloita peli</button></div>
-      <div id="plPlay" class="hidden"><div class="tablefelt"><div id="plBoard" class="notice">Pallo putoaa tappien välistä.</div><div class="plinko-slots" id="plSlots"></div><div class="notice" id="plResult">Valitse panos, rivit ja riski.</div></div>
+      <div id="plPlay" class="hidden"><div class="tablefelt"><div id="plBoard" class="notice plinko-board"><canvas id="plCanvas" width="720" height="460" aria-label="Animoitu Plinko-pallon pudotus"></canvas><span id="plBoardLabel">Pallo putoaa tappien välistä.</span></div><div class="plinko-slots" id="plSlots"></div><div class="notice" id="plResult">Valitse panos, rivit ja riski.</div></div>
       <div class="buybox" style="margin-top:12px"><div class="field"><label>Panos</label><input id="plBet" type="number" min="1" value="10"></div><div class="field"><label>Rivejä</label><select id="plRows"><option value="8">8</option><option value="12" selected>12</option><option value="16">16</option></select></div><div class="field"><label>Riski</label><select id="plRisk"><option value="low">Matala</option><option value="medium" selected>Keskitaso</option><option value="high">Korkea</option></select></div><button id="plDrop">Pudota pallo</button><button id="plCash" class="danger">Kotiuta</button></div></div>
     </div></section>
 
@@ -2572,7 +2575,57 @@ async function miReveal(i){const d=await callRpc("casino_mines_action",{p_sessio
 async function miTake(){const d=await callRpc("casino_mines_action",{p_session_id:sessions.mines,p_action:"cashout"});miApply(d);await wallet();}
 // PLINKO
 function plRenderSlots(rows,risk,hit){const root=$("plSlots");root.innerHTML="";let vals;if(rows===8)vals=risk==="low"?[5,2,1.5,1.2,1,1.2,1.5,2,5]:risk==="medium"?[12,3,1.5,.7,.4,.7,1.5,3,12]:[30,5,1,.3,.2,.3,1,5,30];else if(rows===12)vals=risk==="low"?[8,3,1.8,1.3,1.1,1,1,1,1,1.1,1.3,3,8]:risk==="medium"?[25,8,3,1,.5,.2,.2,.2,.2,.5,1,3,8]:[100,15,3,1,.3,.1,.1,.1,.1,.3,1,3,15];else vals=risk==="low"?[10,5,3,2,1.5,1.2,1.1,1,1,1,1.1,1.2,1.5,2,3,5,10]:risk==="medium"?[50,10,4,2,1,.5,.2,.1,.1,.1,.2,.5,1,2,4,10,50]:[1000,100,10,3,1,.3,.1,.05,.01,.05,.1,.3,1,3,10,100,1000];const scale=rows===8?(risk==="low"?0.7360774818401937:risk==="medium"?0.926829268292683:0.9983579638752053):rows===12?(risk==="low"?0.8908220965637232:risk==="medium"?2.421255677929189:2.926154308918634):(risk==="low"?0.8593307458302737:risk==="medium"?3.382512414295183:3.0982279262108676);vals=vals.map(v=>v*scale);vals.forEach((v,i)=>{const e=document.createElement("span");e.textContent="×"+Number(v.toFixed(2));if(i===hit)e.classList.add("hit");root.appendChild(e);});}
-async function plDrop(){const rows=Number($("plRows").value),risk=$("plRisk").value;const d=await callRpc("casino_plinko_drop",{p_session_id:sessions.plinko,p_bet:validAmount("plBet"),p_risk:risk,p_rows:rows});plRenderSlots(rows,risk,d.slot);$("plBoard").textContent=`Pallo päätyi lokeroon ${d.slot+1}/${rows+1} · kerroin ×${Number(d.multiplier).toFixed(2)}`;$("plResult").textContent=`${d.payout?"Maksu":"Ei voittoa"}: ${fmt(d.payout)} krediittiä · nettotulos ${d.net>=0?"+":""}${fmt(d.net)}`;setBalance("plinko",d.game_balance);await wallet();}
+function plDrawBoard(rows,progress,path){
+  const canvas=$("plCanvas"),ctx=canvas.getContext("2d"),w=720,top=34,gap=42,step=30;
+  const h=top+rows*step+48;canvas.width=w;canvas.height=h;
+  const cx=w/2,finished=Math.min(rows,Math.floor(progress)),fraction=progress-finished;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="#ffffff12";ctx.lineWidth=1;
+  for(let r=0;r<rows;r++){
+    const y=top+r*step;
+    for(let i=0;i<=r;i++){
+      const x=cx+(i-r/2)*gap;
+      ctx.beginPath();ctx.arc(x,y,5.2,0,Math.PI*2);
+      ctx.fillStyle="#e8d39a";ctx.shadowColor="#f4d58b88";ctx.shadowBlur=7;ctx.fill();ctx.shadowBlur=0;
+    }
+  }
+  const posAt=n=>({x:cx+(2*path.slice(0,n).filter(Boolean).length-n)*gap/2,y:top+n*step+8});
+  const p0={x:cx,y:top-18};
+  ctx.beginPath();ctx.moveTo(p0.x,p0.y);
+  for(let i=1;i<=finished;i++){const p=posAt(i);ctx.lineTo(p.x,p.y);}
+  if(finished<rows){const a=posAt(finished),b=posAt(finished+1);ctx.lineTo(a.x+(b.x-a.x)*fraction,a.y+(b.y-a.y)*fraction);}
+  ctx.strokeStyle="#8ce7b4";ctx.lineWidth=3;ctx.lineCap="round";ctx.shadowColor="#43f59b";ctx.shadowBlur=9;ctx.stroke();ctx.shadowBlur=0;
+  let ball;
+  if(finished>=rows)ball=posAt(rows);
+  else{const a=finished===0?p0:posAt(finished),b=posAt(finished+1);ball={x:a.x+(b.x-a.x)*fraction,y:a.y+(b.y-a.y)*fraction};}
+  const grad=ctx.createRadialGradient(ball.x-5,ball.y-6,2,ball.x,ball.y,13);
+  grad.addColorStop(0,"#ffffff");grad.addColorStop(.28,"#8edcff");grad.addColorStop(1,"#1479d4");
+  ctx.beginPath();ctx.arc(ball.x,ball.y,12,0,Math.PI*2);ctx.fillStyle=grad;ctx.shadowColor="#4db9ff";ctx.shadowBlur=20;ctx.fill();ctx.shadowBlur=0;
+}
+function plAnimate(rows,slot){
+  return new Promise(resolve=>{
+    const rights=Math.max(0,Math.min(rows,Number(slot)||0)),path=Array(rows).fill(false);
+    let remaining=rights;
+    for(let i=0;i<rows;i++){const left=rows-i;if(Math.random()<remaining/left){path[i]=true;remaining--;}}
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){plDrawBoard(rows,rows,path);resolve();return;}
+    const duration=1450,start=performance.now();
+    function frame(now){const progress=Math.min(rows,(now-start)/duration*rows);plDrawBoard(rows,progress,path);if(progress<rows)requestAnimationFrame(frame);else resolve();}
+    requestAnimationFrame(frame);
+  });
+}
+async function plDrop(){
+  const button=$("plDrop");if(button.disabled)return;button.disabled=true;
+  try{
+    const rows=Number($("plRows").value),risk=$("plRisk").value;
+    $("plBoardLabel").textContent="Pallo pomppii tappien välissä…";
+    const d=await callRpc("casino_plinko_drop",{p_session_id:sessions.plinko,p_bet:validAmount("plBet"),p_risk:risk,p_rows:rows});
+    await plAnimate(rows,d.slot);
+    plRenderSlots(rows,risk,d.slot);
+    $("plBoardLabel").textContent=`Pallo päätyi lokeroon ${d.slot+1}/${rows+1} · kerroin ×${Number(d.multiplier).toFixed(2)}`;
+    $("plResult").textContent=`${d.payout?"Maksu":"Ei voittoa"}: ${fmt(d.payout)} krediittiä · nettotulos ${d.net>=0?"+":""}${fmt(d.net)}`;
+    setBalance("plinko",d.game_balance);await wallet();
+  }finally{button.disabled=false;}
+}
 
 // DRAGON TIGER
 function dtRank(value){return ({1:"A",11:"J",12:"Q",13:"K"})[Number(value)]||String(value);}
