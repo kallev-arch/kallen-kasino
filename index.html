@@ -2578,7 +2578,7 @@ function plRenderSlots(rows,risk,hit){const root=$("plSlots");root.innerHTML="";
 function plDrawBoard(rows,progress,path){
   const canvas=$("plCanvas"),ctx=canvas.getContext("2d"),w=720,top=34,gap=42,step=30;
   const h=top+rows*step+48;canvas.width=w;canvas.height=h;
-  const cx=w/2,ballRadius=13,pegHitRadius=12;
+  const cx=w/2,ballRadius=10,pegHitRadius=6;
   ctx.clearRect(0,0,w,h);
   const peg=(r,i)=>({x:cx+(i-r/2)*gap,y:top+r*step});
   ctx.fillStyle="#e8d39a";ctx.shadowColor="#f4d58b88";ctx.shadowBlur=8;
@@ -2591,13 +2591,13 @@ function plDrawBoard(rows,progress,path){
   for(let r=0;r<rows;r++){
     const hit=peg(r,rights),goRight=!!path[r],direction=goRight?1:-1;
     // Pallon keskipiste osuu tapin yläkulman ulkoreunaan, ei tapin keskelle.
-    const contactOffset=(pegHitRadius+ballRadius+7)*Math.SQRT1_2;
+    const contactOffset=(pegHitRadius+ballRadius)*Math.SQRT1_2;
     points.push({x:hit.x-direction*contactOffset,y:hit.y-contactOffset,hit:true,direction});
     if(goRight)rights++;
     points.push({x:cx+(2*rights-(r+1))*gap/2,y:top+(r+1)*step+7});
   }
   const total=rows*2,at=Math.max(0,Math.min(total,progress*2));
-  const idx=Math.min(total-1,Math.floor(at)),t=at-idx;
+  const idx=Math.min(total-1,Math.floor(at)),rawT=at-idx,t=rawT*rawT*(3-2*rawT);
   const a=points[idx],b=points[idx+1];
   let ball;
   if(idx%2===0){
