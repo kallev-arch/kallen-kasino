@@ -2586,7 +2586,7 @@ function plDrawBoard(rows,progress,path){
     const p=peg(r,i);ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();
   }
   ctx.shadowBlur=0;
-  const points=[{x:cx,y:top-18}];
+  const points=[{x:cx,y:top-52}];
   let rights=0;
   for(let r=0;r<rows;r++){
     const hit=peg(r,rights),goRight=!!path[r],direction=goRight?1:-1;
