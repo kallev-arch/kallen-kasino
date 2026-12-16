@@ -1645,7 +1645,7 @@ async function loadAchievements(){
     const title=document.createElement("div");title.className="achievement-title";title.textContent=item.title;
     const desc=document.createElement("div");desc.className="muted";desc.textContent=item.description;
     const progress=document.createElement("div");progress.className="achievement-meta";
-    progress.textContent=fmt(item.progress)+" / "+fmt(item.target)+" · Palkinto: "+item.reward;
+    progress.textContent=fmt(item.progress)+" / "+fmt(item.target)+" suoritettu";
     const bar=document.createElement("div");bar.className="achievement-progress";
     const fill=document.createElement("span");fill.style.width=Math.min(100,Number(item.progress)/Math.max(1,Number(item.target))*100)+"%";bar.appendChild(fill);
     body.append(title,desc,progress,bar);
