@@ -2606,7 +2606,7 @@ function plAnimate(rows,slot){
       const slotWidth=w/(rows+1),gap=slotWidth;
       const h=top+rows*step+48,cx=w/2,slotCount=rows+1;
       const targetSlot=Math.max(0,Math.min(rows,Number(slot)||0));
-      const slotWidth=w/slotCount,targetX=(targetSlot+.5)*slotWidth;
+      const targetX=(targetSlot+.5)*slotWidth;
       const path=Array(rows).fill(false);
       let rights=targetSlot;
       for(let r=0;r<rows;r++){const left=rows-r;if(Math.random()<rights/left){path[r]=true;rights--;}}
