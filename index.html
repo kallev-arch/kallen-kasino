@@ -3917,14 +3917,23 @@ async function checkPlayerSession() {
 
 function startSessionGuard() {
   clearInterval(sessionGuardTimer);
+  sessionGuardTimer = null;
+
+  // Älä tee taustapollauksia, kun kasino ei ole näkyvissä.
+  if (document.visibilityState !== "visible") return;
 
   checkPlayerSession();
-
-  sessionGuardTimer = setInterval(
-    checkPlayerSession,
-    2000
-  );
+  sessionGuardTimer = setInterval(checkPlayerSession, 2000);
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    startSessionGuard();
+  } else {
+    clearInterval(sessionGuardTimer);
+    sessionGuardTimer = null;
+  }
+});
 
 db.auth.onAuthStateChange((_event, session) => {
   if (session) {
