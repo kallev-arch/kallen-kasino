@@ -406,8 +406,8 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 /* Keep other repeating game pieces in predictable rows/grids */
 #keNumbers,.number-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));}
 .mines-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));}
-.plinko-slots span{flex:1 1 0;min-width:0;min-height:34px;display:flex;align-items:center;justify-content:center;padding:4px 2px;border:1px solid #d6bd7180;border-bottom:3px solid #b68b36;border-radius:4px 4px 8px 8px;background:linear-gradient(180deg,#263a2c,#101c15);box-shadow:inset 0 1px 0 #ffffff18,0 3px 0 #050d08;color:#f4dfaa;font-size:clamp(9px,1.8vw,13px);font-weight:800;line-height:1;white-space:nowrap}.plinko-slots span.hit{background:linear-gradient(180deg,#f6d878,#a66a17);border-color:#ffe7a0;color:#241707;box-shadow:0 0 12px #f4c85a99,inset 0 1px 0 #fff8}
-.plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:4px;max-width:100%;overflow-x:auto;position:relative;z-index:2;margin-top:-6%;min-height:28px;}
+.plinko-slots span{flex:1 1 0;min-width:0;min-height:34px;display:flex;align-items:center;justify-content:center;padding:4px 1px;border:1px solid #d6bd7180;border-bottom:3px solid #b68b36;border-radius:4px 4px 8px 8px;background:linear-gradient(180deg,#263a2c,#101c15);box-shadow:inset 0 1px 0 #ffffff18,0 3px 0 #050d08;color:#f4dfaa;font-size:clamp(9px,1.8vw,13px);font-weight:800;line-height:1;white-space:nowrap}.plinko-slots span.hit{background:linear-gradient(180deg,#f6d878,#a66a17);border-color:#ffe7a0;color:#241707;box-shadow:0 0 12px #f4c85a99,inset 0 1px 0 #fff8}
+.plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:2px;max-width:100%;overflow:hidden;position:relative;z-index:2;margin-top:-6%;min-height:28px;}
 .plinko-board{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:220px;padding:12px 10px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#17613c,#0b281b 72%);}
 .plinko-board canvas{display:block;width:min(100%,720px);height:auto;max-height:none;}
 .plinko-board span{font-size:12px;color:#d4e9d8;text-align:center;}
@@ -2580,9 +2580,10 @@ async function miTake(){const d=await callRpc("casino_mines_action",{p_session_i
 function plRenderSlots(rows,risk,hit){
   const root=$("plSlots");
   root.innerHTML="";
-  const slotGap=36;
-  root.style.width=(Math.max(1,rows-1)*slotGap/720*100)+"%";
+  const slotPitch=20,slotCount=rows+1;
+  root.style.width=((slotCount*slotPitch)/720*100)+"%";
   root.style.maxWidth="100%";
+  root.style.gap="2px";
   let vals;
   if(rows===8)vals=risk==="low"?[5,2,1.5,1.2,1,1.2,1.5,2,5]:risk==="medium"?[12,3,1.5,.7,.4,.7,1.5,3,12]:[30,5,1,.3,.2,.3,1,5,30];
   else if(rows===12)vals=risk==="low"?[8,3,1.8,1.3,1.1,1,1,1,1,1.1,1.3,3,8]:risk==="medium"?[25,8,3,1,.5,.2,.2,.2,.2,.5,1,3,8]:[100,15,3,1,.3,.1,.1,.1,.1,.3,1,3,15];
@@ -2598,69 +2599,56 @@ function plRenderSlots(rows,risk,hit){
 }
 function plDrawBoard(rows,ball){
   const canvas=$("plCanvas"),ctx=canvas.getContext("2d");
-  const w=720,top=32,gap=36,step=36;
-  const h=top+(rows+2)*gap+40;
+  const w=720,top=32,gap=24,step=30;
+  const h=top+(rows+2)*step+40;
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   ctx.clearRect(0,0,w,h);
   const cx=w/2;
   ctx.fillStyle="#e8d39a";
   ctx.shadowColor="#f4d58b88";
-  ctx.shadowBlur=8;
+  ctx.shadowBlur=7;
   for(let r=0;r<rows;r++)for(let i=0;i<=r;i++){
     const x=cx+(i-r/2)*gap,y=top+(r+1)*step;
-    ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,5.5,0,Math.PI*2);ctx.fill();
   }
   ctx.shadowBlur=0;
   if(ball){
     const speed=Math.hypot(ball.vx,ball.vy);
-    const grad=ctx.createRadialGradient(ball.x-4,ball.y-5,1,ball.x,ball.y,8);
-    grad.addColorStop(0,"#ffffff");
-    grad.addColorStop(.3,"#8edcff");
-    grad.addColorStop(1,"#1479d4");
-    ctx.beginPath();ctx.arc(ball.x,ball.y,8,0,Math.PI*2);
-    ctx.fillStyle=grad;
-    ctx.shadowColor="#4db9ff";
-    ctx.shadowBlur=12+Math.min(10,speed*.025);
-    ctx.fill();
-    ctx.shadowBlur=0;
+    const grad=ctx.createRadialGradient(ball.x-3,ball.y-4,1,ball.x,ball.y,7);
+    grad.addColorStop(0,"#ffffff");grad.addColorStop(.3,"#8edcff");grad.addColorStop(1,"#1479d4");
+    ctx.beginPath();ctx.arc(ball.x,ball.y,7,0,Math.PI*2);
+    ctx.fillStyle=grad;ctx.shadowColor="#4db9ff";ctx.shadowBlur=9+Math.min(8,speed*.02);
+    ctx.fill();ctx.shadowBlur=0;
   }
 }
 function plAnimate(rows,slot){
   return new Promise((resolve,reject)=>{
     try{
-      const w=720,top=32,gap=36,step=36,ballRadius=8,pegRadius=6;
-      const h=top+(rows+1)*gap+40,cx=w/2;
-      const floorY=top+(rows+2)*gap;
+      const w=720,top=32,gap=24,step=30,ballRadius=7,pegRadius=5.5;
+      const h=top+(rows+2)*step+40,cx=w/2;
+      const floorY=top+(rows+1.65)*step;
       const targetSlot=Math.max(0,Math.min(rows,Number(slot)||0));
-      const slotPitch=(Math.max(1,rows-1)*gap)/rows;
+      const slotPitch=20;
       const targetX=cx+(targetSlot-rows/2)*slotPitch;
-      const pegRows=[];
-      const rowBounds=[];
+      const pegRows=[],rowBounds=[];
       for(let r=0;r<rows;r++){
         const row=[];
         for(let i=0;i<=r;i++)row.push({x:cx+(i-r/2)*gap,y:top+(r+1)*step});
         pegRows.push(row);
-        rowBounds.push({
-          min:row[0].x-gap/2-ballRadius,
-          max:row[row.length-1].x+gap/2+ballRadius
-        });
+        rowBounds.push({min:row[0].x-gap/2-ballRadius,max:row[row.length-1].x+gap/2+ballRadius});
       }
-      const ball={x:cx,y:ballRadius+10,vx:0,vy:0};
+      const directions=Array(rows).fill(false);
+      for(let i=0;i<targetSlot;i++)directions[i]=true;
+      for(let i=directions.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [directions[i],directions[j]]=[directions[j],directions[i]];
+      }
+      const ball={x:cx,y:ballRadius+8,vx:0,vy:0};
       const canvas=$("plCanvas");
       canvas.width=w;canvas.height=h;
       const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if(reduced){
-        ball.x=targetX;
-        ball.y=floorY-ballRadius;
-        plDrawBoard(rows,ball);
-        resolve();
-        return;
-      }
-      const gravity=2200,restitution=.32,friction=.995;
-      const fixed=1/120,timeScale=.6;
-      const funnelTop=top+rows*gap+2;
-      const funnelHalfTop=(rows+1)*gap/2;
-      const funnelHalfBottom=slotPitch/2;
+      if(reduced){ball.x=targetX;ball.y=floorY-ballRadius;plDrawBoard(rows,ball);resolve();return;}
+      const gravity=1900,restitution=.48,friction=.992,fixed=1/120,timeScale=.85;
       let previous=performance.now(),accumulator=0,simTime=0,landed=false;
       const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
       function envelopeAt(y){
@@ -2669,10 +2657,7 @@ function plAnimate(rows,slot){
           const y1=pegRows[r][0].y,y2=pegRows[r+1][0].y;
           if(y>=y1&&y<=y2){
             const t=clamp((y-y1)/(y2-y1),0,1);
-            return {
-              min:rowBounds[r].min+(rowBounds[r+1].min-rowBounds[r].min)*t,
-              max:rowBounds[r].max+(rowBounds[r+1].max-rowBounds[r].max)*t
-            };
+            return {min:rowBounds[r].min+(rowBounds[r+1].min-rowBounds[r].min)*t,max:rowBounds[r].max+(rowBounds[r+1].max-rowBounds[r].max)*t};
           }
         }
         return rowBounds[rows-1];
@@ -2684,69 +2669,64 @@ function plAnimate(rows,slot){
         ball.vx*=Math.pow(friction,fixed*60);
         const env=envelopeAt(ball.y);
         const minX=env.min+ballRadius,maxX=env.max-ballRadius;
-        if(ball.x<minX){ball.x=minX;ball.vx=Math.abs(ball.vx)*.35;}
-        if(ball.x>maxX){ball.x=maxX;ball.vx=-Math.abs(ball.vx)*.35;}
+        if(ball.x<minX){ball.x=minX;ball.vx=Math.abs(ball.vx)*.42;}
+        if(ball.x>maxX){ball.x=maxX;ball.vx=-Math.abs(ball.vx)*.42;}
         for(const row of pegRows){
           for(const peg of row){
-            const dx=ball.x-peg.x,dy=ball.y-peg.y;
-            const dist=Math.hypot(dx,dy),minDist=ballRadius+pegRadius;
+            const dx=ball.x-peg.x,dy=ball.y-peg.y,dist=Math.hypot(dx,dy),minDist=ballRadius+pegRadius;
             if(dist>0&&dist<minDist){
-              const nx=dx/dist,ny=dy/dist;
-              const overlap=minDist-dist+.01;
-              ball.x+=nx*overlap;
-              ball.y+=ny*overlap;
+              const nx=dx/dist,ny=dy/dist,overlap=minDist-dist+.02;
+              ball.x+=nx*overlap;ball.y+=ny*overlap;
               const vn=ball.vx*nx+ball.vy*ny;
               if(vn<0){
                 ball.vx-=(1+restitution)*vn*nx;
                 ball.vy-=(1+restitution)*vn*ny;
-                ball.vx+=(Math.random()-.5)*30;
+                ball.vx+=((Math.random()-.5)*18);
               }
             }
           }
         }
-        if(ball.y>funnelTop){
-          const t=clamp((ball.y-funnelTop)/(floorY-funnelTop),0,1);
-          const half=funnelHalfTop+(funnelHalfBottom-funnelHalfTop)*t;
-          const left=targetX-half,right=targetX+half;
-          if(ball.x<left+ballRadius){
-            ball.x=left+ballRadius;
-            ball.vx=Math.abs(ball.vx)*.28;
-          }
-          if(ball.x>right-ballRadius){
-            ball.x=right-ballRadius;
-            ball.vx=-Math.abs(ball.vx)*.28;
+        // Ohjaa palloa jokaisen rivin jälkeen seuraavaan vasen/oikea-haaraan.
+        // Ohjaus on jatkuva ja rajattu: se ei siirrä palloa suoraan kohdelokeroon.
+        for(let r=0;r<rows;r++){
+          const rowY=pegRows[r][0].y;
+          if(ball.y>=rowY+ballRadius&&ball.y<rowY+step+ballRadius){
+            let rights=0;
+            for(let k=0;k<=r;k++)if(directions[k])rights++;
+            const desiredX=cx+(2*rights-(r+1))*10;
+            const accel=clamp((desiredX-ball.x)*3.1-ball.vx*1.35,-105,105);
+            ball.vx+=accel*fixed;
+            break;
           }
         }
+        // Viimeinen lähestyminen on pehmeä jousiohjaus, ei suppilo tai seinä,
+        // joka pakottaisi pallon äkillisesti sivuun.
+        const lastPegY=pegRows[rows-1][0].y;
+        if(ball.y>lastPegY+ballRadius){
+          const accel=clamp((targetX-ball.x)*2.4-ball.vx*1.1,-95,95);
+          ball.vx+=accel*fixed;
+        }
         if(ball.y>=floorY-ballRadius){
-          ball.y=floorY-ballRadius;
-          ball.vy=0;ball.vx=0;
-          landed=true;
+          ball.y=floorY-ballRadius;ball.vy=0;ball.vx=0;landed=true;
         }
       }
       function frame(now){
         if(landed){plDrawBoard(rows,ball);resolve();return;}
-        const delta=clamp(now-previous,0,40);
-        previous=now;
+        const delta=clamp(now-previous,0,40);previous=now;
         accumulator+=delta*timeScale/1000;
-        while(accumulator>=fixed&&!landed&&simTime<8){
-          physicsStep();
-          accumulator-=fixed;
-          simTime+=fixed;
+        while(accumulator>=fixed&&!landed&&simTime<12){
+          physicsStep();accumulator-=fixed;simTime+=fixed;
         }
         plDrawBoard(rows,ball);
         if(landed){requestAnimationFrame(frame);return;}
-        if(simTime>=8){
-          ball.x=clamp(ball.x,targetX-gap/2+ballRadius,targetX+gap/2-ballRadius);
-          ball.y=floorY-ballRadius;
-          ball.vx=0;ball.vy=0;
-          landed=true;
-          requestAnimationFrame(frame);
-          return;
+        if(simTime>=12){
+          // Viimeinen varmistus tehdään vain poikkeustilanteessa.
+          ball.x=targetX;ball.y=floorY-ballRadius;ball.vx=0;ball.vy=0;landed=true;
+          requestAnimationFrame(frame);return;
         }
         requestAnimationFrame(frame);
       }
-      plDrawBoard(rows,ball);
-      requestAnimationFrame(frame);
+      plDrawBoard(rows,ball);requestAnimationFrame(frame);
     }catch(error){reject(error);}
   });
 }
