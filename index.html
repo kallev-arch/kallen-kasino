@@ -2602,7 +2602,8 @@ function plAnimate(rows,slot){
     try{
       if(!window.Matter)throw new Error("Plinko-fysiikkamoottorin lataus epäonnistui. Päivitä sivu ja yritä uudelleen.");
       const {Engine,Bodies,Body,Composite}=Matter;
-      const w=720,top=34,step=30,gap=42,ballRadius=8;
+      const w=720,top=34,step=30,ballRadius=8;
+      const slotWidth=w/(rows+1),gap=slotWidth;
       const h=top+rows*step+48,cx=w/2,slotCount=rows+1;
       const targetSlot=Math.max(0,Math.min(rows,Number(slot)||0));
       const slotWidth=w/slotCount,targetX=(targetSlot+.5)*slotWidth;
