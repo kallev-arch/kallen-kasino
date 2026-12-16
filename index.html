@@ -406,7 +406,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 /* Keep other repeating game pieces in predictable rows/grids */
 #keNumbers,.number-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));}
 .mines-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));}
-.plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:4px;max-width:100%;overflow-x:auto;}
+.plinko-slots{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:4px;max-width:100%;overflow-x:auto;position:relative;z-index:2;margin-top:-43px;min-height:28px;}
 .plinko-board{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:220px;padding:12px 10px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#17613c,#0b281b 72%);}
 .plinko-board canvas{display:block;width:min(100%,720px);height:auto;max-height:460px;}
 .plinko-board span{font-size:12px;color:#d4e9d8;text-align:center;}
@@ -1227,7 +1227,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
     <section id="plinko" class="game hidden"><div class="panel">
       <div class="gamehead"><h2>Plinko</h2><div class="balance">Pelisaldo: <span id="plBalance">0</span></div></div>
       <div id="plBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="plBuyin" type="number" min="1" value="1000"></div><button id="plStart">Aloita peli</button></div>
-      <div id="plPlay" class="hidden"><div class="tablefelt"><div id="plBoard" class="notice plinko-board"><canvas id="plCanvas" width="720" height="460" aria-label="Animoitu Plinko-pallon pudotus"></canvas><span id="plBoardLabel">Pallo putoaa tappien välistä.</span></div><div class="plinko-slots" id="plSlots"></div><div class="notice" id="plResult">Valitse panos, rivit ja riski.</div></div>
+      <div id="plPlay" class="hidden"><div class="tablefelt"><div id="plBoard" class="notice plinko-board"><canvas id="plCanvas" width="720" height="460" aria-label="Animoitu Plinko-pallon pudotus"></canvas><div class="plinko-slots" id="plSlots"></div><span id="plBoardLabel">Pallo putoaa tappien välistä.</span></div><div class="notice" id="plResult">Valitse panos, rivit ja riski.</div></div>
       <div class="buybox" style="margin-top:12px"><div class="field"><label>Panos</label><input id="plBet" type="number" min="1" value="10"></div><div class="field"><label>Rivejä</label><select id="plRows"><option value="8">8</option><option value="12" selected>12</option><option value="16">16</option></select></div><div class="field"><label>Riski</label><select id="plRisk"><option value="low">Matala</option><option value="medium" selected>Keskitaso</option><option value="high">Korkea</option></select></div><button id="plDrop">Pudota pallo</button><button id="plCash" class="danger">Kotiuta</button></div></div>
     </div></section>
 
@@ -2578,44 +2578,39 @@ function plRenderSlots(rows,risk,hit){const root=$("plSlots");root.innerHTML="";
 function plDrawBoard(rows,progress,path){
   const canvas=$("plCanvas"),ctx=canvas.getContext("2d"),w=720,top=34,gap=42,step=30;
   const h=top+rows*step+48;canvas.width=w;canvas.height=h;
-  const cx=w/2,finished=Math.min(rows,Math.floor(progress)),fraction=progress-finished;
+  const cx=w/2;
   ctx.clearRect(0,0,w,h);
-  ctx.strokeStyle="#ffffff12";ctx.lineWidth=1;
+  const peg=(r,i)=>({x:cx+(i-r/2)*gap,y:top+r*step});
+  ctx.fillStyle="#e8d39a";ctx.shadowColor="#f4d58b88";ctx.shadowBlur=7;
+  for(let r=0;r<rows;r++)for(let i=0;i<=r;i++){const p=peg(r,i);ctx.beginPath();ctx.arc(p.x,p.y,5.2,0,Math.PI*2);ctx.fill();}
+  ctx.shadowBlur=0;
+  const points=[{x:cx,y:top-18}];
+  let rights=0;
   for(let r=0;r<rows;r++){
-    const y=top+r*step;
-    for(let i=0;i<=r;i++){
-      const x=cx+(i-r/2)*gap;
-      ctx.beginPath();ctx.arc(x,y,5.2,0,Math.PI*2);
-      ctx.fillStyle="#e8d39a";ctx.shadowColor="#f4d58b88";ctx.shadowBlur=7;ctx.fill();ctx.shadowBlur=0;
-    }
+    const hit=peg(r,rights);
+    points.push({x:hit.x,y:hit.y-10,hit:true});
+    if(path[r])rights++;
+    points.push({x:cx+(2*rights-(r+1))*gap/2,y:top+(r+1)*step+7});
   }
-  const posAt=n=>({x:cx+(2*path.slice(0,n).filter(Boolean).length-n)*gap/2,y:top+n*step+8});
-  const p0={x:cx,y:top-18};
-  const segment=(n,t)=>{
-    const a=n===0?p0:posAt(n),b=posAt(n+1),dx=b.x-a.x;
-    const bend=(n%2===0?1:-1)*Math.min(11,Math.abs(dx)*.42);
-    const control={x:(a.x+b.x)/2+bend,y:(a.y+b.y)/2-12};
+  const total=rows*2,at=Math.max(0,Math.min(total,progress*2));
+  const idx=Math.min(total-1,Math.floor(at)),t=at-idx;
+  const a=points[idx],b=points[idx+1];
+  let ball;
+  if(idx%2===0){
     const u=1-t;
-    return {x:u*u*a.x+2*u*t*control.x+t*t*b.x,y:u*u*a.y+2*u*t*control.y+t*t*b.y};
-  };
-  ctx.beginPath();ctx.moveTo(p0.x,p0.y);
-  for(let n=0;n<finished;n++){
-    const a=posAt(n),b=posAt(n+1),c=segment(n,.5);
-    ctx.quadraticCurveTo(c.x*2-(a.x+b.x)/2,c.y*2-(a.y+b.y)/2,b.x,b.y);
+    ball={x:u*u*a.x+2*u*t*((a.x+b.x)/2)+t*t*b.x,y:u*u*a.y+2*u*t*(a.y-8)+t*t*b.y};
+  }else{
+    const u=1-t,arc=Math.sin(Math.PI*t)*12;
+    ball={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t-arc};
   }
-  if(finished<rows){
-    const a=finished===0?p0:posAt(finished),b=posAt(finished+1);
-    const c=segment(finished,.5),control={x:c.x*2-(a.x+b.x)/2,y:c.y*2-(a.y+b.y)/2};
-    const t=fraction,u=1-t;
-    const end={x:u*u*a.x+2*u*t*control.x+t*t*b.x,y:u*u*a.y+2*u*t*control.y+t*t*b.y};
-    const partialControl={x:a.x+(control.x-a.x)*t,y:a.y+(control.y-a.y)*t};
-    ctx.quadraticCurveTo(partialControl.x,partialControl.y,end.x,end.y);
+  ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
+  for(let i=1;i<points.length;i++){
+    const p=points[i];ctx.lineTo(p.x,p.y);
   }
-  ctx.strokeStyle="#8ce7b4";ctx.lineWidth=3;ctx.lineCap="round";ctx.shadowColor="#43f59b";ctx.shadowBlur=9;ctx.stroke();ctx.shadowBlur=0;
-  const ball=finished>=rows?posAt(rows):segment(finished,fraction);
+  ctx.strokeStyle="#8ce7b477";ctx.lineWidth=2;ctx.lineCap="round";ctx.stroke();
   const grad=ctx.createRadialGradient(ball.x-5,ball.y-6,2,ball.x,ball.y,13);
   grad.addColorStop(0,"#ffffff");grad.addColorStop(.28,"#8edcff");grad.addColorStop(1,"#1479d4");
-  ctx.beginPath();ctx.arc(ball.x,ball.y,12,0,Math.PI*2);ctx.fillStyle=grad;ctx.shadowColor="#4db9ff";ctx.shadowBlur=20;ctx.fill();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(ball.x,ball.y,11,0,Math.PI*2);ctx.fillStyle=grad;ctx.shadowColor="#4db9ff";ctx.shadowBlur=20;ctx.fill();ctx.shadowBlur=0;
 }
 function plAnimate(rows,slot){
   return new Promise(resolve=>{
