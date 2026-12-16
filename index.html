@@ -2634,13 +2634,12 @@ function plAnimate(rows,slot){
       canvas.width=w;canvas.height=h;
       const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const duration=reduced?0:4600,start=performance.now();
-      let previous=start,elapsed=0,finished=false;
+      let previous=start,finished=false;
       function frame(now){
         if(finished)return;
         const wallElapsed=now-start;
         const delta=Math.min(33,Math.max(1,now-previous));previous=now;
         if(!reduced){
-          elapsed+=delta;
           // Kevyt sivuttaisvoima vasta alaosassa: lopputulos pysyy palvelimen määräämässä lokerossa.
           const progress=Math.max(0,Math.min(1,(ball.position.y-funnelTop)/(funnelBottom-funnelTop)));
           if(progress>0){
@@ -2648,7 +2647,7 @@ function plAnimate(rows,slot){
             const force=Math.max(-.000075,Math.min(.000075,dx*.00000042*progress));
             Body.applyForce(ball,ball.position,{x:force,y:0});
           }
-          Engine.update(engine,16.666);
+          Engine.update(engine,delta);
         }else{
           Body.setPosition(ball,{x:targetX,y:h-18});
         }
