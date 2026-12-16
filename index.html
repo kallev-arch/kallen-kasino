@@ -790,6 +790,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="craps">🎲 Craps</button>
         <button type="button" data-game="threecard">♣ Three Card Poker</button>
         <button type="button" data-game="video_poker">🃏 Video Poker</button>
+        <button type="button" data-game="double_bonus_poker">🂡 Double Bonus Poker</button>
         <button type="button" data-game="sicbo">🎲 Sic Bo</button>
         <button type="button" data-game="keno">🔢 Keno</button>
         <button type="button" data-game="big_wheel">🎡 Big Six Wheel</button>
@@ -1266,6 +1267,52 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
           </div>
         </div>
       </div>
+    </sect
+
+<section id="double_bonus_poker" class="game hidden">
+      <div class="panel">
+        <div class="gamehead">
+          <h2>Double Bonus Poker</h2>
+          <div class="balance">Pelisaldo: <span id="dbpBalance">0</span></div>
+        </div>
+
+        <div id="dbpBuy" class="buybox">
+          <div class="field">
+            <label>Buy-in (krediittiä)</label>
+            <input id="dbpBuyin" type="number" min="1" value="1000">
+          </div>
+          <button id="dbpStart">Aloita peli</button>
+        </div>
+
+        <div id="dbpPlay" class="hidden">
+          <div class="tablefelt">
+            <h3>Sinun korttisi</h3>
+            <p class="muted">Jaa kortit ja valitse pidettävät kortit. Neloset maksavat arvon mukaan.</p>
+            <div id="dbpCards" class="cards"></div>
+            <div id="dbpResult" class="notice">Aloita jakamalla kortit.</div>
+          </div>
+
+          <div class="statgrid">
+            <div class="stat"><small>Panos</small><b id="dbpBetDisplay">0</b></div>
+            <div class="stat"><small>Käsi / kerroin</small><b id="dbpMultiplier">—</b></div>
+            <div class="stat"><small>Voittomaksu</small><b id="dbpPayout">0</b></div>
+          </div>
+
+          <div class="buybox">
+            <div class="field">
+              <label>Panos</label>
+              <input id="dbpBet" type="number" min="1" value="10">
+            </div>
+            <button id="dbpDeal">Jaa kortit</button>
+            <button id="dbpDraw" class="gold" disabled>Vaihda kortit</button>
+            <button id="dbpCash" class="danger">Kotiuta</button>
+          </div>
+
+          <div class="log" style="margin-top:12px">
+            Royal Flush ×250 · Straight Flush ×50 · Neljä ässää ×160 · Neljä 2–4 ×80 · Neljä 5–K ×50 · Full House ×10 · Flush ×6 · Straight ×4 · Kolmoset ×3 · Kaksi paria ×1 · Jätkäpari+ ×1
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- SIC BO -->
@@ -1480,6 +1527,12 @@ let vpPhase="ready";
 let vpBet=0;
 let vpBalance=0;
 
+let dbpCards=[];
+let dbpHeld=[];
+let dbpRenderedCards=[];
+let dbpPhase="ready";
+let dbpBet=0;
+
 const games=[
   "blackjack",
   "poker",
@@ -1494,6 +1547,7 @@ const games=[
   "craps",
   "threecard",
   "video_poker",
+  "double_bonus_poker",
   "sicbo",
   "keno",
   "big_wheel",
@@ -2019,6 +2073,13 @@ async function startGeneric(game,buyin){
 
   if(game==="crash"||game==="rocket_launch"){clearInterval(crashTimers[game]);crashTimers[game]=null;crashRounds[game]=null;}
 
+  if(game==="double_bonus_poker"){
+    dbpCards=[]; dbpHeld=[]; dbpRenderedCards=[]; dbpPhase="ready"; dbpBet=0;
+    $("dbpCards").innerHTML=""; $("dbpResult").textContent="Aloita jakamalla kortit.";
+    $("dbpBetDisplay").textContent="0"; $("dbpMultiplier").textContent="—"; $("dbpPayout").textContent="0";
+    $("dbpDeal").disabled=false; $("dbpDraw").disabled=true; $("dbpBet").disabled=false;
+  }
+
   if(game==="video_poker"){
     vpCards=[];
     vpHeld=[];
@@ -2075,6 +2136,7 @@ function showGameSession(game,on){
     craps:"cp",
     three_card_poker:"tp",
     video_poker:"vp",
+    double_bonus_poker:"dbp",
     sicbo:"sb",
     keno:"ke",
     big_wheel:"bw",
@@ -2126,6 +2188,10 @@ async function cashGeneric(game){
   }
 
   if(game==="crash"||game==="rocket_launch"){clearInterval(crashTimers[game]);crashTimers[game]=null;crashRounds[game]=null;}
+
+  if(game==="double_bonus_poker"){
+    dbpCards=[]; dbpHeld=[]; dbpPhase="ready"; dbpBet=0; $("dbpCards").innerHTML="";
+  }
 
   if(game==="video_poker"){
     vpCards=[];
@@ -2760,6 +2826,55 @@ function vpRender(d){
   }
 }
 
+function dbpRender(d){
+  if(d.game_balance!==undefined)setBalance("double_bonus_poker",Number(d.game_balance));
+  if(d.cards)dbpCards=d.cards;
+  if(d.bet!==undefined)dbpBet=Number(d.bet);
+  dbpPhase=d.phase;
+  const previous=dbpRenderedCards.slice();
+  $("dbpCards").innerHTML="";
+  dbpCards.forEach((c,i)=>{
+    const rank=({11:"J",12:"Q",13:"K",14:"A"})[c.r]||c.r;
+    const suit=({s:"♠",h:"♥",d:"♦",c:"♣"})[c.s]||c.s;
+    const el=document.createElement("div");
+    el.className="card"+((c.s==="h"||c.s==="d")?" red":"")+(dbpHeld.includes(i)?" held":"");
+    el.textContent=rank+suit;
+    if(previous[i]!==String(c.r)+":"+c.s){el.classList.add("deal-in");el.style.setProperty("--deal-index",i);}
+    const wrap=document.createElement("div");wrap.style.display="flex";wrap.style.flexDirection="column";wrap.style.alignItems="center";
+    const label=document.createElement("div");label.className="vp-card-label";label.textContent=dbpHeld.includes(i)?"PIDÄ":"";
+    el.onclick=()=>{
+      if(dbpPhase!=="draw")return;
+      dbpHeld=dbpHeld.includes(i)?dbpHeld.filter(x=>x!==i):[...dbpHeld,i];
+      dbpRender({phase:"draw",game_balance:Number($("dbpBalance").textContent.replace(/[^0-9]/g,""))||0,cards:dbpCards,bet:dbpBet});
+    };
+    wrap.append(el,label);$("dbpCards").appendChild(wrap);
+  });
+  dbpRenderedCards=dbpCards.map(c=>String(c.r)+":"+c.s);
+  $("dbpBetDisplay").textContent=fmt(dbpBet);
+  $("dbpDeal").disabled=dbpPhase==="draw";$("dbpDraw").disabled=dbpPhase!=="draw";$("dbpBet").disabled=dbpPhase==="draw";
+  if(d.phase==="draw"){$("dbpResult").textContent="Valitse pidettävät kortit napsauttamalla niitä."; $("dbpMultiplier").textContent="—";$("dbpPayout").textContent="0";}
+  if(d.phase==="complete"){
+    $("dbpResult").textContent=d.multiplier>0?"VOITTO! "+d.label+" · kerroin ×"+d.multiplier:"Ei voittoa tällä kertaa.";
+    $("dbpMultiplier").textContent=d.multiplier>0?"×"+d.multiplier:"0";$("dbpPayout").textContent=fmt(d.payout);dbpHeld=[];
+  }
+}
+async function dbpStart(){
+  await startGeneric("double_bonus_poker",validAmount("dbpBuyin"));
+  dbpCards=[];dbpHeld=[];dbpRenderedCards=[];dbpPhase="ready";dbpBet=0;
+  $("dbpCards").innerHTML="";$("dbpResult").textContent="Aloita jakamalla kortit.";$("dbpMultiplier").textContent="—";$("dbpPayout").textContent="0";
+}
+async function dbpDeal(){
+  if(!sessions.double_bonus_poker)throw new Error("Double Bonus Poker -pelisessiota ei löydy.");
+  const bet=validAmount("dbpBet");
+  const d=await callRpc("casino_double_bonus_poker_action",{p_session_id:sessions.double_bonus_poker,p_action:"deal",p_bet:bet,p_hold:[]});
+  dbpHeld=[];dbpRender(d);await wallet();
+}
+async function dbpDraw(){
+  if(dbpPhase!=="draw")throw new Error("Jaa ensin viisi korttia.");
+  const d=await callRpc("casino_double_bonus_poker_action",{p_session_id:sessions.double_bonus_poker,p_action:"draw",p_bet:0,p_hold:dbpHeld});
+  dbpRender(d);await wallet();
+}
+
 async function vpStart(){
   const buy=validAmount("vpBuyin");
   await startGeneric("video_poker",buy);
@@ -3365,6 +3480,18 @@ async function restore(){
       miRender();
     }
 
+    if(s.game==="double_bonus_poker"){
+      const st=s.game_state||{};
+      if(st.phase==="draw"){
+        dbpHeld=[];
+        dbpRender({phase:"draw",game_balance:s.balance,cards:st.hand,bet:st.bet});
+      }else{
+        dbpCards=[]; dbpHeld=[]; dbpPhase="ready"; dbpBet=0;
+        $("dbpCards").innerHTML=""; $("dbpResult").textContent="Valmis seuraavaan jakoon.";
+        $("dbpDeal").disabled=false; $("dbpDraw").disabled=true; $("dbpBet").disabled=false;
+      }
+    }
+
     if(s.game==="video_poker"){
       const st=s.game_state||{};
 
@@ -3655,7 +3782,7 @@ const gameSearch=$("gameSearch");
 const gameCategory=$("gameCategory");
 const gameMenuButtons=[...gameMenu.querySelectorAll("button[data-game]")];
 const gameCategories={
-  blackjack:"table",poker:"table",baccarat:"table",roulette:"table",craps:"table",threecard:"table",video_poker:"table",sicbo:"table",
+  blackjack:"table",poker:"table",baccarat:"table",roulette:"table",craps:"table",threecard:"table",video_poker:"table",double_bonus_poker:"table",sicbo:"table",
   slots_classic:"slots",slots_diamond:"slots",slots_space:"slots",slots_pharaoh:"slots",slots_candy:"slots",slots_five:"slots",
   big_wheel:"chance",mines:"chance",plinko:"chance",dragon_tiger:"chance",horse_racing:"chance",tower:"chance",crash:"chance",daily_lottery:"chance",rocket_launch:"chance",
   shop:"other",history:"other",leaderboard:"other",achievements:"other"
@@ -3817,6 +3944,7 @@ bind("vpStart",vpStart);
 bind("vpDeal",vpDeal);
 bind("vpDraw",vpDraw);
 bind("vpCash",()=>cashGeneric("video_poker"));
+bind("dbpStart",dbpStart); bind("dbpDeal",dbpDeal); bind("dbpDraw",dbpDraw); bind("dbpCash",()=>cashGeneric("double_bonus_poker"));
 
 // NEW GAMES
 bind("sbStart",()=>startGeneric("sicbo",validAmount("sbBuyin")));bind("sbRoll",sbRoll);bind("sbCash",()=>cashGeneric("sicbo"));$("sbType").onchange=()=>{$("sbValue").disabled=$("sbType").value!=="total";};sbUpdate();$("sbValue").disabled=true;
