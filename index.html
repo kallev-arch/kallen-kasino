@@ -1698,7 +1698,7 @@ function switchGame(game){
   document.querySelectorAll("#gameMenu button[data-game]").forEach(b=>{
     b.classList.toggle("active",b.dataset.game===game);
     if(b.dataset.game===game){
-      $("gameMenuLabel").textContent="🎮 Valitse peli · "+b.textContent.trim();
+      $("gameMenuLabel").textContent="🎮 Valitse peli · "+(b.dataset.baseLabel||b.textContent.trim());
     }
   });
 
