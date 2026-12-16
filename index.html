@@ -1669,13 +1669,17 @@ async function loadAchievements(){
         claim.textContent="Lunasta palkinto";
         claim.addEventListener("click",()=>run(async()=>{
           claim.disabled=true;
-          const result=await callRpc("claim_achievement_reward",{p_achievement_id:item.id});
-          await wallet();
-          await loadShop();
-          msg(result.reward_type==="item"
-            ? "Saavutus palkitsi esineellä: "+result.item_name+"."
-            : "Saavutus palkitsi "+fmt(result.amount)+" CR.");
-          await loadAchievements();
+          try{
+            const result=await callRpc("claim_achievement_reward",{p_achievement_id:item.id});
+            await wallet();
+            await loadShop();
+            msg(result.reward_type==="item"
+              ? "Saavutus palkitsi esineellä: "+result.item_name+"."
+              : "Saavutus palkitsi "+fmt(result.amount)+" CR.");
+            await loadAchievements();
+          }finally{
+            claim.disabled=false;
+          }
         }));
         body.appendChild(claim);
       }
