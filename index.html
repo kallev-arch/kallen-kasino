@@ -2604,7 +2604,7 @@ function plDrawBoard(rows,progress,path){
     const u=1-t;
     ball={x:u*u*a.x+2*u*t*((a.x+b.x)/2)+t*t*b.x,y:u*u*a.y+2*u*t*(a.y+4)+t*t*b.y};
   }else{
-    const arc=Math.sin(Math.PI*t)*32;
+    const arc=Math.sin(Math.PI*t)*5;
     ball={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t-arc};
   }
   // Reittiä ei piirretä: näkyvissä ovat vain tapit ja pallo.
