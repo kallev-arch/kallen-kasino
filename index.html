@@ -1861,6 +1861,7 @@ async function loadLeaderboard(){
 }
 
 let shopCatalogCache=[];
+let shopAllItemsCache=[];
 let shopOwnedCache=new Set();
 let shopEquippedCache=null;
 
@@ -1896,14 +1897,15 @@ function renderShopCatalog(){
 
 async function loadShop(){
   const [catalog,inventory,profile]=await Promise.all([
-    db.from("shop_items").select("id,name,category,description,icon,price,rarity,style_key").eq("active",true).order("sort_order"),
+    db.from("shop_items").select("id,name,category,description,icon,price,rarity,style_key,active").order("sort_order"),
     db.from("user_shop_items").select("item_id").eq("user_id",user.id),
     db.from("profiles").select("equipped_shop_item_id").eq("id",user.id).maybeSingle()
   ]);
   if(catalog.error)throw catalog.error;
   if(inventory.error)throw inventory.error;
   if(profile.error)throw profile.error;
-  shopCatalogCache=catalog.data||[];
+  shopAllItemsCache=catalog.data||[];
+  shopCatalogCache=shopAllItemsCache.filter(item=>item.active);
   shopOwnedCache=new Set((inventory.data||[]).map(x=>x.item_id));
   shopEquippedCache=profile.data?.equipped_shop_item_id||null;
   const categorySelect=$("shopCategoryFilter");
@@ -1920,7 +1922,7 @@ async function loadShop(){
 
   const collection=$("shopInventory");
   collection.replaceChildren();
-  const ownedItems=shopCatalogCache.filter(item=>shopOwnedCache.has(item.id));
+  const ownedItems=shopAllItemsCache.filter(item=>shopOwnedCache.has(item.id));
   const ownedActiveCount=ownedItems.length;
   const total=shopCatalogCache.length;
   const percent=total?Math.round(ownedActiveCount/total*100):0;
@@ -1928,14 +1930,14 @@ async function loadShop(){
   $("shopCollectionProgressBar").style.width=percent+"%";
   if(!ownedItems.length)collection.textContent="Kokoelmasi on vielä tyhjä. Käy ostamassa ensimmäinen tuotteesi!";
   ownedItems.forEach(item=>{
-    const inv=document.createElement("div");inv.className="inventory-item rarity-"+String(item.rarity).replace(/[^a-z0-9_-]/gi,"");
-    const label=document.createElement("span");label.textContent=item.icon+" "+item.name;
+    const inv=document.createElement("div");inv.className="inventory-item rarity-"+String(item.rarity).replace(/[^a-z0-9_-]/gi,"")+(item.active?"":" archived");
+    const label=document.createElement("span");label.textContent=item.icon+" "+item.name+(item.active?"":" · Poistunut kaupasta");
     const equip=document.createElement("button");equip.type="button";equip.className=shopEquippedCache===item.id?"gold":"secondary";equip.textContent=shopEquippedCache===item.id?"Varustettu":"Varusta";
     equip.disabled=shopEquippedCache===item.id;
     equip.addEventListener("click",()=>run(()=>shopEquip(item.id)));
     inv.append(label,equip);collection.appendChild(inv);
   });
-  const active=shopCatalogCache.find(x=>x.id===shopEquippedCache);
+  const active=shopAllItemsCache.find(x=>x.id===shopEquippedCache);
   const identity=$("playerIdentity");
   identity.replaceChildren();
   if(active){identity.textContent=active.icon+" "+active.name;identity.className="player-identity style-"+String(active.style_key).replace(/[^a-z0-9_-]/gi,"");}
