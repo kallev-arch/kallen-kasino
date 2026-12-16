@@ -2578,18 +2578,22 @@ function plRenderSlots(rows,risk,hit){const root=$("plSlots");root.innerHTML="";
 function plDrawBoard(rows,progress,path){
   const canvas=$("plCanvas"),ctx=canvas.getContext("2d"),w=720,top=34,gap=42,step=30;
   const h=top+rows*step+48;canvas.width=w;canvas.height=h;
-  const cx=w/2;
+  const cx=w/2,ballRadius=11,pegHitRadius=9.5;
   ctx.clearRect(0,0,w,h);
   const peg=(r,i)=>({x:cx+(i-r/2)*gap,y:top+r*step});
-  ctx.fillStyle="#e8d39a";ctx.shadowColor="#f4d58b88";ctx.shadowBlur=7;
-  for(let r=0;r<rows;r++)for(let i=0;i<=r;i++){const p=peg(r,i);ctx.beginPath();ctx.arc(p.x,p.y,5.2,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle="#e8d39a";ctx.shadowColor="#f4d58b88";ctx.shadowBlur=8;
+  for(let r=0;r<rows;r++)for(let i=0;i<=r;i++){
+    const p=peg(r,i);ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();
+  }
   ctx.shadowBlur=0;
   const points=[{x:cx,y:top-18}];
   let rights=0;
   for(let r=0;r<rows;r++){
-    const hit=peg(r,rights);
-    points.push({x:hit.x,y:hit.y-10,hit:true});
-    if(path[r])rights++;
+    const hit=peg(r,rights),goRight=!!path[r],direction=goRight?1:-1;
+    // Pallon keskipiste osuu tapin yläkulman ulkoreunaan, ei tapin keskelle.
+    const contactOffset=(pegHitRadius+ballRadius)*Math.SQRT1_2;
+    points.push({x:hit.x-direction*contactOffset,y:hit.y-contactOffset,hit:true,direction});
+    if(goRight)rights++;
     points.push({x:cx+(2*rights-(r+1))*gap/2,y:top+(r+1)*step+7});
   }
   const total=rows*2,at=Math.max(0,Math.min(total,progress*2));
@@ -2598,19 +2602,15 @@ function plDrawBoard(rows,progress,path){
   let ball;
   if(idx%2===0){
     const u=1-t;
-    ball={x:u*u*a.x+2*u*t*((a.x+b.x)/2)+t*t*b.x,y:u*u*a.y+2*u*t*(a.y-8)+t*t*b.y};
+    ball={x:u*u*a.x+2*u*t*((a.x+b.x)/2)+t*t*b.x,y:u*u*a.y+2*u*t*(a.y+4)+t*t*b.y};
   }else{
-    const u=1-t,arc=Math.sin(Math.PI*t)*12;
+    const arc=Math.sin(Math.PI*t)*19;
     ball={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t-arc};
   }
-  ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
-  for(let i=1;i<points.length;i++){
-    const p=points[i];ctx.lineTo(p.x,p.y);
-  }
-  ctx.strokeStyle="#8ce7b477";ctx.lineWidth=2;ctx.lineCap="round";ctx.stroke();
+  // Reittiä ei piirretä: näkyvissä ovat vain tapit ja pallo.
   const grad=ctx.createRadialGradient(ball.x-5,ball.y-6,2,ball.x,ball.y,13);
   grad.addColorStop(0,"#ffffff");grad.addColorStop(.28,"#8edcff");grad.addColorStop(1,"#1479d4");
-  ctx.beginPath();ctx.arc(ball.x,ball.y,11,0,Math.PI*2);ctx.fillStyle=grad;ctx.shadowColor="#4db9ff";ctx.shadowBlur=20;ctx.fill();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(ball.x,ball.y,ballRadius,0,Math.PI*2);ctx.fillStyle=grad;ctx.shadowColor="#4db9ff";ctx.shadowBlur=20;ctx.fill();ctx.shadowBlur=0;
 }
 function plAnimate(rows,slot){
   return new Promise(resolve=>{
@@ -2618,7 +2618,7 @@ function plAnimate(rows,slot){
     let remaining=rights;
     for(let i=0;i<rows;i++){const left=rows-i;if(Math.random()<remaining/left){path[i]=true;remaining--;}}
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){plDrawBoard(rows,rows,path);resolve();return;}
-    const duration=2600,start=performance.now();
+    const duration=4200,start=performance.now();
     function frame(now){const progress=Math.min(rows,(now-start)/duration*rows);plDrawBoard(rows,progress,path);if(progress<rows)requestAnimationFrame(frame);else resolve();}
     requestAnimationFrame(frame);
   });
