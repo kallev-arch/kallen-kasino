@@ -535,6 +535,18 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .shop-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 0 12px}
 .shop-section-head h3{margin:0;font-size:20px}
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}
+.shop-toolbar{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(2,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.shop-toolbar input,.shop-toolbar select{width:100%;min-width:0}
+.shop-collection-progress{height:9px;margin:-3px 0 16px;overflow:hidden;border-radius:99px;background:#ffffff14}
+.shop-collection-progress>div{height:100%;width:0;background:linear-gradient(90deg,#35c982,#e8c879);border-radius:99px;transition:width .25s ease}
+.shop-item.rarity-mythic{border-color:#d58cff;box-shadow:0 0 24px #a855f733}
+.shop-item.rarity-mythic .shop-item-icon{border-color:#d58cff88;background:#6c328522}
+.shop-rarity{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.shop-item.rarity-rare .shop-rarity{color:#7fe0ad}
+.shop-item.rarity-epic .shop-rarity{color:#9bcaff}
+.shop-item.rarity-legendary .shop-rarity{color:#ffe29a}
+.shop-item.rarity-mythic .shop-rarity{color:#e4b5ff}
+@media(max-width:700px){.shop-toolbar{grid-template-columns:1fr}.shop-toolbar input,.shop-toolbar select{min-height:44px}}
 .shop-item{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:18px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(145deg,#1a2c21,#0c1510);box-shadow:0 10px 24px #0004}
 .shop-item.rarity-rare{border-color:#46c68b66}
 .shop-item.rarity-epic{border-color:#62a9ed88}
@@ -866,8 +878,14 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
       <div class="panel shop-panel">
         <div class="gamehead"><div><h2>🛍️ Kallen Shop</h2><p class="muted">Osta profiilikosmetiikkaa nykyisillä krediiteilläsi.</p></div><div class="balance">CR: <span id="shopWallet">—</span></div></div>
         <div class="shop-section-head"><h3>Tuotteet</h3><span class="muted">Ostokset tallentuvat käyttäjätilillesi.</span></div>
+        <div class="shop-toolbar">
+          <input id="shopSearch" type="search" placeholder="Hae tuotetta…" aria-label="Hae kaupan tuotteita">
+          <select id="shopCategoryFilter" aria-label="Rajaa tuoteryhmää"><option value="">Kaikki tuoteryhmät</option></select>
+          <select id="shopRarityFilter" aria-label="Rajaa harvinaisuutta"><option value="">Kaikki harvinaisuudet</option><option value="rare">Harvinainen</option><option value="epic">Eeppinen</option><option value="legendary">Legendaarinen</option><option value="mythic">Myyttinen</option></select>
+        </div>
         <div id="shopItems" class="shop-grid"><p class="muted">Ladataan tuotteita…</p></div>
-        <div class="shop-section-head"><h3>Oma kokoelma</h3><span class="muted">Varusta omistamasi ulkoasu.</span></div>
+        <div class="shop-section-head"><h3>Oma kokoelma</h3><span id="shopCollectionProgress" class="muted">0 / 0 tuotetta kerätty</span></div>
+        <div class="shop-collection-progress"><div id="shopCollectionProgressBar"></div></div>
         <div id="shopInventory" class="shop-inventory"><p class="muted">Ladataan kokoelmaa…</p></div>
       </div>
     </section>
@@ -1842,6 +1860,40 @@ async function loadLeaderboard(){
   $("leaderboardUpdated").textContent="Päivitetty "+new Date().toLocaleTimeString("fi-FI");
 }
 
+let shopCatalogCache=[];
+let shopOwnedCache=new Set();
+let shopEquippedCache=null;
+
+function renderShopCatalog(){
+  const items=$("shopItems");
+  const query=($("shopSearch")?.value||"").trim().toLocaleLowerCase("fi-FI");
+  const category=$("shopCategoryFilter")?.value||"";
+  const rarity=$("shopRarityFilter")?.value||"";
+  const filtered=shopCatalogCache.filter(item=>
+    (!query||[item.name,item.category,item.description].some(v=>String(v||"").toLocaleLowerCase("fi-FI").includes(query))) &&
+    (!category||item.category===category) &&
+    (!rarity||item.rarity===rarity)
+  );
+  items.replaceChildren();
+  if(!filtered.length){
+    const empty=document.createElement("p");empty.className="muted";empty.textContent="Hakuehdoilla ei löytynyt tuotteita.";items.appendChild(empty);
+  }
+  const rarityNames={common:"Tavallinen",uncommon:"Epätavallinen",rare:"Harvinainen",epic:"Eeppinen",legendary:"Legendaarinen",mythic:"Myyttinen"};
+  filtered.forEach(item=>{
+    const card=document.createElement("article");card.className="shop-item rarity-"+String(item.rarity).replace(/[^a-z0-9_-]/gi,"");
+    const icon=document.createElement("div");icon.className="shop-item-icon";icon.textContent=item.icon;
+    const categoryLabel=document.createElement("span");categoryLabel.className="shop-category";categoryLabel.textContent=item.category;
+    const rarityLabel=document.createElement("span");rarityLabel.className="shop-rarity";rarityLabel.textContent=rarityNames[item.rarity]||item.rarity;
+    const title=document.createElement("h3");title.textContent=item.name;
+    const desc=document.createElement("p");desc.textContent=item.description;
+    const price=document.createElement("strong");price.className="shop-price";price.textContent=fmt(item.price)+" CR";
+    const button=document.createElement("button");button.type="button";
+    if(shopOwnedCache.has(item.id)){button.textContent=shopEquippedCache===item.id?"✓ Varustettu":"Omistat jo";button.disabled=true;button.className="secondary";}
+    else{button.textContent="Osta";button.addEventListener("click",()=>run(()=>shopBuy(item.id)));}
+    card.append(icon,categoryLabel,rarityLabel,title,desc,price,button);items.appendChild(card);
+  });
+}
+
 async function loadShop(){
   const [catalog,inventory,profile]=await Promise.all([
     db.from("shop_items").select("id,name,category,description,icon,price,rarity,style_key").eq("active",true).order("sort_order"),
@@ -1851,36 +1903,42 @@ async function loadShop(){
   if(catalog.error)throw catalog.error;
   if(inventory.error)throw inventory.error;
   if(profile.error)throw profile.error;
-  const owned=new Set((inventory.data||[]).map(x=>x.item_id));
-  const equipped=profile.data?.equipped_shop_item_id||null;
-  const items=$("shopItems"),collection=$("shopInventory");
-  items.replaceChildren();collection.replaceChildren();
-  if(!catalog.data?.length)items.textContent="Shopissa ei ole tällä hetkellä tuotteita.";
-  (catalog.data||[]).forEach(item=>{
-    const card=document.createElement("article");card.className="shop-item rarity-"+item.rarity;
-    const icon=document.createElement("div");icon.className="shop-item-icon";icon.textContent=item.icon;
-    const title=document.createElement("h3");title.textContent=item.name;
-    const category=document.createElement("span");category.className="shop-category";category.textContent=item.category+" · "+item.rarity;
-    const desc=document.createElement("p");desc.textContent=item.description;
-    const price=document.createElement("strong");price.className="shop-price";price.textContent=fmt(item.price)+" CR";
-    const button=document.createElement("button");button.type="button";
-    if(owned.has(item.id)){button.textContent=equipped===item.id?"✓ Varustettu":"Omistat jo";button.disabled=true;button.className="secondary";}
-    else{button.textContent="Osta";button.addEventListener("click",()=>run(()=>shopBuy(item.id)));}
-    card.append(icon,category,title,desc,price,button);items.appendChild(card);
-    if(owned.has(item.id)){
-      const inv=document.createElement("div");inv.className="inventory-item";
-      const label=document.createElement("span");label.textContent=item.icon+" "+item.name;
-      const equip=document.createElement("button");equip.type="button";equip.className=equipped===item.id?"gold":"secondary";equip.textContent=equipped===item.id?"Varustettu":"Varusta";
-      equip.disabled=equipped===item.id;
-      equip.addEventListener("click",()=>run(()=>shopEquip(item.id)));
-      inv.append(label,equip);collection.appendChild(inv);
-    }
+  shopCatalogCache=catalog.data||[];
+  shopOwnedCache=new Set((inventory.data||[]).map(x=>x.item_id));
+  shopEquippedCache=profile.data?.equipped_shop_item_id||null;
+  const categorySelect=$("shopCategoryFilter");
+  const previousCategory=categorySelect.value;
+  const categories=[...new Set(shopCatalogCache.map(x=>x.category))].sort((a,b)=>a.localeCompare(b,"fi"));
+  categorySelect.replaceChildren();
+  const allOption=document.createElement("option");allOption.value="";allOption.textContent="Kaikki tuoteryhmät";categorySelect.appendChild(allOption);
+  categories.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;categorySelect.appendChild(option);});
+  categorySelect.value=categories.includes(previousCategory)?previousCategory:"";
+  $("shopSearch").oninput=renderShopCatalog;
+  categorySelect.onchange=renderShopCatalog;
+  $("shopRarityFilter").onchange=renderShopCatalog;
+  renderShopCatalog();
+
+  const collection=$("shopInventory");
+  collection.replaceChildren();
+  const ownedItems=shopCatalogCache.filter(item=>shopOwnedCache.has(item.id));
+  const ownedActiveCount=ownedItems.length;
+  const total=shopCatalogCache.length;
+  const percent=total?Math.round(ownedActiveCount/total*100):0;
+  $("shopCollectionProgress").textContent=ownedActiveCount+" / "+total+" tuotetta kerätty · "+percent+" %";
+  $("shopCollectionProgressBar").style.width=percent+"%";
+  if(!ownedItems.length)collection.textContent="Kokoelmasi on vielä tyhjä. Käy ostamassa ensimmäinen tuotteesi!";
+  ownedItems.forEach(item=>{
+    const inv=document.createElement("div");inv.className="inventory-item rarity-"+String(item.rarity).replace(/[^a-z0-9_-]/gi,"");
+    const label=document.createElement("span");label.textContent=item.icon+" "+item.name;
+    const equip=document.createElement("button");equip.type="button";equip.className=shopEquippedCache===item.id?"gold":"secondary";equip.textContent=shopEquippedCache===item.id?"Varustettu":"Varusta";
+    equip.disabled=shopEquippedCache===item.id;
+    equip.addEventListener("click",()=>run(()=>shopEquip(item.id)));
+    inv.append(label,equip);collection.appendChild(inv);
   });
-  if(!owned.size)collection.textContent="Kokoelmasi on vielä tyhjä. Käy ostamassa ensimmäinen tuotteesi!";
-  const active=(catalog.data||[]).find(x=>x.id===equipped);
+  const active=shopCatalogCache.find(x=>x.id===shopEquippedCache);
   const identity=$("playerIdentity");
   identity.replaceChildren();
-  if(active){identity.textContent=active.icon+" "+active.name;identity.className="player-identity style-"+active.style_key;}
+  if(active){identity.textContent=active.icon+" "+active.name;identity.className="player-identity style-"+String(active.style_key).replace(/[^a-z0-9_-]/gi,"");}
   else{identity.textContent="";identity.className="player-identity";}
   const {data:walletData,error:walletError}=await db.from("wallets").select("balance").eq("user_id",user.id).single();
   if(walletError)throw walletError;
