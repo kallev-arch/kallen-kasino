@@ -3926,12 +3926,35 @@ function startSessionGuard() {
   sessionGuardTimer = setInterval(checkPlayerSession, 2000);
 }
 
+function syncCrashBackgroundPolling() {
+  for (const game of ["crash", "rocket_launch"]) {
+    clearInterval(crashTimers[game]);
+    crashTimers[game] = null;
+    if (document.visibilityState !== "visible") {
+      crashStopAnimation(game);
+      continue;
+    }
+    const round = crashRounds[game];
+    if (!round) continue;
+    crashBeginAnimation(game, round, round.multiplier);
+    if (game === "crash") {
+      crashPoll();
+      crashTimers.crash = setInterval(crashPoll, 250);
+    } else {
+      rocketLaunchPoll();
+      crashTimers.rocket_launch = setInterval(rocketLaunchPoll, 250);
+    }
+  }
+}
+
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     startSessionGuard();
+    syncCrashBackgroundPolling();
   } else {
     clearInterval(sessionGuardTimer);
     sessionGuardTimer = null;
+    syncCrashBackgroundPolling();
   }
 });
 
