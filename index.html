@@ -638,6 +638,16 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
   .card{width:36px;height:52px;font-size:15px}
 }
 
+
+/* GAME MENU SEARCH, CATEGORIES AND FAVORITES */
+.game-menu-tools{display:grid;grid-template-columns:1fr;gap:7px;margin:0 0 10px;position:sticky;top:0;z-index:3;padding:2px 0 8px;background:#101b15}
+.game-menu-tools input,.game-menu-tools select{width:100%;min-width:0;min-height:42px;padding:9px 11px;border:1px solid #ffffff24;border-radius:10px;background:#101a14;color:#e8f2eb;font:inherit;font-size:13px}
+.game-menu button{position:relative;padding-right:38px}
+.game-menu-fav{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:8px;background:#ffffff0b;color:#9aa99f;font-size:17px;cursor:pointer}
+.game-menu-fav.is-favorite{color:#f4d36f}
+.game-menu button.menu-filtered{display:none!important}
+@media(max-width:560px){.game-menu-tools{grid-column:1/-1}.game-menu-tools input,.game-menu-tools select{font-size:16px}}
+
 </style>
 </head>
 <body>
@@ -698,6 +708,17 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <span id="gameMenuArrow" aria-hidden="true">▼</span>
       </button>
       <div id="gameMenu" class="game-menu hidden">
+        <div class="game-menu-tools">
+          <input id="gameSearch" type="search" placeholder="Hae peliä…" aria-label="Hae peliä">
+          <select id="gameCategory" aria-label="Pelien kategoria">
+            <option value="all">Kaikki pelit</option>
+            <option value="table">Pöytäpelit</option>
+            <option value="slots">Kolikkopelit</option>
+            <option value="chance">Onnenpelit</option>
+            <option value="other">Muut</option>
+            <option value="favorites">Suosikit</option>
+          </select>
+        </div>
         <button type="button" data-game="blackjack" class="active">♠ Blackjack</button>
         <button type="button" data-game="poker">♦ Texas Hold’em</button>
         <button type="button" data-game="slots_classic">🍒 Classic Fruits</button>
@@ -3215,6 +3236,56 @@ gameMenuToggle.addEventListener("click",()=>{
   gameMenuToggle.setAttribute("aria-expanded",String(opening));
   $("gameMenuArrow").textContent=opening?"▲":"▼";
 });
+
+
+const gameSearch=$("gameSearch");
+const gameCategory=$("gameCategory");
+const gameMenuButtons=[...gameMenu.querySelectorAll("button[data-game]")];
+const gameCategories={
+  blackjack:"table",poker:"table",baccarat:"table",roulette:"table",craps:"table",threecard:"table",video_poker:"table",sicbo:"table",
+  slots_classic:"slots",slots_diamond:"slots",slots_space:"slots",slots_pharaoh:"slots",slots_candy:"slots",slots_five:"slots",
+  big_wheel:"chance",mines:"chance",plinko:"chance",dragon_tiger:"chance",horse_racing:"chance",tower:"chance",crash:"chance",daily_lottery:"chance",rocket_launch:"chance",
+  shop:"other",history:"other",leaderboard:"other"
+};
+let favoriteGames=new Set();
+try{favoriteGames=new Set(JSON.parse(localStorage.getItem("kk_favorite_games")||"[]"));}catch(_){}
+function renderGameMenu(){
+  const q=(gameSearch?.value||"").trim().toLocaleLowerCase("fi");
+  const category=gameCategory?.value||"all";
+  gameMenuButtons.forEach(b=>{
+    const game=b.dataset.game;
+    const label=b.dataset.baseLabel||b.textContent.trim();
+    const matchesText=label.toLocaleLowerCase("fi").includes(q);
+    const matchesCategory=category==="all"||(category==="favorites"?favoriteGames.has(game):(gameCategories[game]||"other")===category);
+    b.classList.toggle("menu-filtered",!(matchesText&&matchesCategory));
+  });
+}
+gameMenuButtons.forEach(b=>{
+  b.dataset.baseLabel=b.textContent.trim();
+  const star=document.createElement("span");
+  star.className="game-menu-fav";
+  star.setAttribute("role","button");
+  star.setAttribute("tabindex","0");
+  star.setAttribute("aria-label","Lisää suosikiksi");
+  star.textContent="☆";
+  const updateStar=()=>{
+    const active=favoriteGames.has(b.dataset.game);
+    star.textContent=active?"★":"☆";
+    star.classList.toggle("is-favorite",active);
+    star.setAttribute("aria-label",active?"Poista suosikeista":"Lisää suosikiksi");
+  };
+  star.addEventListener("click",e=>{
+    e.preventDefault();e.stopPropagation();
+    if(favoriteGames.has(b.dataset.game))favoriteGames.delete(b.dataset.game);else favoriteGames.add(b.dataset.game);
+    try{localStorage.setItem("kk_favorite_games",JSON.stringify([...favoriteGames]));}catch(_){}
+    updateStar();renderGameMenu();
+  });
+  star.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();star.click();}});
+  b.appendChild(star);updateStar();
+});
+gameSearch?.addEventListener("input",renderGameMenu);
+gameCategory?.addEventListener("change",renderGameMenu);
+renderGameMenu();
 
 gameMenu.querySelectorAll("button[data-game]").forEach(b=>{
   b.addEventListener("click",()=>{
