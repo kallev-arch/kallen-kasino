@@ -1811,6 +1811,7 @@ async function setupTournamentMode(){
   window.addEventListener("beforeunload",()=>{if(window.tournamentPollTimer)clearInterval(window.tournamentPollTimer);},{once:true});
   const roundsLeft=data.scoring_mode!=="fixed"||Number(data.rounds_played)<Number(data.rounds_limit);
   const canStart=data.status==="running"&&data.entry_status==="active"&&roundsLeft;
+  let startedNow=false;
   if(canStart){
     if(data.game==="blackjack"){
       await bjStart();
@@ -1821,10 +1822,13 @@ async function setupTournamentMode(){
     }else{
       await startGeneric(tournamentSessionGame(data.game),1000);
     }
+    startedNow=true;
   }else if(!["finished","cancelled"].includes(data.status)&&!(data.status==="running"&&!roundsLeft)){
     throw new Error("Turnaus ei ole tällä hetkellä käynnissä.");
   }
-  await restore(true);
+  // Uusi sessio on jo alustettu pelin omassa start-funktiossa.
+  // Palautusta tarvitaan vain, kun turnausikkuna avataan olemassa olevaan sessioon.
+  if(!startedNow)await restore(true);
   await refreshTournamentProgress();
 }
 async function loadTournamentList() {
@@ -3861,10 +3865,20 @@ async function enter(u){
   user=u;
   $("authView").classList.add("hidden");
   $("mainView").classList.remove("hidden");
+
+  if(tournamentId){
+    // Turnauspeli käynnistetään ensin: profiili-/XP-/titteli-RPC:n virhe
+    // ei saa estää varsinaisen pelinäkymän avaamista.
+    await setupTournamentMode();
+    loadPlayerProgress().catch(e=>console.warn("XP-tietojen lataus epäonnistui:",e));
+    loadAvatar().catch(e=>console.warn("Profiilikuvan lataus epäonnistui:",e));
+    loadTournamentTitles().catch(e=>console.warn("Turnaustittelien lataus epäonnistui:",e));
+    return;
+  }
+
   await loadPlayerProgress();
   await loadAvatar();
   await loadTournamentTitles();
-  if(tournamentId){await wallet();await setupTournamentMode();return;}
   await loadFavoriteGames();
   await restore();
 }
