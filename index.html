@@ -1785,7 +1785,7 @@ async function setupTournamentMode(){
     if(theme==="five"){const st=await callRpc("casino_slots_five_status",{p_session_id:sid});$("sl_fiveJackpot").textContent=fmt(st.jackpot);$("sl_fiveFreeSpins").textContent=String(st.free_spins_remaining||0);}
   }else if(data.game==="poker"){
     sessions.poker=sid;
-    const init=await pokerCall("resume",{tournament_id:tournamentId});
+    const init=await pokerCall("start",{buy_in:1000,tournament_id:tournamentId});
     $("pkBuy").classList.add("hidden");$("pkPlay").classList.remove("hidden");pokerRender(init);
   }else{
     sessions[tournamentSessionGame(data.game)]=sid;
@@ -1818,7 +1818,7 @@ async function loadTournamentList() {
       card.appendChild(score);
       if(t.status==="running"){
         const play=document.createElement("button");play.type="button";play.textContent="Avaa turnauspeli uuteen ikkunaan";
-        play.addEventListener("click",()=>{const url=location.href.split("?")[0]+"?tournament="+encodeURIComponent(t.id);const w=window.open(url,"_blank","noopener");if(!w)notice.textContent="Salli ponnahdusikkunat avataksesi turnauspelin.";});
+        play.addEventListener("click",()=>{const url=location.href.split("?")[0]+"?tournament="+encodeURIComponent(t.id);const w=window.open(url,"_blank");if(!w)notice.textContent="Salli ponnahdusikkunat avataksesi turnauspelin.";});
         card.appendChild(play);
       }
     }else if(["scheduled","open"].includes(t.status)&&new Date(t.starts_at)>new Date()){
@@ -2472,6 +2472,7 @@ async function pokerCall(action,extra={}){
   if(data?.error)throw new Error(data.error);
   if(action==="fold")playSound("chip");
   else if(action==="raise"||action==="call"||action==="check")playSound("chip");
+  if(activeTournament&&action!=="start")refreshTournamentProgress().catch(e=>console.warn("Turnauspäivitys epäonnistui:",e));
   if(data?.state?.status==="complete"){
     const won=Number(data?.state?.players?.[0]?.stack||0)>Number(data?.state?.players?.[0]?.starting_stack||0);
     if(won)playSound("win");
