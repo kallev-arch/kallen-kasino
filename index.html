@@ -813,6 +813,9 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="threecard">♣ Three Card Poker</button>
         <button type="button" data-game="video_poker">🃏 Video Poker</button>
         <button type="button" data-game="double_bonus_poker">🂡 Double Bonus Poker</button>
+        <button type="button" data-game="deuces_wild">🃏 Deuces Wild</button>
+        <button type="button" data-game="joker_poker">🃏 Joker Poker</button>
+        <button type="button" data-game="casino_holdem">♠ Casino Hold’em</button>
         <button type="button" data-game="sicbo">🎲 Sic Bo</button>
         <button type="button" data-game="keno">🔢 Keno</button>
         <button type="button" data-game="big_wheel">🎡 Big Six Wheel</button>
@@ -1578,6 +1581,20 @@ const extraSlotMarkup=extraSlotGames.map(([id,name,emoji,cols,rows])=>`
 <div id="sl_${id}Play" class="hidden"><div class="reels slot-reels slot-grid" style="--slot-cols:${cols}" id="sl_${id}Grid">${Array.from({length:cols*rows},(_,i)=>`<div class="reel" id="sl_${id}Reel${i}">${emoji}</div>`).join("")}</div>
 <div class="buybox"><div class="field"><label>Panos</label><input id="sl_${id}Bet" type="number" min="1" value="10"></div><button id="sl_${id}Spin">PYÖRÄYTÄ</button><button id="sl_${id}Cash" class="danger">Kotiuta</button></div><p id="sl_${id}Result" class="notice">Aseta panos ja pyöräytä.</p></div></div></section>`).join("");
 document.getElementById("baccarat").insertAdjacentHTML("beforebegin",extraSlotMarkup);
+
+function makeDrawPokerSection(id,title,emoji,prefix){
+ return `<section id="${id}" class="game hidden"><div class="panel">
+ <div class="slot-hero"><div class="slot-brand">${emoji} ${title}</div><div class="slot-subtitle">Viiden kortin draw-pokeri · valitse pidettävät kortit</div><div class="balance">Pelisaldo: <span id="${prefix}Balance">0</span></div></div>
+ <div id="${prefix}Buy" class="buybox"><div class="field"><label>Buy-in</label><input id="${prefix}Buyin" type="number" min="1" value="1000"></div><button id="${prefix}Start">Aloita</button></div>
+ <div id="${prefix}Play" class="hidden"><div class="field"><label>Panos</label><input id="${prefix}Bet" type="number" min="1" value="10"></div>
+ <div id="${prefix}Cards" class="cards"></div><div class="buybox"><button id="${prefix}Deal">Jaa kortit</button><button id="${prefix}Draw" disabled>Nosta</button><button id="${prefix}Cash" class="danger">Kotiuta</button></div>
+ <p id="${prefix}Result" class="notice">Aloita jakamalla kortit.</p><div>Kerroin: <span id="${prefix}Multiplier">—</span> · Voitto: <span id="${prefix}Payout">0</span></div></div></div></section>`;
+}
+document.getElementById("baccarat").insertAdjacentHTML("beforebegin",makeDrawPokerSection("deuces_wild","Deuces Wild","🃏","dw")+makeDrawPokerSection("joker_poker","Joker Poker","🃏","jp")+ `
+<section id="casino_holdem" class="game hidden"><div class="panel"><div class="slot-hero"><div class="slot-brand">♠ Casino Hold’em</div><div class="slot-subtitle">2 taskukorttia · 5 yhteistä korttia · Ante + Play</div><div class="balance">Pelisaldo: <span id="chBalance">0</span></div></div>
+<div id="chBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="chBuyin" type="number" min="1" value="1000"></div><button id="chStart">Aloita</button></div>
+<div id="chPlay" class="hidden"><div class="field"><label>Ante-panostus</label><input id="chBet" type="number" min="1" value="10"></div><h3>Omat kortit</h3><div id="chPlayerCards" class="cards"></div><h3>Yhteiset kortit</h3><div id="chBoard" class="cards"></div><h3>Jakajan kortit</h3><div id="chDealerCards" class="cards"></div><div class="buybox"><button id="chDeal">Jaa käsi</button><button id="chCall" disabled>Play (2× Ante)</button><button id="chFold" class="danger" disabled>Fold</button><button id="chCash" class="danger">Kotiuta</button></div><p id="chResult" class="notice">Aloita jakamalla käsi.</p></div></div></section>`);
+
 let dbpCards=[];
 let dbpHeld=[];
 let dbpRenderedCards=[];
@@ -1619,6 +1636,9 @@ const games=[
   "threecard",
   "video_poker",
   "double_bonus_poker",
+  "deuces_wild",
+  "joker_poker",
+  "casino_holdem",
   "sicbo",
   "keno",
   "big_wheel",
@@ -1705,6 +1725,7 @@ function setBalance(game,n){
     poker:"pkBalance",
     slots:"sl_classicBalance",
     slots_classic:"sl_classicBalance",slots_diamond:"sl_diamondBalance",slots_space:"sl_spaceBalance",slots_pharaoh:"sl_pharaohBalance",slots_candy:"sl_candyBalance",slots_five:"sl_fiveBalance",slots_mega_joker:"sl_mega_jokerBalance",slots_book_of_dead:"sl_book_of_deadBalance",slots_starburst:"sl_starburstBalance",slots_gonzos_quest:"sl_gonzos_questBalance",slots_sweet_bonanza:"sl_sweet_bonanzaBalance",slots_gates_of_olympus:"sl_gates_of_olympusBalance",slots_big_bass_bonanza:"sl_big_bass_bonanzaBalance",slots_fruit_party:"sl_fruit_partyBalance",slots_reactoonz:"sl_reactoonzBalance",slots_legacy_of_dead:"sl_legacy_of_deadBalance",slots_buffalo:"sl_buffaloBalance",slots_book_of_ra:"sl_book_of_raBalance",slots_1001_nights:"sl_1001_nightsBalance",slots_fire_joker:"sl_fire_jokerBalance",slots_twin_spin:"sl_twin_spinBalance",slots_hotline:"sl_hotlineBalance",slots_lucky_ladys_charm:"sl_lucky_ladys_charmBalance",slots_immortal_romance:"sl_immortal_romanceBalance",slots_dead_or_alive:"sl_dead_or_aliveBalance",slots_fruit_deluxe:"sl_fruit_deluxeBalance",
+    deuces_wild:"dwBalance",joker_poker:"jpBalance",casino_holdem:"chBalance",
     baccarat:"baBalance",
     roulette:"roBalance",
     craps:"cpBalance",
@@ -2369,6 +2390,7 @@ function showGameSession(game,on){
   const p={
     slots:"sl_classic",
     slots_classic:"sl_classic",slots_diamond:"sl_diamond",slots_space:"sl_space",slots_pharaoh:"sl_pharaoh",slots_candy:"sl_candy",slots_five:"sl_five",slots_mega_joker:"sl_mega_joker",slots_book_of_dead:"sl_book_of_dead",slots_starburst:"sl_starburst",slots_gonzos_quest:"sl_gonzos_quest",slots_sweet_bonanza:"sl_sweet_bonanza",slots_gates_of_olympus:"sl_gates_of_olympus",slots_big_bass_bonanza:"sl_big_bass_bonanza",slots_fruit_party:"sl_fruit_party",slots_reactoonz:"sl_reactoonz",slots_legacy_of_dead:"sl_legacy_of_dead",slots_buffalo:"sl_buffalo",slots_book_of_ra:"sl_book_of_ra",slots_1001_nights:"sl_1001_nights",slots_fire_joker:"sl_fire_joker",slots_twin_spin:"sl_twin_spin",slots_hotline:"sl_hotline",slots_lucky_ladys_charm:"sl_lucky_ladys_charm",slots_immortal_romance:"sl_immortal_romance",slots_dead_or_alive:"sl_dead_or_alive",slots_fruit_deluxe:"sl_fruit_deluxe",slots_mega_joker:"sl_mega_joker",
+    deuces_wild:"dw",joker_poker:"jp",casino_holdem:"ch",
     baccarat:"ba",
     roulette:"ro",
     poker:"pk",
@@ -2987,10 +3009,10 @@ async function tpFold(){
 }
 
 // VIDEO POKER
-function vpRender(d){
+function vpRender(d,prefix='vp',game='video_poker'){
   if(d.game_balance!==undefined){
     vpBalance=Number(d.game_balance);
-    setBalance("video_poker",vpBalance);
+    setBalance(game,vpBalance);
   }
 
   if(d.cards)vpCards=d.cards;
@@ -2999,7 +3021,7 @@ function vpRender(d){
   vpPhase=d.phase;
 
   const previousCards=vpRenderedCards.slice();
-  $("vpCards").innerHTML="";
+  $(prefix+"Cards").innerHTML="";
 
   vpCards.forEach((c,i)=>{
     const el=document.createElement("div");
@@ -3034,44 +3056,46 @@ function vpRender(d){
         vpHeld.push(i);
       }
 
-      vpRender({
-        phase:"draw",
-        game_balance:vpBalance,
-        cards:vpCards,
-        bet:vpBet
-      });
+      vpRender({phase:"draw",game_balance:vpBalance,cards:vpCards,bet:vpBet},prefix,game);
     };
 
     wrap.appendChild(el);
     wrap.appendChild(label);
-    $("vpCards").appendChild(wrap);
+    $(prefix+"Cards").appendChild(wrap);
   });
   vpRenderedCards=vpCards.map(c=>String(c.r)+":"+c.s);
 
-  $("vpBetDisplay").textContent=fmt(vpBet);
-  $("vpDeal").disabled=vpPhase==="draw";
-  $("vpDraw").disabled=vpPhase!=="draw";
-  $("vpBet").disabled=vpPhase==="draw";
+  $(prefix+"BetDisplay").textContent=fmt(vpBet);
+  $(prefix+"Deal").disabled=vpPhase==="draw";
+  $(prefix+"Draw").disabled=vpPhase!=="draw";
+  $(prefix+"Bet").disabled=vpPhase==="draw";
 
   if(d.phase==="draw"){
-    $("vpResult").textContent="Valitse pidettävät kortit. Napsauta korttia pitääksesi sen.";
-    $("vpMultiplier").textContent="—";
-    $("vpPayout").textContent="0";
+    $(prefix+"Result").textContent="Valitse pidettävät kortit. Napsauta korttia pitääksesi sen.";
+    $(prefix+"Multiplier").textContent="—";
+    $(prefix+"Payout").textContent="0";
   }
 
   if(d.phase==="complete"){
-    $("vpResult").textContent=
+    $(prefix+"Result").textContent=
       d.multiplier>0
         ?"VOITTO! "+d.label+" · kerroin ×"+d.multiplier
         :"Ei voittoa tällä kertaa.";
 
-    $("vpMultiplier").textContent=
+    $(prefix+"Multiplier").textContent=
       d.multiplier>0?"×"+d.multiplier:"0";
 
-    $("vpPayout").textContent=fmt(d.payout);
+    $(prefix+"Payout").textContent=fmt(d.payout);
     vpHeld=[];
   }
 }
+
+async function vpStartVariant(game,prefix){await startGeneric(game,validAmount(prefix+"Buyin"));vpCards=[];vpHeld=[];vpRenderedCards=[];vpPhase="ready";vpBet=0;$(prefix+"Cards").innerHTML="";$(prefix+"Result").textContent="Aloita jakamalla kortit.";}
+async function vpDealVariant(game,prefix){if(!sessions[game])throw new Error("Aktiivista pokerisessiota ei löydy.");const d=await callRpc("casino_variant_poker_action",{p_session_id:sessions[game],p_variant:game,p_action:"deal",p_bet:validAmount(prefix+"Bet"),p_hold:[]});vpHeld=[];vpRender(d,prefix,game);await wallet();}
+async function vpDrawVariant(game,prefix){if(vpPhase!=="draw")throw new Error("Jaa ensin viisi korttia.");const d=await callRpc("casino_variant_poker_action",{p_session_id:sessions[game],p_variant:game,p_action:"draw",p_bet:0,p_hold:vpHeld});vpRender(d,prefix,game);await wallet();}
+async function chStart(){await startGeneric("casino_holdem",validAmount("chBuyin"));$("chPlayerCards").innerHTML="";$("chBoard").innerHTML="";$("chDealerCards").innerHTML="";$("chResult").textContent="Jaa käsi aloittaaksesi.";}
+async function chDeal(){const d=await callRpc("casino_holdem_action",{p_session_id:sessions.casino_holdem,p_action:"deal",p_bet:validAmount("chBet")});renderCards($("chPlayerCards"),d.player_cards);renderCards($("chBoard"),d.board);$("chDealerCards").textContent="🂠 🂠";$("chDeal").disabled=true;$("chCall").disabled=false;$("chFold").disabled=false;$("chResult").textContent="Valitse Play tai Fold.";await wallet();}
+async function chResolve(action){const d=await callRpc("casino_holdem_action",{p_session_id:sessions.casino_holdem,p_action:action,p_bet:0});renderCards($("chDealerCards"),d.dealer_cards);renderCards($("chPlayerCards"),d.player_cards);renderCards($("chBoard"),d.board);const labels={win:"VOITIT",lose:"HÄVISIT",push:"TASAPELI",dealer_not_qualified:"JAKAJALLA EI OLLUT KELPUUTTAVAA KÄTTÄ",fold:"LUOVUTIT"};$("chResult").textContent=(labels[d.result]||d.result)+" · voitto "+fmt(d.payout)+" krediittiä";$("chDeal").disabled=false;$("chCall").disabled=true;$("chFold").disabled=true;setBalance("casino_holdem",d.game_balance);await wallet();}
 
 function dbpRender(d){
   if(d.game_balance!==undefined)setBalance("double_bonus_poker",Number(d.game_balance));
@@ -4097,7 +4121,7 @@ const gameSearch=$("gameSearch");
 const gameCategory=$("gameCategory");
 const gameMenuButtons=[...gameMenu.querySelectorAll("button[data-game]")];
 const gameCategories={
-  blackjack:"table",poker:"table",baccarat:"table",roulette:"table",craps:"table",threecard:"table",video_poker:"table",double_bonus_poker:"table",sicbo:"table",
+  blackjack:"table",poker:"table",deuces_wild:"table",joker_poker:"table",casino_holdem:"table",baccarat:"table",roulette:"table",craps:"table",threecard:"table",video_poker:"table",double_bonus_poker:"table",sicbo:"table",
   slots_classic:"slots",slots_diamond:"slots",slots_space:"slots",slots_pharaoh:"slots",slots_candy:"slots",slots_five:"slots",slots_mega_joker:"slots",slots_book_of_dead:"slots",slots_starburst:"slots",slots_gonzos_quest:"slots",slots_sweet_bonanza:"slots",slots_gates_of_olympus:"slots",slots_big_bass_bonanza:"slots",slots_fruit_party:"slots",slots_reactoonz:"slots",slots_legacy_of_dead:"slots",slots_buffalo:"slots",slots_book_of_ra:"slots",slots_1001_nights:"slots",slots_fire_joker:"slots",slots_twin_spin:"slots",slots_hotline:"slots",slots_lucky_ladys_charm:"slots",slots_immortal_romance:"slots",slots_dead_or_alive:"slots",slots_fruit_deluxe:"slots",
   big_wheel:"chance",mines:"chance",plinko:"chance",dragon_tiger:"chance",horse_racing:"chance",tower:"chance",crash:"chance",daily_lottery:"chance",rocket_launch:"chance",
   shop:"other",history:"other",leaderboard:"other",achievements:"other"
@@ -4280,6 +4304,9 @@ bind("vpDeal",vpDeal);
 bind("vpDraw",vpDraw);
 bind("vpCash",()=>cashGeneric("video_poker"));
 bind("dbpStart",dbpStart); bind("dbpDeal",dbpDeal); bind("dbpDraw",dbpDraw); bind("dbpCash",()=>cashGeneric("double_bonus_poker"));
+bind("dwStart",()=>vpStartVariant("deuces_wild","dw"));bind("dwDeal",()=>vpDealVariant("deuces_wild","dw"));bind("dwDraw",()=>vpDrawVariant("deuces_wild","dw"));bind("dwCash",()=>cashGeneric("deuces_wild"));
+bind("jpStart",()=>vpStartVariant("joker_poker","jp"));bind("jpDeal",()=>vpDealVariant("joker_poker","jp"));bind("jpDraw",()=>vpDrawVariant("joker_poker","jp"));bind("jpCash",()=>cashGeneric("joker_poker"));
+bind("chStart",chStart);bind("chDeal",chDeal);bind("chCall",()=>chResolve("call"));bind("chFold",()=>chResolve("fold"));bind("chCash",()=>cashGeneric("casino_holdem"));
 
 // NEW GAMES
 bind("sbStart",()=>startGeneric("sicbo",validAmount("sbBuyin")));bind("sbRoll",sbRoll);bind("sbCash",()=>cashGeneric("sicbo"));$("sbType").onchange=()=>{$("sbValue").disabled=$("sbType").value!=="total";};sbUpdate();$("sbValue").disabled=true;
