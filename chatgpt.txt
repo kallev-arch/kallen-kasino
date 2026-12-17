@@ -421,3 +421,16 @@ Testaus ja tunnetut rajat:
 - JavaScriptin syntaksitarkistus: kaikki 1 script-lohko parsittiin onnistuneesti.
 - Supabase SQL-tarkistus: casino_slots_spin_theme sisältää kaikki 20 teeman allowlistissä ja palauttaa oikeat rows/cols-koot yllä kuvatusti.
 - Selaimen visuaalista end-to-end-testiä ei ole tehty; käyttäjän tulee päivittää Google Sites -upotus Ctrl+Shift+R ja kokeilla vähintään 3-rullaista, 5-rullaista, 6x5- ja 7x7-peliä.
+
+
+## Slot wins across all visible rows + 95% RTP (Dec 17, 2026)
+- Updated Supabase RPC `casino_slots_spin_theme(uuid,bigint,text)`.
+- Grid-based slot games now evaluate every horizontal row as a separate payline instead of only the top row.
+- Payline awards are based on the best matching symbol count on each row; cluster titles (Sweet Bonanza, Gates of Olympus, Fruit Party, Reactoonz) additionally evaluate the full grid for cluster matches.
+- RPC returns a `wins` JSON array with winning row/cluster details; public `index.html` now displays those wins after each spin.
+- Theoretical expected return was normalized to 95% using exact occupancy probabilities for the configured grid dimensions, symbol counts, paytable and cluster rule. Integer-credit rounding can cause small deviations at low bets; 95% is the mathematical long-run target, not a per-session guarantee.
+- Legacy 3-reel games, Classic Fruits and Fruit Five retain their existing one-line/5-symbol logic and existing RTP tuning; they do not have hidden extra rows.
+- Supabase verification: RPC remains SECURITY DEFINER with empty search_path; anon execute false, authenticated execute true; function loops through all rows and returns win details.
+- Frontend JavaScript syntax check passed.
+- GitHub `index.html` commit: `0c47a6d6f5c2ddfaaf65c1a51c6523b090f98df4`; content SHA `d5768e26c6f63d1ee59830e185a6d78a68a9da88`.
+- No real spins were executed during verification, so no player credits were changed. No browser end-to-end test has been performed.
