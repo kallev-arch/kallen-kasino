@@ -472,6 +472,8 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .slot-brand{font-size:clamp(28px,4vw,46px);font-weight:1000;letter-spacing:-.04em}
 .slot-subtitle{margin:8px 0 16px;color:#c7d4c9}
 .slot-reels{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2vw,20px);padding:24px 10px;border-radius:20px;background:#050907aa}
+.slot-grid{display:grid;grid-template-columns:repeat(var(--slot-cols,5),minmax(0,1fr));gap:7px;padding:12px;max-width:100%;overflow:hidden}
+.slot-grid .reel{width:auto;height:auto;min-width:0;aspect-ratio:1;border-radius:10px;font-size:clamp(16px,2.7vw,34px);display:grid;place-items:center;box-shadow:inset 0 0 0 2px #b58c3f,0 5px 12px #0007}
 .slot-paytable{margin-top:14px;line-height:2}
 .slot-classic .slot-hero{background:radial-gradient(ellipse at 50% 0%,#386b2c,#172c19 72%)}
 .slot-classic .reel{border-color:#e4c879;background:linear-gradient(145deg,#fff8df,#d5bd79);color:#271c0b}
@@ -786,6 +788,25 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="slots_candy">🍭 Candy Land</button>
         <button type="button" data-game="slots_five">🍓 Fruit Five – 5 rullaa</button>
         <button type="button" data-game="slots_mega_joker">🃏 Mega Joker</button>
+        <button type="button" data-game="slots_book_of_dead">📖 Book of Dead</button>
+        <button type="button" data-game="slots_starburst">⭐ Starburst</button>
+        <button type="button" data-game="slots_gonzos_quest">🗿 Gonzo's Quest</button>
+        <button type="button" data-game="slots_sweet_bonanza">🍬 Sweet Bonanza</button>
+        <button type="button" data-game="slots_gates_of_olympus">⚡ Gates of Olympus</button>
+        <button type="button" data-game="slots_big_bass_bonanza">🐟 Big Bass Bonanza</button>
+        <button type="button" data-game="slots_fruit_party">🍓 Fruit Party</button>
+        <button type="button" data-game="slots_reactoonz">👾 Reactoonz</button>
+        <button type="button" data-game="slots_legacy_of_dead">🏺 Legacy of Dead</button>
+        <button type="button" data-game="slots_buffalo">🐃 Buffalo</button>
+        <button type="button" data-game="slots_book_of_ra">📚 Book of Ra</button>
+        <button type="button" data-game="slots_1001_nights">🧞 1001 Nights</button>
+        <button type="button" data-game="slots_fire_joker">🔥 Fire Joker</button>
+        <button type="button" data-game="slots_twin_spin">💎 Twin Spin</button>
+        <button type="button" data-game="slots_hotline">📞 Hotline</button>
+        <button type="button" data-game="slots_lucky_ladys_charm">🍀 Lucky Lady's Charm</button>
+        <button type="button" data-game="slots_immortal_romance">🧛 Immortal Romance</button>
+        <button type="button" data-game="slots_dead_or_alive">🤠 Dead or Alive</button>
+        <button type="button" data-game="slots_fruit_deluxe">🍉 Fruit Deluxe</button>
         <button type="button" data-game="baccarat">♥ Baccarat</button>
         <button type="button" data-game="roulette">🎯 Ruletti</button>
         <button type="button" data-game="craps">🎲 Craps</button>
@@ -1549,7 +1570,14 @@ let vpRenderedCards=[];
 let vpPhase="ready";
 let vpBet=0;
 let vpBalance=0;
-
+const extraSlotGames=[["book_of_dead","Book of Dead","📖",5,3],["starburst","Starburst","⭐",5,3],["gonzos_quest","Gonzo's Quest","🗿",5,3],["sweet_bonanza","Sweet Bonanza","🍬",6,5],["gates_of_olympus","Gates of Olympus","⚡",6,5],["big_bass_bonanza","Big Bass Bonanza","🐟",5,3],["fruit_party","Fruit Party","🍓",7,7],["reactoonz","Reactoonz","👾",7,7],["legacy_of_dead","Legacy of Dead","🏺",5,3],["buffalo","Buffalo","🐃",5,3],["book_of_ra","Book of Ra","📚",5,3],["1001_nights","1001 Nights","🧞",5,3],["fire_joker","Fire Joker","🔥",3,3],["twin_spin","Twin Spin","💎",5,3],["hotline","Hotline","📞",5,3],["lucky_ladys_charm","Lucky Lady's Charm","🍀",5,3],["immortal_romance","Immortal Romance","🧛",5,3],["dead_or_alive","Dead or Alive","🤠",5,3],["fruit_deluxe","Fruit Deluxe","🍉",5,3]];
+const extraSlotMarkup=extraSlotGames.map(([id,name,emoji,cols,rows])=>`
+<section id="slots_${id}" class="game hidden slot-diamond"><div class="panel">
+<div class="slot-hero"><div class="slot-brand">${emoji} ${name}</div><div class="slot-subtitle">${cols} rullaa · ${rows} riviä · virtuaalikrediitit</div><div class="balance">Pelisaldo: <span id="sl_${id}Balance">0</span></div></div>
+<div id="sl_${id}Buy" class="buybox"><div class="field"><label>Buy-in</label><input id="sl_${id}Buyin" type="number" min="1" value="1000"></div><button id="sl_${id}Start">Aloita automaatti</button></div>
+<div id="sl_${id}Play" class="hidden"><div class="reels slot-reels slot-grid" style="--slot-cols:${cols}" id="sl_${id}Grid">${Array.from({length:cols*rows},(_,i)=>`<div class="reel" id="sl_${id}Reel${i}">${emoji}</div>`).join("")}</div>
+<div class="buybox"><div class="field"><label>Panos</label><input id="sl_${id}Bet" type="number" min="1" value="10"></div><button id="sl_${id}Spin">PYÖRÄYTÄ</button><button id="sl_${id}Cash" class="danger">Kotiuta</button></div><p id="sl_${id}Result" class="notice">Aseta panos ja pyöräytä.</p></div></div></section>`).join("");
+document.getElementById("baccarat").insertAdjacentHTML("beforebegin",extraSlotMarkup);
 let dbpCards=[];
 let dbpHeld=[];
 let dbpRenderedCards=[];
@@ -1566,6 +1594,25 @@ const games=[
   "slots_candy",
   "slots_five",
   "slots_mega_joker",
+  "slots_book_of_dead",
+  "slots_starburst",
+  "slots_gonzos_quest",
+  "slots_sweet_bonanza",
+  "slots_gates_of_olympus",
+  "slots_big_bass_bonanza",
+  "slots_fruit_party",
+  "slots_reactoonz",
+  "slots_legacy_of_dead",
+  "slots_buffalo",
+  "slots_book_of_ra",
+  "slots_1001_nights",
+  "slots_fire_joker",
+  "slots_twin_spin",
+  "slots_hotline",
+  "slots_lucky_ladys_charm",
+  "slots_immortal_romance",
+  "slots_dead_or_alive",
+  "slots_fruit_deluxe",
   "baccarat",
   "roulette",
   "craps",
@@ -1657,7 +1704,7 @@ function setBalance(game,n){
     blackjack:"bjBalance",
     poker:"pkBalance",
     slots:"sl_classicBalance",
-    slots_classic:"sl_classicBalance",slots_diamond:"sl_diamondBalance",slots_space:"sl_spaceBalance",slots_pharaoh:"sl_pharaohBalance",slots_candy:"sl_candyBalance",slots_five:"sl_fiveBalance",slots_mega_joker:"sl_mega_jokerBalance",
+    slots_classic:"sl_classicBalance",slots_diamond:"sl_diamondBalance",slots_space:"sl_spaceBalance",slots_pharaoh:"sl_pharaohBalance",slots_candy:"sl_candyBalance",slots_five:"sl_fiveBalance",slots_mega_joker:"sl_mega_jokerBalance",slots_book_of_dead:"sl_book_of_deadBalance",slots_starburst:"sl_starburstBalance",slots_gonzos_quest:"sl_gonzos_questBalance",slots_sweet_bonanza:"sl_sweet_bonanzaBalance",slots_gates_of_olympus:"sl_gates_of_olympusBalance",slots_big_bass_bonanza:"sl_big_bass_bonanzaBalance",slots_fruit_party:"sl_fruit_partyBalance",slots_reactoonz:"sl_reactoonzBalance",slots_legacy_of_dead:"sl_legacy_of_deadBalance",slots_buffalo:"sl_buffaloBalance",slots_book_of_ra:"sl_book_of_raBalance",slots_1001_nights:"sl_1001_nightsBalance",slots_fire_joker:"sl_fire_jokerBalance",slots_twin_spin:"sl_twin_spinBalance",slots_hotline:"sl_hotlineBalance",slots_lucky_ladys_charm:"sl_lucky_ladys_charmBalance",slots_immortal_romance:"sl_immortal_romanceBalance",slots_dead_or_alive:"sl_dead_or_aliveBalance",slots_fruit_deluxe:"sl_fruit_deluxeBalance",
     baccarat:"baBalance",
     roulette:"roBalance",
     craps:"cpBalance",
@@ -2321,7 +2368,7 @@ async function startGeneric(game,buyin){
 function showGameSession(game,on){
   const p={
     slots:"sl_classic",
-    slots_classic:"sl_classic",slots_diamond:"sl_diamond",slots_space:"sl_space",slots_pharaoh:"sl_pharaoh",slots_candy:"sl_candy",slots_five:"sl_five",slots_mega_joker:"sl_mega_joker",
+    slots_classic:"sl_classic",slots_diamond:"sl_diamond",slots_space:"sl_space",slots_pharaoh:"sl_pharaoh",slots_candy:"sl_candy",slots_five:"sl_five",slots_mega_joker:"sl_mega_joker",slots_book_of_dead:"sl_book_of_dead",slots_starburst:"sl_starburst",slots_gonzos_quest:"sl_gonzos_quest",slots_sweet_bonanza:"sl_sweet_bonanza",slots_gates_of_olympus:"sl_gates_of_olympus",slots_big_bass_bonanza:"sl_big_bass_bonanza",slots_fruit_party:"sl_fruit_party",slots_reactoonz:"sl_reactoonz",slots_legacy_of_dead:"sl_legacy_of_dead",slots_buffalo:"sl_buffalo",slots_book_of_ra:"sl_book_of_ra",slots_1001_nights:"sl_1001_nights",slots_fire_joker:"sl_fire_joker",slots_twin_spin:"sl_twin_spin",slots_hotline:"sl_hotline",slots_lucky_ladys_charm:"sl_lucky_ladys_charm",slots_immortal_romance:"sl_immortal_romance",slots_dead_or_alive:"sl_dead_or_alive",slots_fruit_deluxe:"sl_fruit_deluxe",slots_mega_joker:"sl_mega_joker",
     baccarat:"ba",
     roulette:"ro",
     poker:"pk",
@@ -2684,7 +2731,7 @@ function slotBeginRoll(reels){
 async function slotStopRoll(roll,symbols){
   const {nodes,timers}=roll;
   for(let i=0;i<nodes.length;i++){
-    await new Promise(resolve=>setTimeout(resolve,i===0?0:145));
+    await new Promise(resolve=>setTimeout(resolve,i===0?0:Math.min(70,Math.max(10,Math.floor(600/nodes.length)))));
     clearInterval(timers[i]);
     nodes[i].textContent=symbols[i]??nodes[i].textContent;
     nodes[i].classList.add("slot-stopping");
@@ -2720,7 +2767,7 @@ async function slotSpin(theme){
       $("sl_fiveJackpot").textContent=fmt(d.jackpot);
       $("sl_fiveFreeSpins").textContent=String(d.free_spins_remaining||0);
     }
-    result.textContent=d.symbols.join("  ")+" · kerroin ×"+Number(d.multiplier).toFixed(2)+" · voitto "+fmt(d.payout)+" krediittiä"+(theme==="five"?(d.free_spin?" · ILMAISKIERROS":"")+(d.free_spins_awarded?" · +"+d.free_spins_awarded+" ILMAISKIERROSTA":"")+(d.free_spins_remaining?" · jäljellä "+d.free_spins_remaining:"")+(d.jackpot_won?" · JACKPOT! "+fmt(d.jackpot_won):""):"")+(d.bonus?" · BONUS: "+d.bonus:"");
+    result.textContent=d.symbols.slice(0,d.cols||d.symbols.length).join("  ")+" · kerroin ×"+Number(d.multiplier).toFixed(2)+" · voitto "+fmt(d.payout)+" krediittiä"+(theme==="five"?(d.free_spin?" · ILMAISKIERROS":"")+(d.free_spins_awarded?" · +"+d.free_spins_awarded+" ILMAISKIERROSTA":"")+(d.free_spins_remaining?" · jäljellä "+d.free_spins_remaining:"")+(d.jackpot_won?" · JACKPOT! "+fmt(d.jackpot_won):""):"")+(d.bonus?" · BONUS: "+d.bonus:"");
     result.classList.remove("slot-result-pop");
     void result.offsetWidth;
     result.classList.add("slot-result-pop");
@@ -4051,7 +4098,7 @@ const gameCategory=$("gameCategory");
 const gameMenuButtons=[...gameMenu.querySelectorAll("button[data-game]")];
 const gameCategories={
   blackjack:"table",poker:"table",baccarat:"table",roulette:"table",craps:"table",threecard:"table",video_poker:"table",double_bonus_poker:"table",sicbo:"table",
-  slots_classic:"slots",slots_diamond:"slots",slots_space:"slots",slots_pharaoh:"slots",slots_candy:"slots",slots_five:"slots",slots_mega_joker:"slots",
+  slots_classic:"slots",slots_diamond:"slots",slots_space:"slots",slots_pharaoh:"slots",slots_candy:"slots",slots_five:"slots",slots_mega_joker:"slots",slots_book_of_dead:"slots",slots_starburst:"slots",slots_gonzos_quest:"slots",slots_sweet_bonanza:"slots",slots_gates_of_olympus:"slots",slots_big_bass_bonanza:"slots",slots_fruit_party:"slots",slots_reactoonz:"slots",slots_legacy_of_dead:"slots",slots_buffalo:"slots",slots_book_of_ra:"slots",slots_1001_nights:"slots",slots_fire_joker:"slots",slots_twin_spin:"slots",slots_hotline:"slots",slots_lucky_ladys_charm:"slots",slots_immortal_romance:"slots",slots_dead_or_alive:"slots",slots_fruit_deluxe:"slots",
   big_wheel:"chance",mines:"chance",plinko:"chance",dragon_tiger:"chance",horse_racing:"chance",tower:"chance",crash:"chance",daily_lottery:"chance",rocket_launch:"chance",
   shop:"other",history:"other",leaderboard:"other",achievements:"other"
 };
@@ -4183,6 +4230,25 @@ bind("sl_pharaohStart",()=>slotStart("pharaoh"));bind("sl_pharaohSpin",()=>slotS
 bind("sl_candyStart",()=>slotStart("candy"));bind("sl_candySpin",()=>slotSpin("candy"));bind("sl_candyCash",()=>slotCash("candy"));
 bind("sl_fiveStart",()=>slotStart("five"));bind("sl_fiveSpin",()=>slotSpin("five"));bind("sl_fiveCash",()=>slotCash("five"));
 bind("sl_mega_jokerStart",()=>slotStart("mega_joker"));bind("sl_mega_jokerSpin",()=>slotSpin("mega_joker"));bind("sl_mega_jokerCash",()=>slotCash("mega_joker"));
+bind("sl_book_of_deadStart",()=>slotStart("book_of_dead"));bind("sl_book_of_deadSpin",()=>slotSpin("book_of_dead"));bind("sl_book_of_deadCash",()=>slotCash("book_of_dead"));
+bind("sl_starburstStart",()=>slotStart("starburst"));bind("sl_starburstSpin",()=>slotSpin("starburst"));bind("sl_starburstCash",()=>slotCash("starburst"));
+bind("sl_gonzos_questStart",()=>slotStart("gonzos_quest"));bind("sl_gonzos_questSpin",()=>slotSpin("gonzos_quest"));bind("sl_gonzos_questCash",()=>slotCash("gonzos_quest"));
+bind("sl_sweet_bonanzaStart",()=>slotStart("sweet_bonanza"));bind("sl_sweet_bonanzaSpin",()=>slotSpin("sweet_bonanza"));bind("sl_sweet_bonanzaCash",()=>slotCash("sweet_bonanza"));
+bind("sl_gates_of_olympusStart",()=>slotStart("gates_of_olympus"));bind("sl_gates_of_olympusSpin",()=>slotSpin("gates_of_olympus"));bind("sl_gates_of_olympusCash",()=>slotCash("gates_of_olympus"));
+bind("sl_big_bass_bonanzaStart",()=>slotStart("big_bass_bonanza"));bind("sl_big_bass_bonanzaSpin",()=>slotSpin("big_bass_bonanza"));bind("sl_big_bass_bonanzaCash",()=>slotCash("big_bass_bonanza"));
+bind("sl_fruit_partyStart",()=>slotStart("fruit_party"));bind("sl_fruit_partySpin",()=>slotSpin("fruit_party"));bind("sl_fruit_partyCash",()=>slotCash("fruit_party"));
+bind("sl_reactoonzStart",()=>slotStart("reactoonz"));bind("sl_reactoonzSpin",()=>slotSpin("reactoonz"));bind("sl_reactoonzCash",()=>slotCash("reactoonz"));
+bind("sl_legacy_of_deadStart",()=>slotStart("legacy_of_dead"));bind("sl_legacy_of_deadSpin",()=>slotSpin("legacy_of_dead"));bind("sl_legacy_of_deadCash",()=>slotCash("legacy_of_dead"));
+bind("sl_buffaloStart",()=>slotStart("buffalo"));bind("sl_buffaloSpin",()=>slotSpin("buffalo"));bind("sl_buffaloCash",()=>slotCash("buffalo"));
+bind("sl_book_of_raStart",()=>slotStart("book_of_ra"));bind("sl_book_of_raSpin",()=>slotSpin("book_of_ra"));bind("sl_book_of_raCash",()=>slotCash("book_of_ra"));
+bind("sl_1001_nightsStart",()=>slotStart("1001_nights"));bind("sl_1001_nightsSpin",()=>slotSpin("1001_nights"));bind("sl_1001_nightsCash",()=>slotCash("1001_nights"));
+bind("sl_fire_jokerStart",()=>slotStart("fire_joker"));bind("sl_fire_jokerSpin",()=>slotSpin("fire_joker"));bind("sl_fire_jokerCash",()=>slotCash("fire_joker"));
+bind("sl_twin_spinStart",()=>slotStart("twin_spin"));bind("sl_twin_spinSpin",()=>slotSpin("twin_spin"));bind("sl_twin_spinCash",()=>slotCash("twin_spin"));
+bind("sl_hotlineStart",()=>slotStart("hotline"));bind("sl_hotlineSpin",()=>slotSpin("hotline"));bind("sl_hotlineCash",()=>slotCash("hotline"));
+bind("sl_lucky_ladys_charmStart",()=>slotStart("lucky_ladys_charm"));bind("sl_lucky_ladys_charmSpin",()=>slotSpin("lucky_ladys_charm"));bind("sl_lucky_ladys_charmCash",()=>slotCash("lucky_ladys_charm"));
+bind("sl_immortal_romanceStart",()=>slotStart("immortal_romance"));bind("sl_immortal_romanceSpin",()=>slotSpin("immortal_romance"));bind("sl_immortal_romanceCash",()=>slotCash("immortal_romance"));
+bind("sl_dead_or_aliveStart",()=>slotStart("dead_or_alive"));bind("sl_dead_or_aliveSpin",()=>slotSpin("dead_or_alive"));bind("sl_dead_or_aliveCash",()=>slotCash("dead_or_alive"));
+bind("sl_fruit_deluxeStart",()=>slotStart("fruit_deluxe"));bind("sl_fruit_deluxeSpin",()=>slotSpin("fruit_deluxe"));bind("sl_fruit_deluxeCash",()=>slotCash("fruit_deluxe"));
 
 // BACCARAT BUTTONS
 bind("baStart",()=>startGeneric("baccarat",validAmount("baBuyin")));
