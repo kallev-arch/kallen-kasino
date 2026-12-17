@@ -1773,6 +1773,25 @@ async function loadTournamentList() {
       }));
       card.appendChild(join);
     }
+    if(t.status==="running"||t.status==="finished"){
+      const standingsBtn=document.createElement("button");standingsBtn.type="button";standingsBtn.className="secondary";standingsBtn.textContent="Näytä tulostaulukko";
+      const standings=document.createElement("div");standings.className="muted";standings.hidden=true;
+      standingsBtn.addEventListener("click",()=>run(async()=>{
+        if(!standings.hidden){standings.hidden=true;standingsBtn.textContent="Näytä tulostaulukko";return;}
+        const {data,error}=await db.rpc("get_casino_tournament_leaderboard",{p_tournament_id:t.id});
+        if(error)throw error;
+        standings.replaceChildren();
+        const rows=Array.isArray(data)?data:[];
+        if(!rows.length){standings.textContent="Tuloksia ei vielä ole."; }
+        rows.forEach(r=>{
+          const line=document.createElement("p");
+          line.textContent=r.place+". "+r.display_name+" · "+fmt(r.points)+" pistettä · "+fmt(r.rounds_played)+" kierrosta"+(r.title?" · "+r.title:"");
+          standings.appendChild(line);
+        });
+        standings.hidden=false;standingsBtn.textContent="Piilota tulostaulukko";
+      }));
+      card.append(standingsBtn,standings);
+    }
     const prizes=document.createElement("p");prizes.className="muted";
     prizes.textContent="Palkinnot: 1. "+fmt(t.prizes?.["1"]?.credits||0)+" CR + "+(t.prizes?.["1"]?.title||"titteli")+
       " · 2. "+fmt(t.prizes?.["2"]?.credits||0)+" CR · 3. "+fmt(t.prizes?.["3"]?.credits||0)+" CR";
