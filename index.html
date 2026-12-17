@@ -785,6 +785,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="slots_pharaoh">𓂀 Pharaoh’s Gold</button>
         <button type="button" data-game="slots_candy">🍭 Candy Land</button>
         <button type="button" data-game="slots_five">🍓 Fruit Five – 5 rullaa</button>
+        <button type="button" data-game="slots_mega_joker">🃏 Mega Joker</button>
         <button type="button" data-game="baccarat">♥ Baccarat</button>
         <button type="button" data-game="roulette">🎯 Ruletti</button>
         <button type="button" data-game="craps">🎲 Craps</button>
@@ -1061,6 +1062,17 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
             <button id="sl_fiveCash" class="danger">Kotiuta</button>
           </div>
           <p id="sl_fiveResult" class="notice">Aseta panos ja pyöräytä viisi rullaa.</p>
+        </div>
+      </div>
+    </section>
+    <section id="slots_mega_joker" class="game hidden slot-diamond">
+      <div class="panel">
+        <div class="slot-hero"><div class="slot-brand">🃏 Mega Joker</div><div class="slot-subtitle">7️⃣ ×115,54 · 🃏 ×57,77 · 💎 ×28,88 · 👑 ×17,33 · 🍒 ×10,11 · 🍋 ×5,78 · 🍀 ×2,89 · pari ×1,44</div><div class="balance">Pelisaldo: <span id="sl_mega_jokerBalance">0</span></div></div>
+        <div id="sl_mega_jokerBuy" class="buybox"><div class="field"><label>Buy-in</label><input id="sl_mega_jokerBuyin" type="number" min="1" value="1000"></div><button id="sl_mega_jokerStart">Aloita automaatti</button></div>
+        <div id="sl_mega_jokerPlay" class="hidden">
+          <div class="reels slot-reels"><div class="reel" id="sl_mega_jokerReel0">7️⃣</div><div class="reel" id="sl_mega_jokerReel1">🃏</div><div class="reel" id="sl_mega_jokerReel2">💎</div></div>
+          <div class="buybox"><div class="field"><label>Panos</label><input id="sl_mega_jokerBet" type="number" min="1" value="10"></div><button id="sl_mega_jokerSpin">PYÖRÄYTÄ</button><button id="sl_mega_jokerCash" class="danger">Kotiuta</button></div>
+          <p id="sl_mega_jokerResult" class="notice">Aseta panos ja pyöräytä.</p><div class="log slot-paytable">7️⃣ · 🃏 · 💎 · 👑 · 🍒 · 🍋 · 🍀</div>
         </div>
       </div>
     </section>
@@ -1553,6 +1565,7 @@ const games=[
   "slots_pharaoh",
   "slots_candy",
   "slots_five",
+  "slots_mega_joker",
   "baccarat",
   "roulette",
   "craps",
@@ -1644,7 +1657,7 @@ function setBalance(game,n){
     blackjack:"bjBalance",
     poker:"pkBalance",
     slots:"sl_classicBalance",
-    slots_classic:"sl_classicBalance",slots_diamond:"sl_diamondBalance",slots_space:"sl_spaceBalance",slots_pharaoh:"sl_pharaohBalance",slots_candy:"sl_candyBalance",slots_five:"sl_fiveBalance",
+    slots_classic:"sl_classicBalance",slots_diamond:"sl_diamondBalance",slots_space:"sl_spaceBalance",slots_pharaoh:"sl_pharaohBalance",slots_candy:"sl_candyBalance",slots_five:"sl_fiveBalance",slots_mega_joker:"sl_mega_jokerBalance",
     baccarat:"baBalance",
     roulette:"roBalance",
     craps:"cpBalance",
@@ -2308,7 +2321,7 @@ async function startGeneric(game,buyin){
 function showGameSession(game,on){
   const p={
     slots:"sl_classic",
-    slots_classic:"sl_classic",slots_diamond:"sl_diamond",slots_space:"sl_space",slots_pharaoh:"sl_pharaoh",slots_candy:"sl_candy",slots_five:"sl_five",
+    slots_classic:"sl_classic",slots_diamond:"sl_diamond",slots_space:"sl_space",slots_pharaoh:"sl_pharaoh",slots_candy:"sl_candy",slots_five:"sl_five",slots_mega_joker:"sl_mega_joker",
     baccarat:"ba",
     roulette:"ro",
     poker:"pk",
@@ -4038,7 +4051,7 @@ const gameCategory=$("gameCategory");
 const gameMenuButtons=[...gameMenu.querySelectorAll("button[data-game]")];
 const gameCategories={
   blackjack:"table",poker:"table",baccarat:"table",roulette:"table",craps:"table",threecard:"table",video_poker:"table",double_bonus_poker:"table",sicbo:"table",
-  slots_classic:"slots",slots_diamond:"slots",slots_space:"slots",slots_pharaoh:"slots",slots_candy:"slots",slots_five:"slots",
+  slots_classic:"slots",slots_diamond:"slots",slots_space:"slots",slots_pharaoh:"slots",slots_candy:"slots",slots_five:"slots",slots_mega_joker:"slots",
   big_wheel:"chance",mines:"chance",plinko:"chance",dragon_tiger:"chance",horse_racing:"chance",tower:"chance",crash:"chance",daily_lottery:"chance",rocket_launch:"chance",
   shop:"other",history:"other",leaderboard:"other",achievements:"other"
 };
@@ -4169,6 +4182,7 @@ bind("sl_spaceStart",()=>slotStart("space"));bind("sl_spaceSpin",()=>slotSpin("s
 bind("sl_pharaohStart",()=>slotStart("pharaoh"));bind("sl_pharaohSpin",()=>slotSpin("pharaoh"));bind("sl_pharaohCash",()=>slotCash("pharaoh"));
 bind("sl_candyStart",()=>slotStart("candy"));bind("sl_candySpin",()=>slotSpin("candy"));bind("sl_candyCash",()=>slotCash("candy"));
 bind("sl_fiveStart",()=>slotStart("five"));bind("sl_fiveSpin",()=>slotSpin("five"));bind("sl_fiveCash",()=>slotCash("five"));
+bind("sl_mega_jokerStart",()=>slotStart("mega_joker"));bind("sl_mega_jokerSpin",()=>slotSpin("mega_joker"));bind("sl_mega_jokerCash",()=>slotCash("mega_joker"));
 
 // BACCARAT BUTTONS
 bind("baStart",()=>startGeneric("baccarat",validAmount("baBuyin")));
