@@ -1232,6 +1232,39 @@ async function loadAdminTournaments() {
         " · " + formatDate(t.starts_at) + " – " + formatDate(t.ends_at) + " · " + formatNumber(t.entry_fee) + " CR · " + t.status;
       info.append(title,meta);
       row.appendChild(info);
+      if (t.cadence === "daily" || t.cadence === "weekly") {
+        const stopSeries=document.createElement("button");
+        stopSeries.type="button";
+        stopSeries.className="danger";
+        stopSeries.textContent="Lopeta turnaussarja";
+        stopSeries.addEventListener("click",async()=>{
+          const confirmed=confirm(
+            "Lopetetaanko koko turnaussarja '"+t.title+"'?\n\n"+
+            "Nykyinen käynnissä oleva turnaus saa päättyä normaalisti. Tulevat automaattiset kierrokset peruutetaan ja mahdolliset osallistumismaksut palautetaan. Tätä ei voi perua."
+          );
+          if(!confirmed)return;
+          stopSeries.disabled=true;
+          stopSeries.textContent="Lopetetaan...";
+          try{
+            const response=await adminCall({action:"tournament_stop_series",tournament_id:t.id});
+            const result=response.result||{};
+            message("tournamentAdminMsg",
+              "Turnaussarja lopetettu. Tulevia kierroksia peruutettu: "+
+              Number(result.cancelled_future_tournaments||0)+
+              ". Palautettuja osallistumismaksuja: "+
+              Number(result.refunded_entries||0)+
+              ". Käynnissä oleva kierros jatkuu normaalisti.",
+              "ok"
+            );
+            await loadAdminTournaments();
+          }catch(error){
+            message("tournamentAdminMsg",error.message,"error");
+            stopSeries.disabled=false;
+            stopSeries.textContent="Lopeta turnaussarja";
+          }
+        });
+        row.appendChild(stopSeries);
+      }
       if (t.status === "finished" && !t.settled_at) {
         const settle=document.createElement("button");settle.type="button";settle.textContent="Jaa palkinnot";
         settle.addEventListener("click",async()=>{
