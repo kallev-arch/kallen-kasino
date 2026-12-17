@@ -2473,7 +2473,7 @@ function cardText(c){
 
   const raw=c.r??c.value??c.rank;
   const rankMap={
-    "1":"A","11":"J","12":"Q","13":"K","14":"A",
+    "0":"🃏","1":"A","11":"J","12":"Q","13":"K","14":"A",
     "A":"A","J":"J","Q":"Q","K":"K",
     "a":"A","j":"J","q":"Q","k":"K"
   };
@@ -2485,7 +2485,7 @@ function cardText(c){
     s:"♠",spades:"♠",
     h:"♥",hearts:"♥",
     d:"♦",diamonds:"♦",
-    c:"♣",clubs:"♣"
+    c:"♣",clubs:"♣",j:""
   };
 
   return rank+(suits[suit]||suit);
