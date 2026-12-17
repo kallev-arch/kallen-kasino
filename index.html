@@ -1506,6 +1506,7 @@ let user=null;
 let activeGame="blackjack";
 let sessions={};
 let slotSessionBalance=0;
+let slotBalances={};
 let bjSession=null;
 let pokerState=null;
 let busy=false;
@@ -2727,18 +2728,21 @@ async function pkCash(){
 // Themed slots use the same casino slots session and wallet ledger.
 async function slotStart(theme){
   const p="sl_"+theme;
-  if(!sessions.slots){
+  const gameKey="slots_"+theme;
+  const sessionKey=activeTournament?"slots":gameKey;
+  if(!sessions[sessionKey]){
     const d=activeTournament
       ?await callRpc("start_casino_tournament_game",{p_tournament_id:activeTournament.tournament_id})
-      :await callRpc("casino_start_game",{p_game:"slots",p_buy_in:validAmount(p+"Buyin")});
-    sessions.slots=d.session_id;
-    slotSessionBalance=Number(d.game_balance);
+      :await callRpc("casino_start_game",{p_game:gameKey,p_buy_in:validAmount(p+"Buyin")});
+    sessions[sessionKey]=d.session_id;
+    slotBalances[gameKey]=Number(d.game_balance);
+    if(activeTournament)slotSessionBalance=Number(d.game_balance);
     await wallet();
   }
-  setBalance("slots_"+theme,slotSessionBalance);
-  showGameSession("slots_"+theme,true);
+  setBalance(gameKey,slotBalances[gameKey]??slotSessionBalance);
+  showGameSession(gameKey,true);
   if(theme==="five"){
-    const status=await callRpc("casino_slots_five_status",{p_session_id:sessions.slots});
+    const status=await callRpc("casino_slots_five_status",{p_session_id:sessions[sessionKey]});
     $("sl_fiveJackpot").textContent=fmt(status.jackpot);
     $("sl_fiveFreeSpins").textContent=String(status.free_spins_remaining||0);
   }
@@ -2825,16 +2829,20 @@ async function slotSpin(theme){
     playSound("reel");
   try{
     let d;
-    if(theme==="classic")d=await callRpc("casino_slots_spin",{p_session_id:sessions.slots,p_bet:bet});
-    else if(theme==="five")d=await callRpc("casino_slots_spin_five",{p_session_id:sessions.slots,p_bet:bet});
-    else d=await callRpc("casino_slots_spin_theme",{p_session_id:sessions.slots,p_bet:bet,p_theme:theme});
+    const sessionKey=activeTournament?"slots":"slots_"+theme;
+    const sessionId=sessions[sessionKey];
+    if(!sessionId)throw new Error("Tämän slotin aktiivista sessiota ei löydy.");
+    if(theme==="classic")d=await callRpc("casino_slots_spin",{p_session_id:sessionId,p_bet:bet});
+    else if(theme==="five")d=await callRpc("casino_slots_spin_five",{p_session_id:sessionId,p_bet:bet});
+    else d=await callRpc("casino_slots_spin_theme",{p_session_id:sessionId,p_bet:bet,p_theme:theme});
     const remaining=Math.max(0,1050-(Date.now()-roll.startedAt));
     if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
     await slotStopRoll(roll,d.symbols);
     reels.classList.remove("spinning");
     if(Number(d.net)>0)playSound("win");
     if(Number(d.net)>0)reels.classList.add("slot-win");
-    slotSessionBalance=Number(d.game_balance);
+    slotBalances["slots_"+theme]=Number(d.game_balance);
+    if(activeTournament)slotSessionBalance=Number(d.game_balance);
     setBalance("slots_"+theme,d.game_balance);
     if(theme==="five"){
       $("sl_fiveJackpot").textContent=fmt(d.jackpot);
@@ -2859,9 +2867,10 @@ async function slotSpin(theme){
 }
 async function slotCash(theme){
   if(activeTournament)throw new Error("Turnauspelin saldoa ei voi kotiuttaa lompakkoon.");
-  if(!sessions.slots)throw new Error("Aktiivista slot-sessiota ei löydy.");
-  const d=await callRpc("casino_cash_out",{p_session_id:sessions.slots});
-  delete sessions.slots;slotSessionBalance=0;showGameSession("slots_"+theme,false);setBalance("slots_"+theme,0);await wallet();msg("Kotiutettu "+fmt(d.returned)+" krediittiä.");
+  const gameKey="slots_"+theme;
+  if(!sessions[gameKey])throw new Error("Aktiivista slot-sessiota ei löydy.");
+  const d=await callRpc("casino_cash_out",{p_session_id:sessions[gameKey]});
+  delete sessions[gameKey];delete slotBalances[gameKey];showGameSession(gameKey,false);setBalance(gameKey,0);await wallet();msg("Kotiutettu "+fmt(d.returned)+" krediittiä.");
 }
 
 // BACCARAT
@@ -3760,6 +3769,7 @@ async function restore(tournamentOnly=false){
     sessions[s.game]=s.id;
     if(s.game==="slots")slotSessionBalance=Number(s.balance);
     const uiGame=tournamentOnly&&s.game==="slots"&&activeTournament?.game.startsWith("slots_")?activeTournament.game:s.game;
+    if(uiGame.startsWith("slots_"))slotBalances[uiGame]=Number(s.balance);
     setBalance(uiGame,s.balance);
     showGameSession(uiGame,true);
 
@@ -4260,7 +4270,7 @@ renderGameMenu();
 gameMenu.querySelectorAll("button[data-game]").forEach(b=>{
   b.addEventListener("click",()=>{
     switchGame(b.dataset.game);
-    if(b.dataset.game.startsWith("slots_")&&sessions.slots){showGameSession(b.dataset.game,true);setBalance(b.dataset.game,slotSessionBalance);}
+    if(b.dataset.game.startsWith("slots_")&&sessions[b.dataset.game]){showGameSession(b.dataset.game,true);setBalance(b.dataset.game,slotBalances[b.dataset.game]??0);}
     if(b.dataset.game==="leaderboard")run(loadLeaderboard);
     if(b.dataset.game==="tasks")run(loadTasks);
     if(b.dataset.game==="achievements")run(loadAchievements);
