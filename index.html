@@ -1609,7 +1609,6 @@ async function callRpc(name,args){
     else if(data?.outcome==="lose"||data?.result==="lose")playSound("lose");
   }else playSound("chip");
   loadPlayerProgress().catch(e=>console.warn("XP-päivitys epäonnistui:",e));
-  if(activeTournament && name!=="start_casino_tournament_game") refreshTournamentProgress().catch(e=>console.warn("Turnaustuloksen päivitys epäonnistui:",e));
   return data;
 }
 
@@ -2501,7 +2500,6 @@ async function pokerCall(action,extra={}){
   if(data?.error)throw new Error(data.error);
   if(action==="fold")playSound("chip");
   else if(action==="raise"||action==="call"||action==="check")playSound("chip");
-  if(activeTournament&&action!=="start")refreshTournamentProgress().catch(e=>console.warn("Turnauspäivitys epäonnistui:",e));
   if(data?.state?.status==="complete"){
     const won=Number(data?.state?.players?.[0]?.stack||0)>Number(data?.state?.players?.[0]?.starting_stack||0);
     if(won)playSound("win");
