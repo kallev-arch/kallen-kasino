@@ -1756,10 +1756,9 @@ async function refreshTournamentProgress(){
     status.textContent=data.status==="finished"?"Turnaus päättynyt.":data.status==="cancelled"?"Turnaus peruttu.":done?"Kierrokset pelattu. Odota turnauksen päättymistä.":"Turnaus käynnissä";
   }
   const gameSection=document.getElementById(activeGame);
-  if(gameSection){
-    const locked=done||data.status!=="running";
+  if(gameSection&&(done||data.status!=="running")){
     gameSection.querySelectorAll("button").forEach(button=>{
-      if(button.id!=="tournamentBack"&&button.id!=="tournamentLiveStandings")button.disabled=locked;
+      if(button.id!=="tournamentBack"&&button.id!=="tournamentLiveStandings")button.disabled=true;
     });
   }
   if(data.status==="finished")loadTournamentTitles().catch(e=>console.warn("Turnaustittelien päivitys epäonnistui:",e));
