@@ -1238,6 +1238,7 @@ async function loadAdminTournaments() {
         status.value=t.status==="scheduled"?"open":t.status;
         const save=document.createElement("button");save.type="button";save.textContent="Päivitä tila";
         save.addEventListener("click",async()=>{
+          if(status.value==="cancelled"&&!confirm("Perutaanko turnaus? Kaikkien aktiivisten osallistujien osallistumismaksut palautetaan. Tätä ei voi perua."))return;
           save.disabled=true;
           try { await adminCall({action:"tournament_status",tournament_id:t.id,status:status.value}); await loadAdminTournaments(); }
           catch(e){message("tournamentAdminMsg",e.message,"error");save.disabled=false;}
