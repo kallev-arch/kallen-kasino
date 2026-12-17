@@ -3025,8 +3025,8 @@ function vpRender(d,prefix='vp',game='video_poker'){
 
   vpCards.forEach((c,i)=>{
     const el=document.createElement("div");
-    const rank=({11:"J",12:"Q",13:"K",14:"A"})[c.r]||c.r;
-    const suit=({s:"♠",h:"♥",d:"♦",c:"♣"})[c.s]||c.s;
+    const rank=({0:"🃏",11:"J",12:"Q",13:"K",14:"A"})[c.r]||c.r;
+    const suit=({s:"♠",h:"♥",d:"♦",c:"♣",j:""})[c.s]??c.s;
 
     el.className="card"+
       ((c.s==="h"||c.s==="d")?" red":"")+
@@ -3105,8 +3105,8 @@ function dbpRender(d){
   const previous=dbpRenderedCards.slice();
   $("dbpCards").innerHTML="";
   dbpCards.forEach((c,i)=>{
-    const rank=({11:"J",12:"Q",13:"K",14:"A"})[c.r]||c.r;
-    const suit=({s:"♠",h:"♥",d:"♦",c:"♣"})[c.s]||c.s;
+    const rank=({0:"🃏",11:"J",12:"Q",13:"K",14:"A"})[c.r]||c.r;
+    const suit=({s:"♠",h:"♥",d:"♦",c:"♣",j:""})[c.s]??c.s;
     const el=document.createElement("div");
     el.className="card"+((c.s==="h"||c.s==="d")?" red":"")+(dbpHeld.includes(i)?" held":"");
     el.textContent=rank+suit;
