@@ -828,7 +828,7 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         </div>
         <div class="history-filters">
           <div class="field"><label>Peli</label><select id="historyGame"><option value="">Kaikki pelit</option></select></div>
-          <div class="field"><label>Tapahtuma</label><select id="historyType"><option value="">Kaikki tapahtumat</option><option value="buyin">Buy-in</option><option value="cashout">Kotiutus</option></select></div>
+          <div class="field"><label>Tapahtuma</label><select id="historyType"><option value="">Kaikki tapahtumat</option><option value="buyin">Buy-in</option><option value="cashout">Kotiutus</option><option value="tournament">Turnaukset</option></select></div>
         </div>
         <div class="history-table-wrap">
           <table class="history-table">
@@ -1677,7 +1677,12 @@ const historyGameNames={
   daily_lottery:"Daily Lottery",rocket_launch:"Rocket Launch"
 };
 function historyEventLabel(type){
-  return type==="buy_in"||type==="game_buy_in"?"Buy-in":"Kotiutus";
+  if(type==="buy_in"||type==="game_buy_in")return "Buy-in";
+  if(type==="cash_out"||type==="game_cash_out")return "Kotiutus";
+  if(type==="tournament_entry")return "Turnauksen osallistumismaksu";
+  if(type==="tournament_prize")return "Turnauspalkinto";
+  if(type==="tournament_refund")return "Turnausmaksun palautus";
+  return String(type||"Tapahtuma").replaceAll("_"," ");
 }
 function historyGameLabel(game){
   return historyGameNames[game]||String(game||"Peli").replaceAll("_"," ");
@@ -1710,7 +1715,10 @@ async function loadGameHistory(reset=true){
     }
     const selectedGame=$("historyGame").value;
     const selectedType=$("historyType").value;
-    const types=selectedType==="buyin"?["buy_in","game_buy_in"]:selectedType==="cashout"?["cash_out","game_cash_out"]:["buy_in","cash_out","game_buy_in","game_cash_out"];
+    const types=selectedType==="buyin"?["buy_in","game_buy_in"]:
+      selectedType==="cashout"?["cash_out","game_cash_out"]:
+      selectedType==="tournament"?["tournament_entry","tournament_prize","tournament_refund"]:
+      ["buy_in","cash_out","game_buy_in","game_cash_out","tournament_entry","tournament_prize","tournament_refund"];
     let query=db.from("transactions").select("id,event_type,game,amount,created_at").eq("user_id",user.id).in("event_type",types).order("created_at",{ascending:false}).order("id",{ascending:false}).range(historyOffset,historyOffset+HISTORY_PAGE_SIZE-1);
     if(selectedGame)query=query.eq("game",selectedGame);
     const {data,error}=await query;
