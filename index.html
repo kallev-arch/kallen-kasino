@@ -1803,24 +1803,14 @@ async function setupTournamentMode(){
   window.tournamentPollTimer=setInterval(()=>refreshTournamentProgress().catch(e=>console.warn("Turnauspäivitys epäonnistui:",e)),15000);
   window.addEventListener("beforeunload",()=>{if(window.tournamentPollTimer)clearInterval(window.tournamentPollTimer);},{once:true});
   if(data.status!=="running")throw new Error("Turnaus ei ole tällä hetkellä käynnissä.");
-  const session=await db.rpc("start_casino_tournament_game",{p_tournament_id:tournamentId});
-  if(session.error)throw session.error;
-  const sid=session.data.session_id;
   if(data.game==="blackjack"){
-    bjSession=sid;$("bjBuy").classList.add("hidden");$("bjPlay").classList.remove("hidden");
-    blackjackRender({game_balance:session.data.game_balance,player_hand:[],dealer_hand:[],round_active:false});
+    await bjStart();
   }else if(data.game.startsWith("slots_")){
-    const theme=data.game.slice(6);sessions.slots=sid;slotSessionBalance=Number(session.data.game_balance);
-    setBalance("slots_"+theme,slotSessionBalance);showGameSession("slots_"+theme,true);
-    if(theme==="five"){const st=await callRpc("casino_slots_five_status",{p_session_id:sid});$("sl_fiveJackpot").textContent=fmt(st.jackpot);$("sl_fiveFreeSpins").textContent=String(st.free_spins_remaining||0);}
+    await slotStart(data.game.slice(6));
   }else if(data.game==="poker"){
-    sessions.poker=sid;
-    const init=await pokerCall("start",{buy_in:1000,tournament_id:tournamentId});
-    $("pkBuy").classList.add("hidden");$("pkPlay").classList.remove("hidden");pokerRender(init);
+    await pkStart();
   }else{
-    sessions[tournamentSessionGame(data.game)]=sid;
-    setBalance(tournamentSessionGame(data.game),session.data.game_balance);
-    showGameSession(tournamentSessionGame(data.game),true);
+    await startGeneric(tournamentSessionGame(data.game),1000);
   }
   await refreshTournamentProgress();
 }
