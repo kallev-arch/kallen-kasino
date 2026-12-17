@@ -1754,8 +1754,9 @@ async function refreshTournamentProgress(){
   const status=document.getElementById("tournamentLiveStatus");
   if(status){
     const done=data.scoring_mode==="fixed"&&data.rounds_played>=data.rounds_limit;
-    status.textContent=done?"Kierrokset pelattu. Odota turnauksen päättymistä.":data.status==="finished"?"Turnaus päättynyt.": "Turnaus käynnissä";
+    status.textContent=done?"Kierrokset pelattu. Odota turnauksen päättymistä.":data.status==="finished"?"Turnaus päättynyt.":data.status==="cancelled"?"Turnaus peruttu.":"Turnaus käynnissä";
   }
+  if(data.status==="finished")loadTournamentTitles().catch(e=>console.warn("Turnaustittelien päivitys epäonnistui:",e));
 }
 async function setupTournamentMode(){
   const {data,error}=await db.rpc("get_casino_tournament_game",{p_tournament_id:tournamentId});
@@ -1791,6 +1792,9 @@ async function setupTournamentMode(){
   section.prepend(banner);
   document.getElementById("tournamentBack").addEventListener("click",()=>window.close());
   document.querySelectorAll('button[id$="Cash"]').forEach(b=>b.classList.add("hidden"));
+  if(window.tournamentPollTimer)clearInterval(window.tournamentPollTimer);
+  window.tournamentPollTimer=setInterval(()=>refreshTournamentProgress().catch(e=>console.warn("Turnauspäivitys epäonnistui:",e)),15000);
+  window.addEventListener("beforeunload",()=>{if(window.tournamentPollTimer)clearInterval(window.tournamentPollTimer);},{once:true});
   if(data.status!=="running")throw new Error("Turnaus ei ole tällä hetkellä käynnissä.");
   const session=await db.rpc("start_casino_tournament_game",{p_tournament_id:tournamentId});
   if(session.error)throw session.error;
@@ -1835,10 +1839,13 @@ async function loadTournamentList() {
     if(t.my_entry){
       const score=document.createElement("p");score.textContent="Olet mukana · "+fmt(t.my_entry.points)+" pistettä · "+fmt(t.my_entry.rounds_played)+" kierrosta";
       card.appendChild(score);
-      if(t.status==="running"){
+      const hasRoundsLeft=t.scoring_mode!=="fixed"||Number(t.my_entry.rounds_played)<Number(t.rounds_limit);
+      if(t.status==="running"&&hasRoundsLeft){
         const play=document.createElement("button");play.type="button";play.textContent="Avaa turnauspeli uuteen ikkunaan";
         play.addEventListener("click",()=>{const url=location.href.split("?")[0]+"?tournament="+encodeURIComponent(t.id);const w=window.open(url,"_blank");if(!w)notice.textContent="Salli ponnahdusikkunat avataksesi turnauspelin.";});
         card.appendChild(play);
+      }else if(t.status==="running"&&!hasRoundsLeft){
+        const done=document.createElement("p");done.className="muted";done.textContent="Kaikki turnauskierrokset on pelattu.";card.appendChild(done);
       }
     }else if(["scheduled","open"].includes(t.status)&&new Date(t.starts_at)>new Date()){
       const join=document.createElement("button");join.type="button";join.textContent=t.entry_fee>0?"Ilmoittaudu · "+fmt(t.entry_fee)+" CR":"Ilmoittaudu ilmaiseksi";
