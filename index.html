@@ -2849,7 +2849,9 @@ async function slotSpin(theme){
       $("sl_fiveFreeSpins").textContent=String(d.free_spins_remaining||0);
     }
     const winSummary=Array.isArray(d.wins)&&d.wins.length?" · osumat: "+d.wins.map(w=>w.type==="cluster"?"klusteri "+w.symbol+" ("+w.count+")":"rivi "+w.row+": "+w.symbol+" ("+w.count+")").join("; "):"";
-    result.textContent=d.symbols.slice(0,d.cols||d.symbols.length).join("  ")+" · kerroin ×"+Number(d.multiplier).toFixed(2)+" · voitto "+fmt(d.payout)+" krediittiä"+winSummary+(theme==="five"?(d.free_spin?" · ILMAISKIERROS":"")+(d.free_spins_awarded?" · +"+d.free_spins_awarded+" ILMAISKIERROSTA":"")+(d.free_spins_remaining?" · jäljellä "+d.free_spins_remaining:"")+(d.jackpot_won?" · JACKPOT! "+fmt(d.jackpot_won):""):"")+(d.bonus?" · BONUS: "+d.bonus:"");
+    const cols=Number(d.cols)||d.symbols.length,rows=Number(d.rows)||1;
+    const gridSummary=Array.from({length:rows},(_,i)=>"R"+(i+1)+": "+d.symbols.slice(i*cols,(i+1)*cols).join(" ")).join(" | ");
+    result.textContent=gridSummary+" · kerroin ×"+Number(d.multiplier).toFixed(2)+" · voitto "+fmt(d.payout)+" krediittiä"+winSummary+(theme==="five"?(d.free_spin?" · ILMAISKIERROS":"")+(d.free_spins_awarded?" · +"+d.free_spins_awarded+" ILMAISKIERROSTA":"")+(d.free_spins_remaining?" · jäljellä "+d.free_spins_remaining:"")+(d.jackpot_won?" · JACKPOT! "+fmt(d.jackpot_won):""):"")+(d.bonus?" · BONUS: "+d.bonus:"");
     result.classList.remove("slot-result-pop");
     void result.offsetWidth;
     result.classList.add("slot-result-pop");
