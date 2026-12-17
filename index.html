@@ -707,6 +707,16 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .achievement-progress>span{display:block;height:100%;background:linear-gradient(90deg,#2caa79,#a5d86e);border-radius:99px}
 .achievement-unlocked{color:#77d6a6;font-weight:700;font-size:12px}
 @media(max-width:600px){.achievement-grid{grid-template-columns:1fr}.achievement-card{padding:15px}.achievement-icon{font-size:32px}}
+
+/* Physical-style slot reel strips: moving symbols, staggered braking and a final snap. */
+.slot-reels .reel,.slot-grid .reel{position:relative;overflow:hidden;isolation:isolate;perspective:420px;text-shadow:none}
+.slot-reel-strip{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;width:100%;height:2400%;transform:translateY(0);will-change:transform;pointer-events:none}
+.slot-reel-symbol{flex:0 0 calc(100% / 24);display:grid;place-items:center;width:100%;min-height:0;line-height:1;font-size:inherit;background:linear-gradient(90deg,#00000010,transparent 18%,#ffffff12 50%,transparent 82%,#00000018);border-bottom:1px solid #6f5a2a22;box-sizing:border-box;transform:translateZ(0)}
+.slot-reel-strip.is-rolling{animation:slotStripRoll .23s linear infinite}
+@keyframes slotStripRoll{from{transform:translateY(0)}to{transform:translateY(-66.666667%)}}
+.slot-reels .reel.slot-stopping,.slot-grid .reel.slot-stopping{filter:brightness(1.22) saturate(1.15);box-shadow:inset 0 0 0 3px #f4d57c,0 0 20px #f4d57c55}
+.slot-reels .reel::after,.slot-grid .reel::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(180deg,#07100b66,transparent 22%,transparent 78%,#07100b66)}
+@media(prefers-reduced-motion:reduce){.slot-reel-strip.is-rolling{animation-duration:1.2s}}
 </style>
 </head>
 <body>
@@ -2745,22 +2755,57 @@ const SLOT_ROLL_SYMBOLS=["🍒","🍋","🍊","🍇","🍉","💎","⭐","🔔",
 
 function slotBeginRoll(reels){
   const nodes=[...reels.querySelectorAll(".reel")];
-  const timers=nodes.map((node,i)=>setInterval(()=>{
-    node.textContent=SLOT_ROLL_SYMBOLS[Math.floor(Math.random()*SLOT_ROLL_SYMBOLS.length)];
-  },48+i*4));
-  return {nodes,timers,startedAt:Date.now()};
+  const originals=nodes.map(node=>node.textContent);
+  const strips=nodes.map(node=>{
+    const base=Array.from({length:8},()=>SLOT_ROLL_SYMBOLS[Math.floor(Math.random()*SLOT_ROLL_SYMBOLS.length)]);
+    const strip=document.createElement("div");
+    strip.className="slot-reel-strip is-rolling";
+    strip.setAttribute("aria-hidden","true");
+    for(let cycle=0;cycle<3;cycle++)for(const value of base){
+      const cell=document.createElement("div");
+      cell.className="slot-reel-symbol";
+      cell.textContent=value;
+      strip.appendChild(cell);
+    }
+    node.textContent="";
+    node.appendChild(strip);
+    return strip;
+  });
+  return {nodes,strips,originals,startedAt:Date.now(),finished:false};
 }
 async function slotStopRoll(roll,symbols){
-  const {nodes,timers}=roll;
+  const {nodes,strips}=roll;
+  const isGrid=nodes.length>8;
   for(let i=0;i<nodes.length;i++){
-    await new Promise(resolve=>setTimeout(resolve,i===0?0:Math.min(70,Math.max(10,Math.floor(600/nodes.length)))));
-    clearInterval(timers[i]);
-    nodes[i].textContent=symbols[i]??nodes[i].textContent;
+    const delay=isGrid?(i===0?0:18):i*155;
+    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+    const symbol=symbols[i]??"❔";
+    const strip=strips[i];
+    const base=Array.from({length:8},()=>SLOT_ROLL_SYMBOLS[Math.floor(Math.random()*SLOT_ROLL_SYMBOLS.length)]);
+    base[7]=symbol;
+    strip.classList.remove("is-rolling");
+    strip.replaceChildren();
+    for(let cycle=0;cycle<3;cycle++)for(const value of base){
+      const cell=document.createElement("div");
+      cell.className="slot-reel-symbol";
+      cell.textContent=value;
+      strip.appendChild(cell);
+    }
+    strip.style.transition="none";
+    strip.style.transform="translateY(0)";
+    void strip.offsetHeight;
+    strip.style.transition="transform 620ms cubic-bezier(.12,.78,.16,1)";
+    requestAnimationFrame(()=>{strip.style.transform="translateY(-95.833333%)";});
     nodes[i].classList.add("slot-stopping");
     playSound("stop");
+    await new Promise(resolve=>setTimeout(resolve,isGrid?32:155));
   }
-  await new Promise(resolve=>setTimeout(resolve,350));
-  nodes.forEach(node=>node.classList.remove("slot-stopping"));
+  await new Promise(resolve=>setTimeout(resolve,650));
+  nodes.forEach((node,i)=>{
+    node.textContent=symbols[i]??"❔";
+    node.classList.remove("slot-stopping");
+  });
+  roll.finished=true;
 }
 async function slotSpin(theme){
   const p="sl_"+theme,bet=validAmount(p+"Bet");
@@ -2795,7 +2840,12 @@ async function slotSpin(theme){
     result.classList.add("slot-result-pop");
     await wallet();
   }finally{
-    roll.timers.forEach(clearInterval);
+    if(!roll.finished){
+      roll.nodes.forEach((node,i)=>{
+        node.textContent=roll.originals[i]??"";
+        node.classList.remove("slot-stopping");
+      });
+    }
     reels.classList.remove("spinning");
     reels.querySelectorAll(".reel").forEach(node=>node.classList.remove("slot-stopping"));
     spinButton.disabled=false;
