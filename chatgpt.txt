@@ -348,3 +348,18 @@ Turnaussarjan lopetustoiminto (17.12.2026)
 - GitHub admin.html commit: 3d04f553c450aee52c1efcb925dade2559b37dfc.
 - SQL-verifiointi: series_stopped_at-sarake löytyy; stop- ja recurrence-funktiot SECURITY DEFINER + tyhjä search_path; stop RPC:n ACL vain postgres/service_role; recurrence sisältää stopped_at-ehdon ja advisory lockin.
 - Toimintoa ei ole vielä painettu tuotannossa minkään sarjan kohdalla. Se on käytettävissä adminissa; olemassa olevia sarjoja ei ole pysäytetty.
+
+
+Kallen Kasino – Mega Joker -kolikkopeli (17.12.2026)
+====================================================
+- Lisätty ensimmäinen käyttäjän valitsemista uusista peleistä: Mega Joker.
+- Pelivalikkoon lisättiin 🃏 Mega Joker omana pelinään (data-game=slots_mega_joker), ja peli on mukana pelilistassa, suosikkien/kategoriasuodatuksen järjestelmässä, saldo- ja pelisessionäkymän kartoituksissa sekä painikesidonnassa.
+- Frontendissä on oma buy-in, panos, kolme rullaa, pyöräytys, tulosalue ja kotiutus. Se käyttää nykyistä slots-pelisessiota, joten wallet-kirjanpito ja erillinen slot-session kotiutus säilyvät nykyisessä mallissa.
+- Palvelinpuolen casino_slots_spin_theme(uuid,bigint,text) laajennettiin tukemaan mega_joker-teemaa. Symbolit ja jakauma: 7️⃣ 3 %, 🃏 5 %, 💎 8 %, 👑 12 %, 🍒 16 %, 🍋 24 %, 🍀 32 %. Kolmen saman symbolin peruskertoimet ovat vastaavasti ×80, ×40, ×20, ×12, ×7, ×4 ja ×2; pari maksaa ×1 ja jokeripari ×3 ennen RTP-skaalausta.
+- Mega Joker -teeman skaalauskerroin on 1.444207965947096, jolloin yllä olevalla riippumattomalla 3-rullan jakaumalla laskennallinen teoreettinen RTP on 95 %. Näytetyt paytable-kertoimet ovat skaalatut kertoimet.
+- Palvelin käyttää edelleen casino_secure_random()-satunnaislähdettä, tarkistaa kirjautumisen, aktiivisen session omistajuuden ja saldon sekä päivittää saldon atomisesti.
+- Supabase-verifiointi: funktio on SECURITY DEFINER, search_path tyhjä, anon EXECUTE=false ja authenticated EXECUTE=true; funktion lähdekoodi sisältää mega_joker-haaran.
+- GitHub index.html commit: d0536ded909b47aa2b2a27139cd0a0e1ecc3a6fc; blob SHA 5db4c25c5873890970a63f684729c137fe618b58.
+- Frontendin kaikki kolme script-lohkoa läpäisivät JavaScriptin syntaksitarkistuksen.
+- Selaimen end-to-end-testiä tai oikeaa pelisessiota ei ole testattu. Käyttäjän tulee tehdä Ctrl+Shift+R, aloittaa Mega Joker buy-inillä, pyöräyttää ja tarkistaa saldo sekä kotiutus.
+- Käyttäjä valitsi lisäksi myöhemmiksi peleiksi Book of Dead, Starburst, Gonzo's Quest, Sweet Bonanza, Gates of Olympus, Big Bass Bonanza, Fruit Party, Reactoonz, Legacy of Dead, Buffalo, Book of Ra, 1001 Nights, Fire Joker, Twin Spin, Hotline, Lucky Lady's Charm, Immortal Romance, Dead or Alive, Fruit Deluxe, Casino Hold'em, Deuces Wild ja Joker Poker. Toteutus tehdään yksi peli kerrallaan; seuraavana vuorossa on Book of Dead.
