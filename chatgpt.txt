@@ -408,3 +408,16 @@ Testaus ja tunnetut rajat:
 - Uusien slot-pelien RTP:tä ei ole matemaattisesti kalibroitu eikä niille pidä ilmoittaa 95 % RTP:tä. Niiden voittotaulukot ja bonusmekaniikat ovat ensimmäisen version yksinkertaistuksia.
 - Deuces Wild/Joker Poker wild-kortit ovat ässäkorvausmalli, ja Casino Hold'em ei vielä vertaa kicker-kortteja. Nämä tunnetut rajoitteet tulee korjata ennen kuin pelejä kuvataan täysin sääntöuskollisiksi.
 - Käyttäjän tulee tehdä Google Sites -sivulla Ctrl+Shift+R ja testata buy-in, kierros, saldo ja kotiutus kaikissa kolmessa korttipelissä sekä uusissa sloteissa.
+
+
+## Realistisempi slot-rulla-animaatio (17.12.2026)
+- Käyttäjä pyysi kaikkien slot-pelien rullien näyttävän oikean automaatin rullaavilta symboleilta.
+- GitHubin nykyisessä index.html:ssä kaikki 20 erillistä uutta slot-teemaa olivat jo mukana; Supabase-funktion casino_slots_spin_theme tarkistus vahvisti kaikkien teemojen allowlistin sekä rullakoot: oletus 5x3, Sweet Bonanza/Gates of Olympus 6x5, Fruit Party/Reactoonz 7x7, Mega Joker/Fire Joker 3x1.
+- Frontendin aiempi tekstin nopea vaihtelu korvattiin pystysuuntaisilla kolmen symbolisarjan rullanauhoilla. Nauhat vierivät jatkuvasti ja pysähtyvät serveriltä saadun lopputuloksen kohdalle; pysäytys porrastetaan rullittain (ruudukossa tiheämmin), ja lopuksi näytetään täsmälleen palvelimen palauttamat symbolit.
+- Animaatio koskee sekä tavallisia rullia että 6x5/7x7 ruudukkoja. RPC, panoksen veloitus, voiton laskenta ja tulos pysyvät palvelimen määrääminä.
+- Virhetilanteessa alkuperäiset symbolit palautetaan eikä pyörivä nauha jää näkyviin.
+- CSS lisätty strip-efekteille, reunojen varjostukselle ja pysäytyksen korostukselle.
+- GitHub index.html commit c21a442892acf1041deead3a52d8f96a207d7db0; blob SHA d6327512e3fbe9cb8e620f1650d35567db1e8cb7.
+- JavaScriptin syntaksitarkistus: kaikki 1 script-lohko parsittiin onnistuneesti.
+- Supabase SQL-tarkistus: casino_slots_spin_theme sisältää kaikki 20 teeman allowlistissä ja palauttaa oikeat rows/cols-koot yllä kuvatusti.
+- Selaimen visuaalista end-to-end-testiä ei ole tehty; käyttäjän tulee päivittää Google Sites -upotus Ctrl+Shift+R ja kokeilla vähintään 3-rullaista, 5-rullaista, 6x5- ja 7x7-peliä.
