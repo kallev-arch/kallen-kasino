@@ -1587,7 +1587,7 @@ function makeDrawPokerSection(id,title,emoji,prefix){
  <div class="slot-hero"><div class="slot-brand">${emoji} ${title}</div><div class="slot-subtitle">Viiden kortin draw-pokeri · valitse pidettävät kortit</div><div class="balance">Pelisaldo: <span id="${prefix}Balance">0</span></div></div>
  <div id="${prefix}Buy" class="buybox"><div class="field"><label>Buy-in</label><input id="${prefix}Buyin" type="number" min="1" value="1000"></div><button id="${prefix}Start">Aloita</button></div>
  <div id="${prefix}Play" class="hidden"><div class="field"><label>Panos</label><input id="${prefix}Bet" type="number" min="1" value="10"></div>
- <div id="${prefix}Cards" class="cards"></div><div class="buybox"><button id="${prefix}Deal">Jaa kortit</button><button id="${prefix}Draw" disabled>Nosta</button><button id="${prefix}Cash" class="danger">Kotiuta</button></div>
+ <div id="${prefix}Cards" class="cards"></div><div>Panostus: <span id="${prefix}BetDisplay">0</span></div><div class="buybox"><button id="${prefix}Deal">Jaa kortit</button><button id="${prefix}Draw" disabled>Nosta</button><button id="${prefix}Cash" class="danger">Kotiuta</button></div>
  <p id="${prefix}Result" class="notice">Aloita jakamalla kortit.</p><div>Kerroin: <span id="${prefix}Multiplier">—</span> · Voitto: <span id="${prefix}Payout">0</span></div></div></div></section>`;
 }
 document.getElementById("baccarat").insertAdjacentHTML("beforebegin",makeDrawPokerSection("deuces_wild","Deuces Wild","🃏","dw")+makeDrawPokerSection("joker_poker","Joker Poker","🃏","jp")+ `
