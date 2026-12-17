@@ -977,22 +977,23 @@ hr { border-top-color: var(--border); margin: 22px 0; }
     </section>
 
     <section id="tournamentsView" class="hidden">
-      <p class="muted">Luo manuaalisia, päivittäisiä tai viikoittaisia turnauksia. Pelitilan voi valita kiinteäksi kierrosmääräksi tai vapaaksi pelaamiseksi.</p>
+      <p class="muted">Luo yksittäinen turnaus tai automaattisesti toistuva turnaussarja. Täytä asetukset alla: valitse peli, aikataulu, pelitapa ja palkinnot.</p>
       <div class="field"><label>Turnauksen nimi</label><input id="tournamentTitle" maxlength="80" placeholder="Esim. Viikon Blackjack-turnaus"></div>
       <div class="row">
         <div class="field grow"><label>Peli</label><select id="tournamentGame">
           <option value="blackjack">Blackjack</option><option value="poker">Texas Hold’em</option><option value="slots_classic">Classic Fruits</option><option value="slots_diamond">Diamond Rush</option><option value="slots_space">Space</option><option value="slots_pharaoh">Pharaoh’s Gold</option><option value="slots_candy">Candy Land</option><option value="slots_five">Fruit Five</option><option value="baccarat">Baccarat</option><option value="roulette">Ruletti</option><option value="craps">Craps</option><option value="threecard">Three Card Poker</option><option value="video_poker">Video Poker</option><option value="double_bonus_poker">Double Bonus Poker</option><option value="sicbo">Sic Bo</option><option value="keno">Keno</option><option value="big_wheel">Big Six Wheel</option><option value="mines">Mines</option><option value="plinko">Plinko</option><option value="dragon_tiger">Dragon Tiger</option><option value="horse_racing">Horse Racing</option><option value="tower">Tower</option><option value="crash">Crash</option><option value="daily_lottery">Daily Lottery</option><option value="rocket_launch">Rocket Launch</option>
         </select></div>
-        <div class="field grow"><label>Toistuvuus</label><select id="tournamentCadence"><option value="manual">Manuaalinen</option><option value="daily">Päivittäinen</option><option value="weekly">Viikoittainen</option></select></div>
+        <div class="field grow"><label>Kuinka usein turnaus järjestetään?</label><select id="tournamentCadence"><option value="manual">Kerran (ei toistu)</option><option value="daily">Joka päivä</option><option value="weekly">Joka viikko</option></select></div>
       </div>
       <div class="row">
-        <div class="field grow"><label>Pelitapa</label><select id="tournamentScoring"><option value="fixed">Kiinteä kierrosmäärä</option><option value="free">Vapaa pelaaminen</option></select></div>
-        <div class="field grow" id="tournamentRoundsField"><label>Kierroksia</label><input id="tournamentRounds" type="number" min="1" max="1000" value="10"></div>
+        <div class="field grow"><label>Miten voittaja ratkaistaan?</label><select id="tournamentScoring"><option value="fixed">Sama kierrosmäärä kaikille</option><option value="free">Pelaa vapaasti aikarajan loppuun</option></select></div>
+        <div class="field grow" id="tournamentRoundsField"><label>Kierroksia per pelaaja</label><input id="tournamentRounds" type="number" min="1" max="1000" value="10"><small class="muted">Jokainen osallistuja pelaa tämän määrän kierroksia. Pisteet ratkaisevat sijoituksen.</small></div>
       </div>
       <div class="row">
-        <div class="field grow"><label>Alkaa</label><input id="tournamentStarts" type="datetime-local"></div>
-        <div class="field grow"><label>Päättyy</label><input id="tournamentEnds" type="datetime-local"></div>
+        <div class="field grow"><label>Yhden turnauskerran alku</label><input id="tournamentStarts" type="datetime-local"></div>
+        <div class="field grow"><label>Yhden turnauskerran loppu</label><input id="tournamentEnds" type="datetime-local"></div>
       </div>
+      <p id="tournamentScheduleHelp" class="muted">Valitse alku- ja loppuaika. Kerran järjestettävä turnaus päättyy tähän aikaan.</p>
       <div class="row">
         <div class="field grow"><label>Osallistumismaksu (CR, 0 = ilmainen)</label><input id="tournamentFee" type="number" min="0" value="0"></div>
         <div class="field grow"><label>Osallistujakatto (tyhjä = ei rajaa)</label><input id="tournamentMaxPlayers" type="number" min="2" max="10000" placeholder="Ei rajaa"></div>
@@ -1195,9 +1196,20 @@ $("tournamentsTabBtn").addEventListener("click", () => {
   showModalTab("tournaments");
   loadAdminTournaments();
 });
-$("tournamentScoring").addEventListener("change", () => {
-  $("tournamentRoundsField").classList.toggle("hidden", $("tournamentScoring").value !== "fixed");
-});
+function updateTournamentFormHelp(){
+  const cadence=$("tournamentCadence").value;
+  const scoring=$("tournamentScoring").value;
+  $("tournamentRoundsField").classList.toggle("hidden",scoring!=="fixed");
+  const help=$("tournamentScheduleHelp");
+  if(cadence==="weekly")help.textContent="Viikoittainen turnaus luo uuden turnauksen joka viikko. Alku- ja loppuaika määrittävät yhden viikon turnauskerran keston: esimerkiksi maanantai 18.00–19.00 tarkoittaa tunnin turnausta joka maanantai.";
+  else if(cadence==="daily")help.textContent="Päivittäinen turnaus luo uuden turnauksen joka päivä. Alku- ja loppuaika määrittävät yhden päivän turnauskerran keston: esimerkiksi 18.00–19.00 tarkoittaa tunnin turnausta joka päivä.";
+  else help.textContent="Tämä turnaus järjestetään vain kerran. Se alkaa ja päättyy yllä valittuina ajankohtina.";
+  if(scoring==="free")help.textContent+=" Vapaassa pelitavassa osallistujat keräävät pisteitä koko tämän ajan.";
+  else help.textContent+=" Kiinteässä pelitavassa jokainen pelaa valitun kierrosmäärän; aikaraja sulkee turnauksen.";
+}
+$("tournamentCadence").addEventListener("change",updateTournamentFormHelp);
+$("tournamentScoring").addEventListener("change",updateTournamentFormHelp);
+updateTournamentFormHelp();
 $("tournamentCreateBtn").addEventListener("click", createAdminTournament);
 $("tournamentRefreshBtn").addEventListener("click", loadAdminTournaments);
 
@@ -1261,11 +1273,16 @@ async function createAdminTournament() {
   const button=$("tournamentCreateBtn");button.disabled=true;clearMessage("tournamentAdminMsg");
   try {
     const val=id=>$(id).value;
+    const startValue=val("tournamentStarts"),endValue=val("tournamentEnds");
+    if(!startValue||!endValue)throw new Error("Anna turnaukselle alkamis- ja päättymisaika.");
+    const startDate=new Date(startValue),endDate=new Date(endValue);
+    if(!Number.isFinite(startDate.getTime())||!Number.isFinite(endDate.getTime())||endDate<=startDate)throw new Error("Turnauksen päättymisajan pitää olla alkamisajan jälkeen.");
+    if(!val("tournamentTitle").trim())throw new Error("Anna turnaukselle nimi.");
     const payload={
-      action:"tournament_create",title:val("tournamentTitle"),game:val("tournamentGame"),
+      action:"tournament_create",title:val("tournamentTitle").trim(),game:val("tournamentGame"),
       cadence:val("tournamentCadence"),scoring_mode:val("tournamentScoring"),
       rounds_limit:val("tournamentScoring")==="fixed"?Number(val("tournamentRounds")):null,
-      starts_at:new Date(val("tournamentStarts")).toISOString(),ends_at:new Date(val("tournamentEnds")).toISOString(),
+      starts_at:startDate.toISOString(),ends_at:endDate.toISOString(),
       entry_fee:Number(val("tournamentFee")),max_players:val("tournamentMaxPlayers")?Number(val("tournamentMaxPlayers")):null,
       prizes:{"1":{credits:Number(val("tournamentPrize1")),title:val("tournamentTitle1")||null},
               "2":{credits:Number(val("tournamentPrize2")),title:null},
