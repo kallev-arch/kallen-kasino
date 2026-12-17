@@ -1851,8 +1851,8 @@ async function loadTournamentList() {
       card.appendChild(score);
       const hasRoundsLeft=t.scoring_mode!=="fixed"||Number(t.my_entry.rounds_played)<Number(t.rounds_limit);
       if(t.status==="running"&&hasRoundsLeft){
-        const play=document.createElement("button");play.type="button";play.textContent="Avaa turnauspeli uuteen ikkunaan";
-        play.addEventListener("click",()=>{const url=location.href.split("?")[0]+"?tournament="+encodeURIComponent(t.id);const w=window.open(url,"_blank");if(!w)notice.textContent="Salli ponnahdusikkunat avataksesi turnauspelin.";});
+        const play=document.createElement("button");play.type="button";play.textContent="Avaa turnauspeli";
+        play.addEventListener("click",()=>{const url=location.href.split("?")[0]+"?tournament="+encodeURIComponent(t.id);location.href=url;});
         card.appendChild(play);
       }else if(t.status==="running"&&!hasRoundsLeft){
         const done=document.createElement("p");done.className="muted";done.textContent="Kaikki turnauskierrokset on pelattu.";card.appendChild(done);
