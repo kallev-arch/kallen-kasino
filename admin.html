@@ -1225,8 +1225,11 @@ async function loadAdminTournaments() {
         settle.addEventListener("click",async()=>{
           if(!confirm("Jaetaanko turnauksen kolme parasta palkinnot? Tätä ei voi perua."))return;
           settle.disabled=true;
-          try { await adminCall({action:"tournament_settle",tournament_id:t.id}); await loadAdminTournaments(); }
-          catch(e){message("tournamentAdminMsg",e.message,"error");settle.disabled=false;}
+          try {
+            const result=await adminCall({action:"tournament_settle",tournament_id:t.id});
+            await loadAdminTournaments();
+            message("tournamentAdminMsg","Palkinnot jaettu. Palkittuja pelaajia: "+(result.result?.paid_players??0)+".","success");
+          } catch(e){message("tournamentAdminMsg",e.message,"error");settle.disabled=false;}
         });
         row.appendChild(settle);
       } else if (t.settled_at) {
@@ -1240,8 +1243,11 @@ async function loadAdminTournaments() {
         save.addEventListener("click",async()=>{
           if(status.value==="cancelled"&&!confirm("Perutaanko turnaus? Kaikkien aktiivisten osallistujien osallistumismaksut palautetaan. Tätä ei voi perua."))return;
           save.disabled=true;
-          try { await adminCall({action:"tournament_status",tournament_id:t.id,status:status.value}); await loadAdminTournaments(); }
-          catch(e){message("tournamentAdminMsg",e.message,"error");save.disabled=false;}
+          try {
+            const result=await adminCall({action:"tournament_status",tournament_id:t.id,status:status.value});
+            await loadAdminTournaments();
+            if(status.value==="cancelled")message("tournamentAdminMsg","Turnaus peruttu. Palautettu osallistumismaksuja: "+(result.cancellation?.refunded_entries??0)+".","success");
+          } catch(e){message("tournamentAdminMsg",e.message,"error");save.disabled=false;}
         });
         row.append(status,save);
       }
