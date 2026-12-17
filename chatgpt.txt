@@ -335,3 +335,16 @@ Korjaukset:
 - GitHub index.html commit: b165988a1170af050e5354bcc3f0820115c57020.
 - Supabase casino-admin Edge Function aktiivinen versio 14.
 - Selaimen end-to-end-testiä ei ole tehty; käyttäjän tulee testata hard refreshillä. Weekly BlackJackin seuraava alkamisaika on 21.12.2026 klo 00.00 Suomen aikaa.
+
+Turnaussarjan lopetustoiminto (17.12.2026)
+========================================
+- Adminin Turnausten hallinta -listaan lisättiin "Lopeta turnaussarja" -painike jokaiselle daily/weekly-sarjan turnaukselle.
+- Vahvistusdialogi kertoo, että nykyinen käynnissä oleva kierros jatkuu normaalisti, tulevat kierrokset peruutetaan ja mahdolliset osallistumismaksut palautetaan.
+- Supabaseen lisättiin casino_tournaments.series_stopped_at.
+- Uusi RPC public.stop_casino_tournament_series(uuid) on SECURITY DEFINER, search_path tyhjä, EXECUTE vain service_role. Se merkitsee koko sarjan pysäytetyksi ja cadence=manual, peruuttaa tulevat scheduled/open-kierrokset (vain starts_at>now()) cancel_casino_tournament-funktion kautta ja palauttaa osallistumismaksut.
+- create_next_casino_tournaments() päivitettiin tarkistamaan series_stopped_at. Sekä toistuvien turnausten luonti että sarjan pysäytys käyttävät samaa pg_advisory_xact_lock-lukkoa sarjakohtaisesti, jotta cron ei voi luoda uutta kierrosta samanaikaisesti pysäytyksen kanssa.
+- casino-admin Edge Function v15 sisältää action=tournament_stop_series, joka kutsuu RPC:tä service_role-asiakkaalla.
+- admin.html päivitetty, JavaScript syntaksitarkistus OK.
+- GitHub admin.html commit: 3d04f553c450aee52c1efcb925dade2559b37dfc.
+- SQL-verifiointi: series_stopped_at-sarake löytyy; stop- ja recurrence-funktiot SECURITY DEFINER + tyhjä search_path; stop RPC:n ACL vain postgres/service_role; recurrence sisältää stopped_at-ehdon ja advisory lockin.
+- Toimintoa ei ole vielä painettu tuotannossa minkään sarjan kohdalla. Se on käytettävissä adminissa; olemassa olevia sarjoja ei ole pysäytetty.
