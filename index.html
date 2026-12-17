@@ -1812,6 +1812,7 @@ async function setupTournamentMode(){
   }else{
     await startGeneric(tournamentSessionGame(data.game),1000);
   }
+  await restore(true);
   await refreshTournamentProgress();
 }
 async function loadTournamentList() {
@@ -3578,23 +3579,26 @@ async function dlDraw(){
 }
 
 // SESSION RESTORE
-async function restore(){
+async function restore(tournamentOnly=false){
   await wallet();
 
-  const {data,error}=await db
-    .from("casino_game_sessions")
+  let sessionQuery=db.from("casino_game_sessions")
     .select("id,game,balance,game_state")
     .eq("user_id",user.id)
-    .eq("status","active")
-    .is("tournament_id",null);
+    .eq("status","active");
+  sessionQuery=tournamentOnly&&activeTournament
+    ?sessionQuery.eq("tournament_id",activeTournament.tournament_id)
+    :sessionQuery.is("tournament_id",null);
+  const {data,error}=await sessionQuery;
 
   if(error)throw error;
 
   for(const s of data||[]){
     sessions[s.game]=s.id;
     if(s.game==="slots")slotSessionBalance=Number(s.balance);
-    setBalance(s.game,s.balance);
-    showGameSession(s.game,true);
+    const uiGame=tournamentOnly&&s.game==="slots"&&activeTournament?.game.startsWith("slots_")?activeTournament.game:s.game;
+    setBalance(uiGame,s.balance);
+    showGameSession(uiGame,true);
 
     if(s.game==="craps"){
       const st=s.game_state||{};
@@ -3696,17 +3700,28 @@ async function restore(){
     }
   }
 
-  await bjResume();
+  if(tournamentOnly&&activeTournament?.game==="blackjack"){
+    const {data:bjData,error:bjError}=await db.rpc("get_casino_tournament_blackjack_state",{p_tournament_id:activeTournament.tournament_id});
+    if(bjError)throw bjError;
+    if(bjData?.active){
+      bjSession=bjData.session_id;
+      $("bjBuy").classList.add("hidden");$("bjPlay").classList.remove("hidden");
+      blackjackRender(bjData);
+    }
+  }else if(!tournamentOnly){
+    await bjResume();
+  }
   if(sessions.daily_lottery) await dlLoadTicket();
 
-  const {data:pokerRows,error:pokerError}=await db
-    .from("casino_game_sessions")
+  let pokerQuery=db.from("casino_game_sessions")
     .select("id")
     .eq("user_id",user.id)
     .eq("game","poker")
-    .eq("status","active")
-    .is("tournament_id",null)
-    .limit(1);
+    .eq("status","active");
+  pokerQuery=tournamentOnly&&activeTournament
+    ?pokerQuery.eq("tournament_id",activeTournament.tournament_id)
+    :pokerQuery.is("tournament_id",null);
+  const {data:pokerRows,error:pokerError}=await pokerQuery.limit(1);
 
   if(pokerError)throw pokerError;
 
