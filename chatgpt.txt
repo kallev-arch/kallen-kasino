@@ -363,3 +363,48 @@ Kallen Kasino – Mega Joker -kolikkopeli (17.12.2026)
 - Frontendin kaikki kolme script-lohkoa läpäisivät JavaScriptin syntaksitarkistuksen.
 - Selaimen end-to-end-testiä tai oikeaa pelisessiota ei ole testattu. Käyttäjän tulee tehdä Ctrl+Shift+R, aloittaa Mega Joker buy-inillä, pyöräyttää ja tarkistaa saldo sekä kotiutus.
 - Käyttäjä valitsi lisäksi myöhemmiksi peleiksi Book of Dead, Starburst, Gonzo's Quest, Sweet Bonanza, Gates of Olympus, Big Bass Bonanza, Fruit Party, Reactoonz, Legacy of Dead, Buffalo, Book of Ra, 1001 Nights, Fire Joker, Twin Spin, Hotline, Lucky Lady's Charm, Immortal Romance, Dead or Alive, Fruit Deluxe, Casino Hold'em, Deuces Wild ja Joker Poker. Toteutus tehdään yksi peli kerrallaan; seuraavana vuorossa on Book of Dead.
+
+
+Kallen Kasino – 22 uutta peliä Mega Jokerin lisäksi (17.12.2026)
+===================================================================
+
+Käyttäjän valitsema 23 pelin lista toteutettiin Mega Jokerin jälkeen GitHubin index.html- ja Supabase-puolelle.
+
+Kolikkopelit (19):
+- Book of Dead, Starburst, Gonzo's Quest, Sweet Bonanza, Gates of Olympus, Big Bass Bonanza, Fruit Party, Reactoonz, Legacy of Dead, Buffalo, Book of Ra, 1001 Nights, Fire Joker, Twin Spin, Hotline, Lucky Lady's Charm, Immortal Romance, Dead or Alive ja Fruit Deluxe.
+- Jokaisella on oma valikkokohta, peliosio, buy-in, panos, pyöräytys ja kotiutus. Ne käyttävät nykyistä slots-pelisessiota, lompakkoa ja casino_slots_spin_theme-RPC:tä.
+- Uusien teemojen ruudukot: 5x3 useimmissa; Sweet Bonanza ja Gates of Olympus 6x5; Fruit Party ja Reactoonz 7x7; Fire Joker 3x1. Ruutujen lukumäärä on sidottu SQL-RPC:n palauttamaan symbols-taulukkoon.
+- Uusissa teemoissa on omat symbolijoukot. Voitto lasketaan perusversiossa ensimmäisen rivin täysosumasta/parista; Sweet Bonanza/Gates of Olympus/Fruit Party/Reactoonz sisältävät yksinkertaistetun saman symbolin määrään perustuvan cluster-voiton. Joidenkin teemojen bonus palautetaan ilmoituksena; täysimittaisia alkuperäisten pelien ilmaiskierros-, laajeneva symboli-, re-spin- tai tumble-ominaisuuksia ei ole vielä rakennettu.
+- Vanhojen Diamond/Space/Pharaoh/Candy/Mega Joker -pelien kolmen rullan maksulogiikka säilytettiin erillisessä sisäisessä casino_slots_spin_legacy_theme-funktiossa; pää-RPC reitittää nämä vanhat teemat legacy-funktioon. Tämä estää aiempien pelien käyttöliittymän 3 rullan / 3 symbolin ristiriidan.
+
+Korttipelit:
+- Deuces Wild ja Joker Poker lisättiin omiksi viiden kortin draw-pokeri -peleikseen. Molemmilla on omat sessiot, buy-in, panos, korttien pito/nosto, kotiutus ja palvelinpuolen RPC casino_variant_poker_action.
+- Nykyisen toteutuksen villikorttisääntö on rajattu: Deuces Wildin kakkoset ja Joker Pokerin jokeri korvataan arvioinnissa ässänä (jokeri näytetään korttina 🃏). Tämä ei vielä optimoi villikorttia parhaaksi mahdolliseksi korvauskortiksi, eikä sitä pidä kuvata täysimittaiseksi alkuperäiseksi paytable-/GTO-variantiksi.
+- Casino Hold'em lisättiin omana pelinään. Pelaajalle ja jakajalle jaetaan taskukortit, pöytään viisi yhteistä korttia. Pelaaja valitsee Play (2x Ante) tai Fold. Jakajan kelpoisuus tarkistetaan vähintään parilla nelosia; käsiluokat arvioidaan seitsemästä kortista 21 viiden kortin yhdistelmän kautta.
+- Casino Hold'em -vertailu käyttää tässä versiossa käsiluokan kerrointa eikä kicker-/täyttä tasatilanteen korttikohtaista vertailua. Payout on yksinkertaistettu Casino Hold'em -malli; tätä ei pidä kuvata täsmälliseksi kasinoversion täydelliseksi sääntökopioksi.
+
+Supabase:
+- casino_game_sessions_game_check sallii nyt myös deuces_wild, joker_poker ja casino_holdem.
+- casino_start_game allowlist sisältää kaikki kolme uutta peliä.
+- casino_variant_poker_action(uuid,text,text,bigint,integer[]) on SECURITY DEFINER, tyhjä search_path, anon/PUBLIC execute revokoitu ja authenticated execute myönnetty.
+- casino_holdem_action(uuid,text,bigint) on SECURITY DEFINER, tyhjä search_path, anon/PUBLIC execute revokoitu ja authenticated execute myönnetty.
+- casino_holdem_best_rank(jsonb) on sisäinen INVOKER-helper; EXECUTE revokoitu kaikilta client-rooleilta.
+- casino_slots_spin_theme(uuid,bigint,text) tukee 19 uutta teemaa sekä aiempia teemoja. Vanhojen viiden teeman reititys legacy-helperiin säilyttää niiden aiemman maksutaulukon.
+- casino_secure_random() käytössä uusissa serveripuolen arvonnoissa.
+
+GitHub:
+- 19 slot-peliä commit c4961c482929949d3cede3616db0ea9ea2adce92 (blob 2f5ad9b7301f3c6bcdffd1abf589eb1041fd04de).
+- Casino Hold'em + Deuces Wild + Joker Poker commit e000727bee246c712ade1f682ba8fdeaa6eab84f.
+- Varianttien BetDisplay-kentät commit 569d3b5685e6bf3f1643b9c21607daefdc167605.
+- Joker-kortin tekstiesitys commit f47d9c6300fc0a275f2e5d08217c797af2a44a90.
+- Fire Jokerin 3x1-ruudukon korjaus commit 29163ac9c541dce005a2ad685b8a51eaa766a2c1.
+- Viimeisin index.html blob SHA 55f00e4a368ee7928e8c8a57f44b5814e721325b.
+- Kaikki kolme JavaScript-script-lohkoa läpäisivät syntaksitarkistuksen viimeisimmän korttipelipäivityksen yhteydessä.
+
+Testaus ja tunnetut rajat:
+- SQL-verifiointi: game-check constraint sisältää kolme korttipeliä; casino_start_game allowlist sisältää Casino Hold'em; uudet RPC:t ovat SECURITY DEFINER ja tyhjä search_path; anon execute=false ja authenticated execute=true; helper execute client-rooleilta estetty.
+- casino_holdem_best_rank testattiin tunnetulla royal flush -seitsemän kortin kädellä ja palautti luokan 250.
+- Varsinaista selaimen end-to-end-pelitestiä ei ole tehty; ei ole luotu panoksia eikä muutettu käyttäjien krediittejä testin vuoksi.
+- Uusien slot-pelien RTP:tä ei ole matemaattisesti kalibroitu eikä niille pidä ilmoittaa 95 % RTP:tä. Niiden voittotaulukot ja bonusmekaniikat ovat ensimmäisen version yksinkertaistuksia.
+- Deuces Wild/Joker Poker wild-kortit ovat ässäkorvausmalli, ja Casino Hold'em ei vielä vertaa kicker-kortteja. Nämä tunnetut rajoitteet tulee korjata ennen kuin pelejä kuvataan täysin sääntöuskollisiksi.
+- Käyttäjän tulee tehdä Google Sites -sivulla Ctrl+Shift+R ja testata buy-in, kierros, saldo ja kotiutus kaikissa kolmessa korttipelissä sekä uusissa sloteissa.
