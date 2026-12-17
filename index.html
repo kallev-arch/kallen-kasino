@@ -1802,15 +1802,20 @@ async function setupTournamentMode(){
   if(window.tournamentPollTimer)clearInterval(window.tournamentPollTimer);
   window.tournamentPollTimer=setInterval(()=>refreshTournamentProgress().catch(e=>console.warn("Turnauspäivitys epäonnistui:",e)),15000);
   window.addEventListener("beforeunload",()=>{if(window.tournamentPollTimer)clearInterval(window.tournamentPollTimer);},{once:true});
-  if(data.status!=="running")throw new Error("Turnaus ei ole tällä hetkellä käynnissä.");
-  if(data.game==="blackjack"){
-    await bjStart();
-  }else if(data.game.startsWith("slots_")){
-    await slotStart(data.game.slice(6));
-  }else if(data.game==="poker"){
-    await pkStart();
-  }else{
-    await startGeneric(tournamentSessionGame(data.game),1000);
+  const roundsLeft=data.scoring_mode!=="fixed"||Number(data.rounds_played)<Number(data.rounds_limit);
+  const canStart=data.status==="running"&&data.entry_status==="active"&&roundsLeft;
+  if(canStart){
+    if(data.game==="blackjack"){
+      await bjStart();
+    }else if(data.game.startsWith("slots_")){
+      await slotStart(data.game.slice(6));
+    }else if(data.game==="poker"){
+      await pkStart();
+    }else{
+      await startGeneric(tournamentSessionGame(data.game),1000);
+    }
+  }else if(!["finished","cancelled"].includes(data.status)&&!(data.status==="running"&&!roundsLeft)){
+    throw new Error("Turnaus ei ole tällä hetkellä käynnissä.");
   }
   await restore(true);
   await refreshTournamentProgress();
