@@ -1768,7 +1768,26 @@ async function setupTournamentMode(){
   if(!section)throw new Error("Turnauksen peliä ei löydy tästä peliversiosta: "+data.game);
   switchGame(game);
   const banner=document.createElement("section");banner.className="panel tournament-live-banner";
-  banner.innerHTML='<div class="gamehead"><div><h2>🏆 '+String(data.title).replace(/[&<>"]/g,'')+'</h2><p id="tournamentLiveStatus" class="muted">Turnaus käynnissä</p></div><button id="tournamentBack" class="secondary" type="button">Sulje turnausikkuna</button></div><p id="tournamentLiveScore"></p><div id="tournamentLiveBoard" class="muted"></div>';
+  const bannerHead=document.createElement("div");bannerHead.className="gamehead";
+  const bannerInfo=document.createElement("div");const bannerTitle=document.createElement("h2");bannerTitle.textContent="🏆 "+data.title;
+  const bannerStatus=document.createElement("p");bannerStatus.id="tournamentLiveStatus";bannerStatus.className="muted";bannerStatus.textContent="Turnaus käynnissä";
+  bannerInfo.append(bannerTitle,bannerStatus);
+  const closeBtn=document.createElement("button");closeBtn.id="tournamentBack";closeBtn.className="secondary";closeBtn.type="button";closeBtn.textContent="Sulje turnausikkuna";
+  bannerHead.append(bannerInfo,closeBtn);
+  const scoreLine=document.createElement("p");scoreLine.id="tournamentLiveScore";
+  const standingsBtn=document.createElement("button");standingsBtn.type="button";standingsBtn.className="secondary";standingsBtn.textContent="Näytä tulostaulukko";
+  const standings=document.createElement("div");standings.id="tournamentLiveBoard";standings.className="muted";
+  standingsBtn.addEventListener("click",()=>run(async()=>{
+    const {data:rows,error}=await db.rpc("get_casino_tournament_leaderboard",{p_tournament_id:tournamentId});
+    if(error)throw error;standings.replaceChildren();
+    (Array.isArray(rows)?rows:[]).forEach(item=>{
+      const line=document.createElement("p");
+      line.textContent=item.place+". "+item.display_name+" · "+fmt(item.points)+" pistettä · "+fmt(item.rounds_played)+" kierrosta"+(item.title?" · "+item.title:"");
+      standings.appendChild(line);
+    });
+    if(!standings.childElementCount)standings.textContent="Tuloksia ei vielä ole.";
+  }));
+  banner.append(bannerHead,scoreLine,standingsBtn,standings);
   section.prepend(banner);
   document.getElementById("tournamentBack").addEventListener("click",()=>window.close());
   document.querySelectorAll('button[id$="Cash"]').forEach(b=>b.classList.add("hidden"));
@@ -3741,6 +3760,17 @@ $("accountSettingsSave").addEventListener("click",()=>run(async()=>{
   }
 }));
 
+async function loadTournamentTitles(){
+  const root=$("playerIdentity");if(!root||!user)return;
+  const {data,error}=await db.rpc("get_my_tournament_titles");
+  if(error)throw error;
+  root.replaceChildren();
+  (Array.isArray(data)?data:[]).forEach(item=>{
+    const badge=document.createElement("span");badge.className="tournament-title-badge";
+    badge.textContent="🏅 "+item.title+" · "+item.place+". sija";
+    root.appendChild(badge);
+  });
+}
 async function loadAvatar(){
   const image=$("headerAvatar");
   const preview=$("avatarPreview");
@@ -3801,6 +3831,7 @@ async function enter(u){
   $("mainView").classList.remove("hidden");
   await loadPlayerProgress();
   await loadAvatar();
+  await loadTournamentTitles();
   if(tournamentId){await setupTournamentMode();return;}
   await loadFavoriteGames();
   await restore();
