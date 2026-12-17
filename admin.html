@@ -947,6 +947,7 @@ hr { border-top-color: var(--border); margin: 22px 0; }
     <div class="modal-tabs">
       <button id="sessionsTabBtn" class="modal-tab active" type="button">Pelisessiot</button>
       <button id="lotteryTabBtn" class="modal-tab" type="button">Loton hallinta</button>
+      <button id="tournamentsTabBtn" class="modal-tab" type="button">Turnausten hallinta</button>
     </div>
 
     <section id="sessionsView">
@@ -973,6 +974,42 @@ hr { border-top-color: var(--border); margin: 22px 0; }
       <div id="sessionList" class="session-list">
         <div class="muted">Avaa sessiolista lataamalla sessiot.</div>
       </div>
+    </section>
+
+    <section id="tournamentsView" class="hidden">
+      <p class="muted">Luo manuaalisia, päivittäisiä tai viikoittaisia turnauksia. Pelitilan voi valita kiinteäksi kierrosmääräksi tai vapaaksi pelaamiseksi.</p>
+      <div class="field"><label>Turnauksen nimi</label><input id="tournamentTitle" maxlength="80" placeholder="Esim. Viikon Blackjack-turnaus"></div>
+      <div class="row">
+        <div class="field grow"><label>Peli</label><select id="tournamentGame">
+          <option value="blackjack">Blackjack</option><option value="poker">Texas Hold’em</option><option value="slots_classic">Classic Fruits</option><option value="slots_diamond">Diamond Rush</option><option value="slots_space">Space</option><option value="slots_pharaoh">Pharaoh’s Gold</option><option value="slots_candy">Candy Land</option><option value="slots_five">Fruit Five</option><option value="baccarat">Baccarat</option><option value="roulette">Ruletti</option><option value="craps">Craps</option><option value="threecard">Three Card Poker</option><option value="video_poker">Video Poker</option><option value="double_bonus_poker">Double Bonus Poker</option><option value="sicbo">Sic Bo</option><option value="keno">Keno</option><option value="big_wheel">Big Six Wheel</option><option value="mines">Mines</option><option value="plinko">Plinko</option><option value="dragon_tiger">Dragon Tiger</option><option value="horse_racing">Horse Racing</option><option value="tower">Tower</option><option value="crash">Crash</option><option value="daily_lottery">Daily Lottery</option><option value="rocket_launch">Rocket Launch</option>
+        </select></div>
+        <div class="field grow"><label>Toistuvuus</label><select id="tournamentCadence"><option value="manual">Manuaalinen</option><option value="daily">Päivittäinen</option><option value="weekly">Viikoittainen</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field grow"><label>Pelitapa</label><select id="tournamentScoring"><option value="fixed">Kiinteä kierrosmäärä</option><option value="free">Vapaa pelaaminen</option></select></div>
+        <div class="field grow" id="tournamentRoundsField"><label>Kierroksia</label><input id="tournamentRounds" type="number" min="1" max="1000" value="10"></div>
+      </div>
+      <div class="row">
+        <div class="field grow"><label>Alkaa</label><input id="tournamentStarts" type="datetime-local"></div>
+        <div class="field grow"><label>Päättyy</label><input id="tournamentEnds" type="datetime-local"></div>
+      </div>
+      <div class="row">
+        <div class="field grow"><label>Osallistumismaksu (CR, 0 = ilmainen)</label><input id="tournamentFee" type="number" min="0" value="0"></div>
+        <div class="field grow"><label>Osallistujakatto (tyhjä = ei rajaa)</label><input id="tournamentMaxPlayers" type="number" min="2" max="10000" placeholder="Ei rajaa"></div>
+      </div>
+      <div class="row">
+        <div class="field grow"><label>1. sija: krediitit</label><input id="tournamentPrize1" type="number" min="0" value="1000"></div>
+        <div class="field grow"><label>1. sija: titteli</label><input id="tournamentTitle1" maxlength="60" value="Turnausmestari"></div>
+      </div>
+      <div class="row">
+        <div class="field grow"><label>2. sija: krediitit</label><input id="tournamentPrize2" type="number" min="0" value="500"></div>
+        <div class="field grow"><label>3. sija: krediitit</label><input id="tournamentPrize3" type="number" min="0" value="250"></div>
+      </div>
+      <button id="tournamentCreateBtn" type="button">Luo turnaus</button>
+      <div id="tournamentAdminMsg" class="status hidden"></div>
+      <h3>Turnaukset</h3>
+      <button id="tournamentRefreshBtn" class="secondary" type="button">Päivitä lista</button>
+      <div id="tournamentAdminList" class="session-list"></div>
     </section>
 
     <section id="lotteryView" class="hidden">
@@ -1154,6 +1191,74 @@ $("openSessionsBtn").addEventListener("click", () => {
 });
 
 $("sessionsTabBtn").addEventListener("click", () => showModalTab("sessions"));
+$("tournamentsTabBtn").addEventListener("click", () => {
+  showModalTab("tournaments");
+  loadAdminTournaments();
+});
+$("tournamentScoring").addEventListener("change", () => {
+  $("tournamentRoundsField").classList.toggle("hidden", $("tournamentScoring").value !== "fixed");
+});
+$("tournamentCreateBtn").addEventListener("click", createAdminTournament);
+$("tournamentRefreshBtn").addEventListener("click", loadAdminTournaments);
+
+async function loadAdminTournaments() {
+  const list = $("tournamentAdminList");
+  list.textContent = "Ladataan turnauksia…";
+  try {
+    const data = await adminCall({action:"tournament_list"});
+    list.replaceChildren();
+    for (const t of data.tournaments || []) {
+      const row = document.createElement("div");
+      row.className = "session-item";
+      const info = document.createElement("div");
+      info.className = "session-info grow";
+      const title = document.createElement("strong");
+      title.textContent = t.title + " · " + t.game;
+      const meta = document.createElement("div");
+      meta.className = "session-meta";
+      meta.textContent = t.cadence + " · " + t.scoring_mode + (t.rounds_limit ? " · " + t.rounds_limit + " kierrosta" : " · vapaa") +
+        " · " + formatDate(t.starts_at) + " – " + formatDate(t.ends_at) + " · " + formatNumber(t.entry_fee) + " CR · " + t.status;
+      info.append(title,meta);
+      row.appendChild(info);
+      if (t.status !== "finished" && t.status !== "cancelled") {
+        const status = document.createElement("select");
+        [["open","Avaa"],["running","Käynnissä"],["finished","Päätä"],["cancelled","Peruuta"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;status.appendChild(o);});
+        status.value=t.status==="scheduled"?"open":t.status;
+        const save=document.createElement("button");save.type="button";save.textContent="Päivitä tila";
+        save.addEventListener("click",async()=>{
+          save.disabled=true;
+          try { await adminCall({action:"tournament_status",tournament_id:t.id,status:status.value}); await loadAdminTournaments(); }
+          catch(e){message("tournamentAdminMsg",e.message,"error");save.disabled=false;}
+        });
+        row.append(status,save);
+      }
+      list.appendChild(row);
+    }
+    if (!list.children.length) list.textContent="Turnauksia ei vielä ole.";
+  } catch(e) { list.textContent="Turnausten lataus epäonnistui: "+e.message; }
+}
+
+async function createAdminTournament() {
+  const button=$("tournamentCreateBtn");button.disabled=true;clearMessage("tournamentAdminMsg");
+  try {
+    const val=id=>$(id).value;
+    const payload={
+      action:"tournament_create",title:val("tournamentTitle"),game:val("tournamentGame"),
+      cadence:val("tournamentCadence"),scoring_mode:val("tournamentScoring"),
+      rounds_limit:val("tournamentScoring")==="fixed"?Number(val("tournamentRounds")):null,
+      starts_at:new Date(val("tournamentStarts")).toISOString(),ends_at:new Date(val("tournamentEnds")).toISOString(),
+      entry_fee:Number(val("tournamentFee")),max_players:val("tournamentMaxPlayers")?Number(val("tournamentMaxPlayers")):null,
+      prizes:{"1":{credits:Number(val("tournamentPrize1")),title:val("tournamentTitle1")||null},
+              "2":{credits:Number(val("tournamentPrize2")),title:null},
+              "3":{credits:Number(val("tournamentPrize3")),title:null}}
+    };
+    await adminCall(payload);
+    message("tournamentAdminMsg","Turnaus luotu. Se näkyy pelaajille, kun pelaajanäkymä on julkaistu.","ok");
+    await loadAdminTournaments();
+  } catch(e) { message("tournamentAdminMsg",e.message,"error"); }
+  finally {button.disabled=false;}
+}
+
 $("lotteryTabBtn").addEventListener("click", () => {
   showModalTab("lottery");
   loadLottery();
@@ -1161,10 +1266,13 @@ $("lotteryTabBtn").addEventListener("click", () => {
 
 function showModalTab(tab) {
   const lottery = tab === "lottery";
-  $("sessionsView").classList.toggle("hidden", lottery);
+  const tournaments = tab === "tournaments";
+  $("sessionsView").classList.toggle("hidden", lottery || tournaments);
   $("lotteryView").classList.toggle("hidden", !lottery);
-  $("sessionsTabBtn").classList.toggle("active", !lottery);
+  $("tournamentsView").classList.toggle("hidden", !tournaments);
+  $("sessionsTabBtn").classList.toggle("active", !lottery && !tournaments);
   $("lotteryTabBtn").classList.toggle("active", lottery);
+  $("tournamentsTabBtn").classList.toggle("active", tournaments);
 }
 
 $("closeSessionsBtn").addEventListener("click", () => {
