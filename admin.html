@@ -1220,6 +1220,18 @@ async function loadAdminTournaments() {
         " · " + formatDate(t.starts_at) + " – " + formatDate(t.ends_at) + " · " + formatNumber(t.entry_fee) + " CR · " + t.status;
       info.append(title,meta);
       row.appendChild(info);
+      if (t.status === "finished" && !t.settled_at) {
+        const settle=document.createElement("button");settle.type="button";settle.textContent="Jaa palkinnot";
+        settle.addEventListener("click",async()=>{
+          if(!confirm("Jaetaanko turnauksen kolme parasta palkinnot? Tätä ei voi perua."))return;
+          settle.disabled=true;
+          try { await adminCall({action:"tournament_settle",tournament_id:t.id}); await loadAdminTournaments(); }
+          catch(e){message("tournamentAdminMsg",e.message,"error");settle.disabled=false;}
+        });
+        row.appendChild(settle);
+      } else if (t.settled_at) {
+        const paid=document.createElement("span");paid.textContent="Palkinnot jaettu";row.appendChild(paid);
+      }
       if (t.status !== "finished" && t.status !== "cancelled") {
         const status = document.createElement("select");
         [["open","Avaa"],["running","Käynnissä"],["finished","Päätä"],["cancelled","Peruuta"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;status.appendChild(o);});
