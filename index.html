@@ -702,10 +702,10 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 
 /* Physical-style slot reel strips: moving symbols, staggered braking and a final snap. */
 .slot-reels .reel,.slot-grid .reel{position:relative;overflow:hidden;isolation:isolate;perspective:420px;text-shadow:none}
-.slot-reel-strip{position:absolute;inset:0;z-index:2;display:flex;flex-direction:row;width:2400%;height:100%;transform:translateX(0);will-change:transform;pointer-events:none}
-.slot-reel-symbol{flex:0 0 calc(100% / 24);display:grid;place-items:center;width:auto;height:100%;min-width:0;line-height:1;font-size:inherit;background:linear-gradient(180deg,#00000010,transparent 18%,#ffffff12 50%,transparent 82%,#00000018);border-right:1px solid #6f5a2a22;box-sizing:border-box;transform:translateZ(0)}
+.slot-reel-strip{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;width:100%;height:2400%;transform:translateY(0);will-change:transform;pointer-events:none}
+.slot-reel-symbol{flex:0 0 calc(100% / 24);display:grid;place-items:center;width:100%;height:auto;min-height:0;line-height:1;font-size:inherit;background:linear-gradient(90deg,#00000010,transparent 18%,#ffffff12 50%,transparent 82%,#00000018);border-bottom:1px solid #6f5a2a22;box-sizing:border-box;transform:translateZ(0)}
 .slot-reel-strip.is-rolling{animation:slotStripRoll .23s linear infinite}
-@keyframes slotStripRoll{from{transform:translateX(0)}to{transform:translateX(-66.666667%)}}
+@keyframes slotStripRoll{from{transform:translateY(0)}to{transform:translateY(-66.666667%)}}
 .slot-reels .reel.slot-stopping,.slot-grid .reel.slot-stopping{filter:brightness(1.22) saturate(1.15);box-shadow:inset 0 0 0 3px #f4d57c,0 0 20px #f4d57c55}
 .slot-reels .reel::after,.slot-grid .reel::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(180deg,#07100b66,transparent 22%,transparent 78%,#07100b66)}
 @media(prefers-reduced-motion:reduce){.slot-reel-strip.is-rolling{animation-duration:1.2s}}
@@ -2770,7 +2770,6 @@ async function slotStopRoll(roll,symbols){
   const grid=nodes.length>8?nodes[0]?.parentElement:null;
   const cols=grid?Math.max(1,getComputedStyle(grid).gridTemplateColumns.split(" ").length):nodes.length;
   const rows=grid?Math.ceil(nodes.length/cols):1;
-  const isMultiRow=rows>1;
   const stopOne=(i)=>{
     const symbol=symbols[i]??"❔";
     const strip=strips[i];
@@ -2785,24 +2784,26 @@ async function slotStopRoll(roll,symbols){
       strip.appendChild(cell);
     }
     strip.style.transition="none";
-    strip.style.transform="translateX(0)";
+    strip.style.transform="translateY(0)";
     void strip.offsetHeight;
     strip.style.transition="transform 620ms cubic-bezier(.12,.78,.16,1)";
-    requestAnimationFrame(()=>{strip.style.transform="translateX(-95.833333%)";});
+    requestAnimationFrame(()=>{strip.style.transform="translateY(-95.833333%)";});
     nodes[i].classList.add("slot-stopping");
-    playSound("stop");
   };
-  if(isMultiRow){
-    // Stop complete rows in sequence, from the top row down.
-    for(let row=0;row<rows;row++){
-      const first=row*cols,last=Math.min(nodes.length,first+cols);
-      for(let i=first;i<last;i++)stopOne(i);
-      await new Promise(resolve=>setTimeout(resolve,150));
+  if(rows>1){
+    for(let col=0;col<cols;col++){
+      for(let row=0;row<rows;row++){
+        const i=row*cols+col;
+        if(i<nodes.length)stopOne(i);
+      }
+      playSound("stop");
+      await new Promise(resolve=>setTimeout(resolve,190));
     }
   }else{
     for(let i=0;i<nodes.length;i++){
-      if(i)await new Promise(resolve=>setTimeout(resolve,nodes.length>8?18:155));
+      if(i)await new Promise(resolve=>setTimeout(resolve,155));
       stopOne(i);
+      playSound("stop");
     }
   }
   await new Promise(resolve=>setTimeout(resolve,650));
