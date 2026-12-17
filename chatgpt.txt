@@ -316,3 +316,22 @@ Käyttäjä halusi vain äänitehosteet, ei taustamusiikkia.
 - Ei taustamusiikkia.
 - GitHub index.html commitit: 4b49f613a651881157879d99491afdf7aa425035 (äänijärjestelmä) ja c5b1a9dcc9d1471eb4ee7405e75c47c661c7a743 (autoplay unlock). Lopullinen blob SHA: 57f39a0281b6143120b28dedbcb7956c0fe3bcce.
 - Staattinen lähdekoodin tarkistus tehty; selaimessa ääniä ei ole voitu kuunnella/testata. Käyttäjän tulee tehdä Ctrl+Shift+R ja kokeilla eri pelejä. Jos ääniä ei kuulu, tarkista selaimen sivuston ääni-/autoplay-oikeus ja sivun äänenvoimakkuus.
+
+Kallen Kasino – turnaus-Blackjackin tyhjän näkymän korjaus (17.12.2026)
+========================================================================
+
+Löydetty juurisyy:
+- casino_tournaments-taulussa oli "Weekly BlackJack" -turnaus, jonka status oli running, vaikka starts_at oli 2026-12-20 22:00 UTC (Suomen aikaa 21.12. klo 00.00).
+- Admin Edge Function casino-admin v13 salli status=running ilman alkamis- tai päättymisajan tarkistusta. Turnaus voitiin siis merkitä käynnissä olevaksi etukäteen.
+- Frontend näytti turnauksen käynnissä olevana ja avasi pelinäkymän, mutta start_casino_tournament_game hylkäsi pelin, koska now() < starts_at. Koska enter() oli jo piilottanut kirjautumisnäkymän, käyttäjälle jäi tyhjän näköinen näkymä eikä virhe tullut näkyvästi esiin.
+- create_next_casino_tournaments() ei ollut syyllinen: sen automaattinen tilasiirto tarkistaa starts_at<=now().
+
+Korjaukset:
+- Tulevaisuudessa alkavat virheellisesti running-tilassa olleet turnaukset palautettiin scheduled-tilaan. "Weekly BlackJack" on nyt scheduled.
+- get_casino_tournament_game(uuid) palauttaa nyt myös starts_at ja ends_at. SECURITY DEFINER, tyhjä search_path ja aiemmat EXECUTE-oikeudet säilytettiin.
+- casino-admin Edge Function v14 estää running-tilan asettamisen ennen starts_at-aikaa tai ends_at-ajan jälkeen.
+- index.html tarkistaa turnauksen alkamis- ja päättymisajan ennen pelin käynnistystä. Turnauksen avausvirhe näytetään nyt näkyvänä ilmoituksena, jossa on "Palaa kasinoon" -painike.
+- index.html JavaScript syntaksitarkistus läpäisi new Function()-tarkistuksen.
+- GitHub index.html commit: b165988a1170af050e5354bcc3f0820115c57020.
+- Supabase casino-admin Edge Function aktiivinen versio 14.
+- Selaimen end-to-end-testiä ei ole tehty; käyttäjän tulee testata hard refreshillä. Weekly BlackJackin seuraava alkamisaika on 21.12.2026 klo 00.00 Suomen aikaa.
