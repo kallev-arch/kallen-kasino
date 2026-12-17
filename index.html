@@ -1472,6 +1472,8 @@ let bjSession=null;
 let pokerState=null;
 let busy=false;
 let signup=false;
+const tournamentId=new URLSearchParams(location.search).get("tournament");
+let activeTournament=null;
 
 // Äänitehosteet: syntetisoidaan Web Audio API:lla, ei ulkoisia tiedostoja.
 let soundEnabled=true;
@@ -1607,6 +1609,7 @@ async function callRpc(name,args){
     else if(data?.outcome==="lose"||data?.result==="lose")playSound("lose");
   }else playSound("chip");
   loadPlayerProgress().catch(e=>console.warn("XP-päivitys epäonnistui:",e));
+  if(activeTournament && name!=="start_casino_tournament_game") refreshTournamentProgress().catch(e=>console.warn("Turnaustuloksen päivitys epäonnistui:",e));
   return data;
 }
 
@@ -1739,6 +1742,58 @@ function initHistoryFilters(){
 initHistoryFilters();
 
 
+const tournamentGameUi=game=>game==="threecard"?"three_card_poker":game;
+function tournamentSessionGame(game){return game.startsWith("slots_")?"slots":game==="threecard"?"three_card_poker":game;}
+async function refreshTournamentProgress(){
+  if(!activeTournament)return;
+  const {data,error}=await db.rpc("get_casino_tournament_game",{p_tournament_id:activeTournament.tournament_id});
+  if(error)throw error;
+  activeTournament={...activeTournament,...data};
+  const score=document.getElementById("tournamentLiveScore");
+  if(score)score.textContent="Pisteet: "+fmt(data.points)+" · Pelatut kierrokset: "+fmt(data.rounds_played)+(data.scoring_mode==="fixed"?" / "+fmt(data.rounds_limit):" · vapaa");
+  const status=document.getElementById("tournamentLiveStatus");
+  if(status){
+    const done=data.scoring_mode==="fixed"&&data.rounds_played>=data.rounds_limit;
+    status.textContent=done?"Kierrokset pelattu. Odota turnauksen päättymistä.":data.status==="finished"?"Turnaus päättynyt.": "Turnaus käynnissä";
+  }
+}
+async function setupTournamentMode(){
+  const {data,error}=await db.rpc("get_casino_tournament_game",{p_tournament_id:tournamentId});
+  if(error)throw error;
+  activeTournament={...data,tournament_id:data.tournament_id};
+  const menu=document.querySelector(".game-menu-wrap");if(menu)menu.classList.add("hidden");
+  const menuToggle=document.getElementById("gameMenuToggle");if(menuToggle)menuToggle.classList.add("hidden");
+  const game=tournamentGameUi(data.game);
+  const section=document.getElementById(game);
+  if(!section)throw new Error("Turnauksen peliä ei löydy tästä peliversiosta: "+data.game);
+  switchGame(game);
+  const banner=document.createElement("section");banner.className="panel tournament-live-banner";
+  banner.innerHTML='<div class="gamehead"><div><h2>🏆 '+String(data.title).replace(/[&<>"]/g,'')+'</h2><p id="tournamentLiveStatus" class="muted">Turnaus käynnissä</p></div><button id="tournamentBack" class="secondary" type="button">Sulje turnausikkuna</button></div><p id="tournamentLiveScore"></p><div id="tournamentLiveBoard" class="muted"></div>';
+  section.prepend(banner);
+  document.getElementById("tournamentBack").addEventListener("click",()=>window.close());
+  document.querySelectorAll('button[id$="Cash"]').forEach(b=>b.classList.add("hidden"));
+  if(data.status!=="running")throw new Error("Turnaus ei ole tällä hetkellä käynnissä.");
+  const session=await db.rpc("start_casino_tournament_game",{p_tournament_id:tournamentId});
+  if(session.error)throw session.error;
+  const sid=session.data.session_id;
+  if(data.game==="blackjack"){
+    bjSession=sid;$("bjBuy").classList.add("hidden");$("bjPlay").classList.remove("hidden");
+    blackjackRender({game_balance:session.data.game_balance,player_hand:[],dealer_hand:[],round_active:false});
+  }else if(data.game.startsWith("slots_")){
+    const theme=data.game.slice(6);sessions.slots=sid;slotSessionBalance=Number(session.data.game_balance);
+    setBalance("slots_"+theme,slotSessionBalance);showGameSession("slots_"+theme,true);
+    if(theme==="five"){const st=await callRpc("casino_slots_five_status",{p_session_id:sid});$("sl_fiveJackpot").textContent=fmt(st.jackpot);$("sl_fiveFreeSpins").textContent=String(st.free_spins_remaining||0);}
+  }else if(data.game==="poker"){
+    sessions.poker=sid;
+    const init=await pokerCall("resume",{tournament_id:tournamentId});
+    $("pkBuy").classList.add("hidden");$("pkPlay").classList.remove("hidden");pokerRender(init);
+  }else{
+    sessions[tournamentSessionGame(data.game)]=sid;
+    setBalance(tournamentSessionGame(data.game),session.data.game_balance);
+    showGameSession(tournamentSessionGame(data.game),true);
+  }
+  await refreshTournamentProgress();
+}
 async function loadTournamentList() {
   const list=$("tournamentPlayerList"),notice=$("tournamentPlayerMsg");
   list.replaceChildren();list.textContent="Ladataan turnauksia…";
@@ -1761,6 +1816,11 @@ async function loadTournamentList() {
     if(t.my_entry){
       const score=document.createElement("p");score.textContent="Olet mukana · "+fmt(t.my_entry.points)+" pistettä · "+fmt(t.my_entry.rounds_played)+" kierrosta";
       card.appendChild(score);
+      if(t.status==="running"){
+        const play=document.createElement("button");play.type="button";play.textContent="Avaa turnauspeli uuteen ikkunaan";
+        play.addEventListener("click",()=>{const url=location.href.split("?")[0]+"?tournament="+encodeURIComponent(t.id);const w=window.open(url,"_blank","noopener");if(!w)notice.textContent="Salli ponnahdusikkunat avataksesi turnauspelin.";});
+        card.appendChild(play);
+      }
     }else if(["scheduled","open"].includes(t.status)&&new Date(t.starts_at)>new Date()){
       const join=document.createElement("button");join.type="button";join.textContent=t.entry_fee>0?"Ilmoittaudu · "+fmt(t.entry_fee)+" CR":"Ilmoittaudu ilmaiseksi";
       join.addEventListener("click",()=>run(async()=>{
@@ -2103,10 +2163,9 @@ function switchGame(game){
 }
 
 async function startGeneric(game,buyin){
-  const data=await callRpc("casino_start_game",{
-    p_game:game,
-    p_buy_in:buyin
-  });
+  const data=activeTournament
+    ?await callRpc("start_casino_tournament_game",{p_tournament_id:activeTournament.tournament_id})
+    :await callRpc("casino_start_game",{p_game:game,p_buy_in:buyin});
 
   sessions[game]=data.session_id;
   setBalance(game,data.game_balance);
@@ -2229,6 +2288,7 @@ function showGameSession(game,on){
 }
 
 async function cashGeneric(game){
+  if(activeTournament)throw new Error("Turnauspelin saldoa ei voi kotiuttaa lompakkoon.");
   if((game==="crash"||game==="rocket_launch")&&crashRounds[game])throw new Error("Kotiuta tai ratkaise aktiivinen kierros ensin.");
   const sid=sessions[game];
 
@@ -2345,7 +2405,9 @@ function blackjackRender(d){
 
 async function bjStart(){
   const buy=validAmount("bjBuyin");
-  const d=await callRpc("start_blackjack",{p_buy_in:buy});
+  const d=activeTournament
+    ?await callRpc("start_casino_tournament_game",{p_tournament_id:activeTournament.tournament_id})
+    :await callRpc("start_blackjack",{p_buy_in:buy});
 
   bjSession=d.session_id;
   $("bjBuy").classList.add("hidden");
@@ -2383,6 +2445,7 @@ async function bjResume(){
 }
 
 async function bjCash(){
+  if(activeTournament)throw new Error("Turnauspeliä ei voi kotiuttaa lompakkoon.");
   const d=await callRpc("blackjack_cash_out",{
     p_session_id:bjSession
   });
@@ -2495,7 +2558,7 @@ function pokerRender(data){
 
 async function pkStart(){
   const buy=validAmount("pkBuyin",100);
-  const d=await pokerCall("start",{buy_in:buy});
+  const d=await pokerCall("start",{buy_in:buy,...(activeTournament?{tournament_id:activeTournament.tournament_id}:{})});
 
   sessions.poker=d.state.session_id;
   $("pkBuy").classList.add("hidden");
@@ -2518,6 +2581,7 @@ async function pkNext(){
 }
 
 async function pkCash(){
+  if(activeTournament)throw new Error("Turnauspelin saldoa ei voi kotiuttaa lompakkoon.");
   const d=await pokerCall("cashout");
 
   delete sessions.poker;
@@ -2532,7 +2596,9 @@ async function pkCash(){
 async function slotStart(theme){
   const p="sl_"+theme;
   if(!sessions.slots){
-    const d=await callRpc("casino_start_game",{p_game:"slots",p_buy_in:validAmount(p+"Buyin")});
+    const d=activeTournament
+      ?await callRpc("start_casino_tournament_game",{p_tournament_id:activeTournament.tournament_id})
+      :await callRpc("casino_start_game",{p_game:"slots",p_buy_in:validAmount(p+"Buyin")});
     sessions.slots=d.session_id;
     slotSessionBalance=Number(d.game_balance);
     await wallet();
@@ -2606,6 +2672,7 @@ async function slotSpin(theme){
   }
 }
 async function slotCash(theme){
+  if(activeTournament)throw new Error("Turnauspelin saldoa ei voi kotiuttaa lompakkoon.");
   if(!sessions.slots)throw new Error("Aktiivista slot-sessiota ei löydy.");
   const d=await callRpc("casino_cash_out",{p_session_id:sessions.slots});
   delete sessions.slots;slotSessionBalance=0;showGameSession("slots_"+theme,false);setBalance("slots_"+theme,0);await wallet();msg("Kotiutettu "+fmt(d.returned)+" krediittiä.");
@@ -3731,10 +3798,11 @@ async function enter(u){
   user=u;
   $("authView").classList.add("hidden");
   $("mainView").classList.remove("hidden");
-  await loadFavoriteGames();
-  await restore();
   await loadPlayerProgress();
   await loadAvatar();
+  if(tournamentId){await setupTournamentMode();return;}
+  await loadFavoriteGames();
+  await restore();
 }
 
 function bind(id,fn){
