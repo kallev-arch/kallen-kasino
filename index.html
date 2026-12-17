@@ -472,8 +472,8 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .slot-brand{font-size:clamp(28px,4vw,46px);font-weight:1000;letter-spacing:-.04em}
 .slot-subtitle{margin:8px 0 16px;color:#c7d4c9}
 .slot-reels{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2vw,20px);padding:24px 10px;border-radius:20px;background:#050907aa}
-.slot-grid{display:grid;grid-template-columns:repeat(var(--slot-cols,5),minmax(0,1fr));gap:clamp(3px,calc(5cqw / var(--slot-cols,5)),7px);padding:8px;max-width:100%;overflow:hidden;container-type:inline-size}
-.slot-grid .reel{width:auto;height:auto;min-width:0;aspect-ratio:1;border-radius:8px;font-size:clamp(11px,calc(18cqw / var(--slot-cols,5)),30px);display:grid;place-items:center;box-shadow:inset 0 0 0 2px #b58c3f,0 5px 12px #0007}
+.slot-grid{display:grid;grid-template-columns:repeat(var(--slot-cols,5),minmax(0,1fr));gap:clamp(2px,calc(3.5cqw / var(--slot-cols,5)),5px);padding:6px;max-width:100%;overflow:hidden;container-type:inline-size}
+.slot-grid .reel{width:auto;height:auto;min-width:0;aspect-ratio:1;border-radius:7px;font-size:clamp(9px,calc(14cqw / var(--slot-cols,5)),24px);display:grid;place-items:center;box-shadow:inset 0 0 0 1px #b58c3f,0 3px 8px #0007}
 .slot-paytable{margin-top:14px;line-height:2}
 .slot-classic .slot-hero{background:radial-gradient(ellipse at 50% 0%,#386b2c,#172c19 72%)}
 .slot-classic .reel{border-color:#e4c879;background:linear-gradient(145deg,#fff8df,#d5bd79);color:#271c0b}
@@ -702,10 +702,10 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 
 /* Physical-style slot reel strips: moving symbols, staggered braking and a final snap. */
 .slot-reels .reel,.slot-grid .reel{position:relative;overflow:hidden;isolation:isolate;perspective:420px;text-shadow:none}
-.slot-reel-strip{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;width:100%;height:2400%;transform:translateY(0);will-change:transform;pointer-events:none}
-.slot-reel-symbol{flex:0 0 calc(100% / 24);display:grid;place-items:center;width:100%;min-height:0;line-height:1;font-size:inherit;background:linear-gradient(90deg,#00000010,transparent 18%,#ffffff12 50%,transparent 82%,#00000018);border-bottom:1px solid #6f5a2a22;box-sizing:border-box;transform:translateZ(0)}
+.slot-reel-strip{position:absolute;inset:0;z-index:2;display:flex;flex-direction:row;width:2400%;height:100%;transform:translateX(0);will-change:transform;pointer-events:none}
+.slot-reel-symbol{flex:0 0 calc(100% / 24);display:grid;place-items:center;width:auto;height:100%;min-width:0;line-height:1;font-size:inherit;background:linear-gradient(180deg,#00000010,transparent 18%,#ffffff12 50%,transparent 82%,#00000018);border-right:1px solid #6f5a2a22;box-sizing:border-box;transform:translateZ(0)}
 .slot-reel-strip.is-rolling{animation:slotStripRoll .23s linear infinite}
-@keyframes slotStripRoll{from{transform:translateY(0)}to{transform:translateY(-66.666667%)}}
+@keyframes slotStripRoll{from{transform:translateX(0)}to{transform:translateX(-66.666667%)}}
 .slot-reels .reel.slot-stopping,.slot-grid .reel.slot-stopping{filter:brightness(1.22) saturate(1.15);box-shadow:inset 0 0 0 3px #f4d57c,0 0 20px #f4d57c55}
 .slot-reels .reel::after,.slot-grid .reel::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(180deg,#07100b66,transparent 22%,transparent 78%,#07100b66)}
 @media(prefers-reduced-motion:reduce){.slot-reel-strip.is-rolling{animation-duration:1.2s}}
@@ -2785,10 +2785,10 @@ async function slotStopRoll(roll,symbols){
       strip.appendChild(cell);
     }
     strip.style.transition="none";
-    strip.style.transform="translateY(0)";
+    strip.style.transform="translateX(0)";
     void strip.offsetHeight;
     strip.style.transition="transform 620ms cubic-bezier(.12,.78,.16,1)";
-    requestAnimationFrame(()=>{strip.style.transform="translateY(-95.833333%)";});
+    requestAnimationFrame(()=>{strip.style.transform="translateX(-95.833333%)";});
     nodes[i].classList.add("slot-stopping");
     playSound("stop");
   };
