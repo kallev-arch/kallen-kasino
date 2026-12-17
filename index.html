@@ -1809,6 +1809,14 @@ async function setupTournamentMode(){
   if(window.tournamentPollTimer)clearInterval(window.tournamentPollTimer);
   window.tournamentPollTimer=setInterval(()=>refreshTournamentProgress().catch(e=>console.warn("Turnauspäivitys epäonnistui:",e)),15000);
   window.addEventListener("beforeunload",()=>{if(window.tournamentPollTimer)clearInterval(window.tournamentPollTimer);},{once:true});
+  const startsAt=Date.parse(data.starts_at);
+  const endsAt=Date.parse(data.ends_at);
+  if(data.status==="running"&&Number.isFinite(startsAt)&&startsAt>Date.now()){
+    throw new Error("Turnaus on merkitty käynnissä olevaksi, mutta sen alkamisaika on vasta "+new Date(startsAt).toLocaleString("fi-FI")+". Turnaus avautuu vasta ilmoitettuna alkamisaikana.");
+  }
+  if(data.status==="running"&&Number.isFinite(endsAt)&&endsAt<=Date.now()){
+    throw new Error("Turnauksen päättymisaika on jo ohitettu. Päivitä turnauslista tai ota yhteys ylläpitoon.");
+  }
   const roundsLeft=data.scoring_mode!=="fixed"||Number(data.rounds_played)<Number(data.rounds_limit);
   const canStart=data.status==="running"&&data.entry_status==="active"&&roundsLeft;
   let startedNow=false;
@@ -3861,15 +3869,44 @@ $("avatarRemove").addEventListener("click",async()=>{
 });
 
 // AUTH
+function showTournamentLoadError(error){
+  console.error("Turnauspelin avaaminen epäonnistui:",error);
+  let panel=document.getElementById("tournamentLoadError");
+  if(!panel){
+    panel=document.createElement("div");
+    panel.id="tournamentLoadError";
+    panel.setAttribute("role","alert");
+    panel.style.cssText="position:fixed;z-index:100000;top:18px;left:50%;transform:translateX(-50%);width:min(680px,calc(100vw - 28px));padding:20px;border:1px solid #d88a55;border-radius:16px;background:#241a12;color:#fff;box-shadow:0 16px 55px #000b;font:15px/1.5 system-ui";
+    document.body.appendChild(panel);
+  }
+  panel.replaceChildren();
+  const heading=document.createElement("h2");
+  heading.textContent="Turnauspeliä ei voitu avata";
+  heading.style.margin="0 0 8px";
+  const detail=document.createElement("p");
+  detail.textContent=error?.message||String(error)||"Tuntematon virhe";
+  detail.style.cssText="margin:0 0 16px;overflow-wrap:anywhere";
+  const back=document.createElement("button");
+  back.type="button";
+  back.textContent="Palaa kasinoon";
+  back.addEventListener("click",()=>location.replace(location.pathname));
+  panel.append(heading,detail,back);
+}
+
 async function enter(u){
   user=u;
   $("authView").classList.add("hidden");
   $("mainView").classList.remove("hidden");
 
   if(tournamentId){
-    // Turnauspeli käynnistetään ensin: profiili-/XP-/titteli-RPC:n virhe
-    // ei saa estää varsinaisen pelinäkymän avaamista.
-    await setupTournamentMode();
+    // Pelinavaus on erillinen kirjautumisen lisätoiminnoista.
+    // Näytä todellinen palvelinvirhe näkyvästi, älä jätä käyttäjää tyhjään näkymään.
+    try{
+      await setupTournamentMode();
+    }catch(error){
+      showTournamentLoadError(error);
+      return;
+    }
     loadPlayerProgress().catch(e=>console.warn("XP-tietojen lataus epäonnistui:",e));
     loadAvatar().catch(e=>console.warn("Profiilikuvan lataus epäonnistui:",e));
     loadTournamentTitles().catch(e=>console.warn("Turnaustittelien lataus epäonnistui:",e));
