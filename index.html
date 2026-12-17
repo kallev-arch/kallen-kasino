@@ -1608,7 +1608,7 @@ async function callRpc(name,args){
     if(data?.outcome==="win"||Number(data?.net)>0||Number(data?.payout)>0)playSound("win");
     else if(data?.outcome==="lose"||data?.result==="lose")playSound("lose");
   }else playSound("chip");
-  loadPlayerProgress().catch(e=>console.warn("XP-päivitys epäonnistui:",e));
+  if(!activeTournament)loadPlayerProgress().catch(e=>console.warn("XP-päivitys epäonnistui:",e));
   return data;
 }
 
@@ -1628,6 +1628,7 @@ async function loadPlayerProgress(){
 }
 
 async function wallet(){
+  if(activeTournament)return;
   const {data,error}=await db
     .from("wallets")
     .select("balance")
@@ -3855,7 +3856,7 @@ async function enter(u){
   await loadPlayerProgress();
   await loadAvatar();
   await loadTournamentTitles();
-  if(tournamentId){await setupTournamentMode();return;}
+  if(tournamentId){await wallet();await setupTournamentMode();return;}
   await loadFavoriteGames();
   await restore();
 }
