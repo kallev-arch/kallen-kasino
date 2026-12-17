@@ -2767,10 +2767,11 @@ function slotBeginRoll(reels){
 }
 async function slotStopRoll(roll,symbols){
   const {nodes,strips}=roll;
-  const isGrid=nodes.length>8;
-  for(let i=0;i<nodes.length;i++){
-    const delay=isGrid?(i===0?0:18):i*155;
-    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  const grid=nodes.length>8?nodes[0]?.parentElement:null;
+  const cols=grid?Math.max(1,getComputedStyle(grid).gridTemplateColumns.split(" ").length):nodes.length;
+  const rows=grid?Math.ceil(nodes.length/cols):1;
+  const isMultiRow=rows>1;
+  const stopOne=(i)=>{
     const symbol=symbols[i]??"❔";
     const strip=strips[i];
     const base=Array.from({length:8},()=>SLOT_ROLL_SYMBOLS[Math.floor(Math.random()*SLOT_ROLL_SYMBOLS.length)]);
@@ -2790,7 +2791,19 @@ async function slotStopRoll(roll,symbols){
     requestAnimationFrame(()=>{strip.style.transform="translateY(-95.833333%)";});
     nodes[i].classList.add("slot-stopping");
     playSound("stop");
-    await new Promise(resolve=>setTimeout(resolve,isGrid?32:155));
+  };
+  if(isMultiRow){
+    // Stop complete rows in sequence, from the top row down.
+    for(let row=0;row<rows;row++){
+      const first=row*cols,last=Math.min(nodes.length,first+cols);
+      for(let i=first;i<last;i++)stopOne(i);
+      await new Promise(resolve=>setTimeout(resolve,150));
+    }
+  }else{
+    for(let i=0;i<nodes.length;i++){
+      if(i)await new Promise(resolve=>setTimeout(resolve,nodes.length>8?18:155));
+      stopOne(i);
+    }
   }
   await new Promise(resolve=>setTimeout(resolve,650));
   nodes.forEach((node,i)=>{
