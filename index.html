@@ -1754,7 +1754,7 @@ async function refreshTournamentProgress(){
   const status=document.getElementById("tournamentLiveStatus");
   const done=data.scoring_mode==="fixed"&&data.rounds_played>=data.rounds_limit;
   if(status){
-    status.textContent=done?"Kierrokset pelattu. Odota turnauksen päättymistä.":data.status==="finished"?"Turnaus päättynyt.":data.status==="cancelled"?"Turnaus peruttu.":"Turnaus käynnissä";
+    status.textContent=data.status==="finished"?"Turnaus päättynyt.":data.status==="cancelled"?"Turnaus peruttu.":done?"Kierrokset pelattu. Odota turnauksen päättymistä.":"Turnaus käynnissä";
   }
   const gameSection=document.getElementById(activeGame);
   if(gameSection){
