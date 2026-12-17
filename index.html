@@ -804,11 +804,20 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
         <button type="button" data-game="rocket_launch">🚀 Rocket Launch</button>
         <button type="button" data-game="shop">🛍️ Shop</button>
         <button type="button" data-game="tasks">📅 Tehtävät</button>
+        <button type="button" data-game="tournaments">🏆 Turnaukset</button>
         <button type="button" data-game="history">📜 Pelihistoria</button>
         <button type="button" data-game="leaderboard">🏆 Leaderboard</button>
         <button type="button" data-game="achievements">🎖️ Saavutukset</button>
       </div>
     </div>
+
+    <section id="tournaments" class="game hidden">
+      <div class="panel">
+        <div class="gamehead"><div><h2>🏆 Turnaukset</h2><p class="muted">Erilliset turnaukset, omat osallistumiset ja pisteet.</p></div><button id="tournamentPlayerRefresh" class="secondary" type="button">Päivitä</button></div>
+        <div id="tournamentPlayerList" class="task-grid"><p class="muted">Lataa turnaukset avaamalla tämä sivu.</p></div>
+        <div id="tournamentPlayerMsg" class="notice hidden" aria-live="polite"></div>
+      </div>
+    </section>
 
     <!-- PELIHISTORIA -->
     <section id="history" class="game hidden">
@@ -1561,6 +1570,7 @@ const games=[
   "rocket_launch",
   "shop",
   "tasks",
+  "tournaments",
   "history",
   "achievements"
 ];
@@ -1728,6 +1738,48 @@ function initHistoryFilters(){
 }
 initHistoryFilters();
 
+
+async function loadTournamentList() {
+  const list=$("tournamentPlayerList"),notice=$("tournamentPlayerMsg");
+  list.replaceChildren();list.textContent="Ladataan turnauksia…";
+  notice.classList.add("hidden");
+  const {data,error}=await db.rpc("get_my_tournaments");
+  if(error)throw error;
+  const items=Array.isArray(data)?data:[];
+  list.replaceChildren();
+  if(!items.length){list.textContent="Tulevia tai käynnissä olevia turnauksia ei ole.";return;}
+  for(const t of items){
+    const card=document.createElement("article");card.className="task-card";
+    const title=document.createElement("h3");title.textContent=t.title;
+    const details=document.createElement("p");details.className="muted";
+    details.textContent=t.game+" · "+(t.cadence==="daily"?"Päivittäinen":t.cadence==="weekly"?"Viikoittainen":"Manuaalinen")+
+      " · "+(t.scoring_mode==="fixed"?t.rounds_limit+" kierrosta":"Vapaa pelaaminen")+
+      " · Osallistumismaksu "+fmt(t.entry_fee)+" CR · "+t.participant_count+" osallistujaa";
+    const dates=document.createElement("p");dates.textContent=new Date(t.starts_at).toLocaleString("fi-FI")+" – "+new Date(t.ends_at).toLocaleString("fi-FI");
+    const state=document.createElement("p");state.textContent=t.status==="finished"?"Päättynyt":t.status==="running"?"Käynnissä":t.status==="open"?"Ilmoittautuminen avoinna":"Tulossa";
+    card.append(title,details,dates,state);
+    if(t.my_entry){
+      const score=document.createElement("p");score.textContent="Olet mukana · "+fmt(t.my_entry.points)+" pistettä · "+fmt(t.my_entry.rounds_played)+" kierrosta";
+      card.appendChild(score);
+    }else if(["scheduled","open"].includes(t.status)&&new Date(t.starts_at)>new Date()){
+      const join=document.createElement("button");join.type="button";join.textContent=t.entry_fee>0?"Ilmoittaudu · "+fmt(t.entry_fee)+" CR":"Ilmoittaudu ilmaiseksi";
+      join.addEventListener("click",()=>run(async()=>{
+        join.disabled=true;
+        const result=await callRpc("join_casino_tournament",{p_tournament_id:t.id});
+        await wallet();
+        notice.textContent="Ilmoittautuminen onnistui. Lompakon saldo: "+fmt(result.wallet_balance)+" CR.";
+        notice.classList.remove("hidden");
+        await loadTournamentList();
+      }));
+      card.appendChild(join);
+    }
+    const prizes=document.createElement("p");prizes.className="muted";
+    prizes.textContent="Palkinnot: 1. "+fmt(t.prizes?.["1"]?.credits||0)+" CR + "+(t.prizes?.["1"]?.title||"titteli")+
+      " · 2. "+fmt(t.prizes?.["2"]?.credits||0)+" CR · 3. "+fmt(t.prizes?.["3"]?.credits||0)+" CR";
+    card.appendChild(prizes);list.appendChild(card);
+  }
+}
+$("tournamentPlayerRefresh").addEventListener("click",()=>run(loadTournamentList));
 
 async function loadTasks(){
   const daily=$("dailyTasks"),weekly=$("weeklyTasks");
@@ -2027,6 +2079,7 @@ function switchGame(game){
     }
   });
 
+  if(game==="tournaments"&&user)loadTournamentList().catch(e=>msg(e.message,true));
   msg("");
 }
 
