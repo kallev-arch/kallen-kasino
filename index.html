@@ -3581,7 +3581,8 @@ async function restore(){
     .from("casino_game_sessions")
     .select("id,game,balance,game_state")
     .eq("user_id",user.id)
-    .eq("status","active");
+    .eq("status","active")
+    .is("tournament_id",null);
 
   if(error)throw error;
 
@@ -3700,6 +3701,7 @@ async function restore(){
     .eq("user_id",user.id)
     .eq("game","poker")
     .eq("status","active")
+    .is("tournament_id",null)
     .limit(1);
 
   if(pokerError)throw pokerError;
