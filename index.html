@@ -1752,9 +1752,16 @@ async function refreshTournamentProgress(){
   const score=document.getElementById("tournamentLiveScore");
   if(score)score.textContent="Pisteet: "+fmt(data.points)+" · Pelatut kierrokset: "+fmt(data.rounds_played)+(data.scoring_mode==="fixed"?" / "+fmt(data.rounds_limit):" · vapaa");
   const status=document.getElementById("tournamentLiveStatus");
+  const done=data.scoring_mode==="fixed"&&data.rounds_played>=data.rounds_limit;
   if(status){
-    const done=data.scoring_mode==="fixed"&&data.rounds_played>=data.rounds_limit;
     status.textContent=done?"Kierrokset pelattu. Odota turnauksen päättymistä.":data.status==="finished"?"Turnaus päättynyt.":data.status==="cancelled"?"Turnaus peruttu.":"Turnaus käynnissä";
+  }
+  const gameSection=document.getElementById(activeGame);
+  if(gameSection){
+    const locked=done||data.status!=="running";
+    gameSection.querySelectorAll("button").forEach(button=>{
+      if(button.id!=="tournamentBack"&&button.id!=="tournamentLiveStandings")button.disabled=locked;
+    });
   }
   if(data.status==="finished")loadTournamentTitles().catch(e=>console.warn("Turnaustittelien päivitys epäonnistui:",e));
 }
@@ -1776,7 +1783,7 @@ async function setupTournamentMode(){
   const closeBtn=document.createElement("button");closeBtn.id="tournamentBack";closeBtn.className="secondary";closeBtn.type="button";closeBtn.textContent="Sulje turnausikkuna";
   bannerHead.append(bannerInfo,closeBtn);
   const scoreLine=document.createElement("p");scoreLine.id="tournamentLiveScore";
-  const standingsBtn=document.createElement("button");standingsBtn.type="button";standingsBtn.className="secondary";standingsBtn.textContent="Näytä tulostaulukko";
+  const standingsBtn=document.createElement("button");standingsBtn.id="tournamentLiveStandings";standingsBtn.type="button";standingsBtn.className="secondary";standingsBtn.textContent="Näytä tulostaulukko";
   const standings=document.createElement("div");standings.id="tournamentLiveBoard";standings.className="muted";
   standingsBtn.addEventListener("click",()=>run(async()=>{
     const {data:rows,error}=await db.rpc("get_casino_tournament_leaderboard",{p_tournament_id:tournamentId});
