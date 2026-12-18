@@ -1719,11 +1719,7 @@ async function loadLottery(silent = false) {
 async function removeLotteryEntry(entry, button) {
   const name = entry.display_name || "Tuntematon käyttäjä";
   const bet = Number(entry.bet || 0);
-  const confirmed = confirm(
-    `Poistetaanko käyttäjän ${name} lotto-osallistuminen päivältä ${entry.draw_date}?\n\n` +
-    `Panos ${formatNumber(bet)} krediittiä palautetaan käyttäjän lompakkoon.`
-  );
-  if (!confirmed) return;
+  
 
   button.disabled = true;
   button.textContent = "Poistetaan...";
@@ -2178,19 +2174,7 @@ $("deleteUserBtn").addEventListener("click", async () => {
 
   const target = selected;
   const identity = target.email || target.display_name || target.id;
-  const confirmed = window.confirm(
-    `Haluatko varmasti poistaa käyttäjätilin ${identity} pysyvästi?\n\n` +
-    "Toimintoa ei voi perua. Käyttäjän saldo, pelisessiot, ostokset ja tapahtumahistoria poistetaan."
-  );
-  if (!confirmed) return;
-
-  const typed = window.prompt(
-    `Vahvista poisto kirjoittamalla POISTA:\n${identity}`
-  );
-  if (typed !== "POISTA") {
-    message("deleteUserMsg", "Poisto peruttiin: vahvistusteksti ei täsmännyt.", "info");
-    return;
-  }
+  
 
   $("deleteUserBtn").disabled = true;
   clearMessage("deleteUserMsg");
