@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kallen Kasino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -709,6 +712,119 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 .slot-reels .reel.slot-stopping,.slot-grid .reel.slot-stopping{filter:brightness(1.22) saturate(1.15);box-shadow:inset 0 0 0 3px #f4d57c,0 0 20px #f4d57c55}
 .slot-reels .reel::after,.slot-grid .reel::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(180deg,#07100b66,transparent 22%,transparent 78%,#07100b66)}
 @media(prefers-reduced-motion:reduce){.slot-reel-strip.is-rolling{animation-duration:1.2s}}
+
+
+/* ============ VISUAL POLISH PASS — appearance only, no logic changes ============ */
+body{
+  font:15px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  letter-spacing:.005em;
+  -webkit-font-smoothing:antialiased;
+}
+.brand,.gamehead h2,.auth h2,.slot-brand{font-family:"Cinzel","Georgia",serif}
+.brand{letter-spacing:.18em}
+.gamehead h2{letter-spacing:-.01em}
+
+/* Header: frosted, elevated bar */
+.top{
+  border-color:#d9bd7055;
+  backdrop-filter:blur(10px);
+  box-shadow:0 10px 34px #0008,0 1px 0 #ffffff14,inset 0 1px #ffffff14;
+}
+.top:after{width:340px;height:240px;background:#e9c5741f}
+
+/* Buttons: richer depth, satisfying press */
+button{
+  letter-spacing:.02em;
+  box-shadow:0 6px 16px #0006,inset 0 1px #ffffff3d,0 1px 0 #ffffff26;
+}
+button:not(.game-menu button):not(.game-menu-fav){
+  background:linear-gradient(160deg,#31d98c 0%,#159a5e 55%,#0f7a4a 100%);
+}
+button.secondary{background:linear-gradient(160deg,#4a5f51,#2a3a2f)}
+button.gold{background:linear-gradient(160deg,#f8e3a5 0%,#e0b95e 48%,#b3843a 100%)}
+button.danger{background:linear-gradient(160deg,#c95b60,#8a2f38)}
+button:hover:not(:disabled){filter:brightness(1.1) saturate(1.05)}
+
+/* Panels: glassier frame, softer crown line */
+.game .panel{
+  border-color:#c9ad6540;
+  background:
+    radial-gradient(ellipse at 50% 0%,#26472f44,transparent 46%),
+    linear-gradient(150deg,#17261df9,#0a120dfb 80%);
+  box-shadow:0 30px 80px #000a,0 2px 8px #0006,inset 0 1px #ffffff14;
+  border-radius:26px;
+}
+.game .panel:before{opacity:.9}
+
+/* Inputs: crisper focus ring, lifted resting look */
+.field input,.field select,input,select{
+  border-radius:12px;
+  box-shadow:inset 0 2px 7px #0007,0 1px #ffffff0d;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.field input:focus,.field select:focus,input:focus,select:focus{
+  border-color:#e0c078;
+  box-shadow:inset 0 2px 7px #0007,0 0 0 3px #e8c87926;
+}
+
+/* Notices & logs: calmer, more readable */
+.notice{border-radius:15px;line-height:1.55}
+.log{border-radius:15px;line-height:1.7}
+
+/* Stat tiles: hover lift + accent underline */
+.stat{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.stat:hover{transform:translateY(-3px);border-color:#d6bd7160;box-shadow:0 14px 30px #0006,inset 0 1px #ffffff12}
+.stat b{letter-spacing:.01em}
+
+/* Menu: subtle shine sweep on hover, springy active dot */
+.game-menu-wrap:before{letter-spacing:.22em}
+.game-menu button{border-radius:12px;overflow:hidden}
+.game-menu button:hover{transform:translateX(3px)}
+.game-menu button.active{background:linear-gradient(105deg,#1d7247 0%,#144028 100%)}
+
+/* Tables: row hover feedback */
+.history-table tbody tr,.leaderboard-table tbody tr{transition:background .15s ease}
+.history-table tbody tr:hover,.leaderboard-table tbody tr:hover{background:#ffffff0c}
+
+/* Cards & felt: sharper shadows, vignette depth */
+.card{box-shadow:0 10px 20px #00170daa,inset 0 1px #fff;border-color:#efe9da}
+.tablefelt,.poker-table{border-radius:28px}
+
+/* Wallet & balance: gold coin-pill look */
+.wallet,.balance{
+  background:linear-gradient(140deg,#43371d 0%,#241d10 100%);
+  border-color:#e3c57970;
+  box-shadow:0 8px 22px #0007,inset 0 1px #ffffff26;
+  border-radius:14px;
+}
+
+/* Auth screen: deeper stage */
+.auth{border-radius:28px;backdrop-filter:blur(8px)}
+
+/* Shop items: consistent hover lift */
+.shop-item{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.shop-item:hover{transform:translateY(-3px);box-shadow:0 16px 34px #0007}
+
+/* Task & achievement cards: hover feedback */
+.task-card,.achievement-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.task-card:hover,.achievement-card:hover{transform:translateY(-2px);border-color:#d6bd7150;box-shadow:0 12px 26px #0005}
+
+/* Custom scrollbars (WebKit) */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#08100b}
+::-webkit-scrollbar-thumb{background:#2c4535;border-radius:99px;border:2px solid #08100b}
+::-webkit-scrollbar-thumb:hover{background:#3d5e48}
+
+/* Text selection in brand colours */
+::selection{background:#e8c87933;color:#fff8dd}
+
+/* Gentle entrance for page chrome */
+@media(prefers-reduced-motion:no-preference){
+  .top{animation:topBarIn .4s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes topBarIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+  .brand span{animation:brandShimmer 4.5s ease-in-out infinite alternate}
+  @keyframes brandShimmer{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+}
 </style>
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
   <meta name="twitter:card" content="summary_large_image">
