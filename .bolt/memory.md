@@ -2,8 +2,8 @@
 
 ## Product intent & audience
 
-- User wanted a way to create a "testing branch" in a Bolt project; goal is safely experimenting with changes without affecting the main state.
-- User may not be deeply familiar with git workflows; explanations leaned on simple alternatives (bookmarks/restore).
+- User's goal: safely experiment with changes in a "testing branch" without affecting the main state.
+- User may not be deeply familiar with git workflows; explanations leaned on simple alternatives (bookmarks/restore) before moving to real branching.
 
 ## Brand personality & voice
 
@@ -11,16 +11,17 @@
 
 ## Visual design & UX direction
 
-- (No visual design context yet — no UI/design work performed this turn.)
+- (No visual design context yet — no UI/design work performed.)
 
 ## Decisions, constraints & rationale
 
-- Project is not connected to GitHub; Bolt has no native in-app branching feature.
-- Preferred interim approach: use Bolt's Version History — bookmark the current version as a restore point, experiment, restore if needed (token-free rollback).
-- Real branching requires GitHub integration via Bolt's Git option; project would start on `main` and a `testing` branch could be created there with PR-based merges.
-- User has not yet chosen between Version History rollback vs. GitHub branching.
+- Bolt has no native in-app branching; real branching requires GitHub integration.
+- User has now created a `testing` branch — implying the project is (or is being) connected via the GitHub/Git path, chosen over the Version History bookmarking alternative.
+- Interim fallback previously discussed: Bolt Version History bookmarking as a token-free rollback option.
+- Workflow now: experiment on `testing`, merge back to `main` (e.g., via PR) when satisfied.
 
 ## Open questions & assumptions
 
-- Does the user want true git-based branching (requires GitHub connection) or is version-history bookmarking sufficient?
-- Unknown what the project actually builds or what changes the user intends to test.
+- Assumption: `main` remains the protected primary branch; merges back happen only after testing.
+- Unknown what the project builds or what changes the user intends to test first.
+- Not yet confirmed whether the user will merge via PRs or direct merges.
