@@ -6,7 +6,7 @@
 <title>Kallen Kasino</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -714,116 +714,213 @@ button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 @media(prefers-reduced-motion:reduce){.slot-reel-strip.is-rolling{animation-duration:1.2s}}
 
 
-/* ============ VISUAL POLISH PASS — appearance only, no logic changes ============ */
+/* ============ NOIR & NEON THEME — full visual reskin, appearance only ============ */
+:root{
+  --bg:#090911;--panel:#12121d;--panel2:#191927;--line:#2c2c42;
+  --green:#00e5a0;--green2:#00a37a;--gold:#ffcf5c;--red:#ff4d6d;
+  --text:#eef0fa;--muted:#8f93b3;
+  color-scheme:dark;
+}
 body{
-  font:15px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
-  letter-spacing:.005em;
-  -webkit-font-smoothing:antialiased;
+  background-color:#090911;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 85% -5%,#00e5a012 0,transparent 60%),
+    radial-gradient(ellipse 50% 45% at -10% 30%,#5b4dff14 0,transparent 55%),
+    radial-gradient(ellipse 55% 40% at 50% 110%,#ff4d6d10 0,transparent 60%),
+    linear-gradient(180deg,#0c0c16 0%,#090911 55%,#0b0b15 100%);
+  font:15px/1.55 "Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
-.brand,.gamehead h2,.auth h2,.slot-brand{font-family:"Cinzel","Georgia",serif}
-.brand{letter-spacing:.18em}
-.gamehead h2{letter-spacing:-.01em}
+.brand,.gamehead h2,.auth h2,.slot-brand,.game-menu-wrap:before,.stat small,.field label{
+  font-family:"Sora","Manrope",sans-serif;
+}
+.brand{letter-spacing:.24em;font-weight:800}
+.brand span{color:var(--green);text-shadow:0 0 26px #00e5a066}
+.gamehead h2{letter-spacing:.01em;font-weight:800}
 
-/* Header: frosted, elevated bar */
+/* Header: dark glass with neon edge */
 .top{
-  border-color:#d9bd7055;
-  backdrop-filter:blur(10px);
-  box-shadow:0 10px 34px #0008,0 1px 0 #ffffff14,inset 0 1px #ffffff14;
+  border-color:#ffffff14;
+  background:linear-gradient(112deg,#141424f2 0%,#101018f5 55%,#151523f2 100%);
+  box-shadow:0 20px 60px #000a,inset 0 1px #ffffff14;
+  border-radius:20px;
 }
-.top:after{width:340px;height:240px;background:#e9c5741f}
+.top:after{background:#00e5a014}
+.top:before{content:"";position:absolute;left:24px;right:24px;top:0;height:2px;border-radius:99px;background:linear-gradient(90deg,transparent,#00e5a0,transparent);opacity:.7;pointer-events:none}
 
-/* Buttons: richer depth, satisfying press */
-button{
-  letter-spacing:.02em;
-  box-shadow:0 6px 16px #0006,inset 0 1px #ffffff3d,0 1px 0 #ffffff26;
+/* Wallet & balance: neon-edged dark pills */
+.wallet,.balance{
+  border-color:#ffcf5c55;background:linear-gradient(140deg,#1d1a10,#121016);
+  color:#ffe9a8;border-radius:13px;
+  box-shadow:0 8px 22px #0007,inset 0 1px #ffffff1a;
 }
-button:not(.game-menu button):not(.game-menu-fav){
-  background:linear-gradient(160deg,#31d98c 0%,#159a5e 55%,#0f7a4a 100%);
-}
-button.secondary{background:linear-gradient(160deg,#4a5f51,#2a3a2f)}
-button.gold{background:linear-gradient(160deg,#f8e3a5 0%,#e0b95e 48%,#b3843a 100%)}
-button.danger{background:linear-gradient(160deg,#c95b60,#8a2f38)}
-button:hover:not(:disabled){filter:brightness(1.1) saturate(1.05)}
+.wallet b{color:#ffdf8f;text-shadow:0 0 16px #ffcf5c44}
 
-/* Panels: glassier frame, softer crown line */
+/* Player level: teal accent */
+.player-level{border-color:#00e5a044;background:linear-gradient(135deg,#0f1d1a,#101018)}
+.player-xp-track span{background:linear-gradient(90deg,#00e5a0,#5b8cff);box-shadow:0 0 10px #00e5a055}
+
+/* Menu: dark cards, mint active state */
+.game-menu-wrap{
+  border-color:#ffffff12;border-radius:20px;
+  background:linear-gradient(160deg,#12121d 0%,#0c0c14 100%);
+  box-shadow:0 16px 44px #0008,inset 0 1px #ffffff0d;
+}
+.game-menu-wrap:before{color:#00e5a0;letter-spacing:.24em}
+.game-menu-toggle{border-color:#00e5a055;background:linear-gradient(110deg,#0c3d2f,#132038);box-shadow:0 8px 22px #0006,inset 0 1px #ffffff1f}
+.game-menu button{
+  border-color:#ffffff0d;border-radius:11px;
+  background:linear-gradient(100deg,#ffffff07,#ffffff03);
+  color:#b9bdd6;font-weight:600;
+}
+.game-menu button:hover{border-color:#00e5a055;background:linear-gradient(100deg,#ffffff10,#ffffff05);color:#e6f8f0}
+.game-menu button.active{
+  border-color:#00e5a088;
+  background:linear-gradient(105deg,#0c4433,#152038);
+  color:#eafff6;
+  box-shadow:inset 3px 0 #00e5a0,0 6px 18px #0005;
+}
+.game-menu-fav.is-favorite{color:#ffcf5c}
+
+/* Panels: midnight glass */
 .game .panel{
-  border-color:#c9ad6540;
+  border-color:#ffffff12;border-radius:24px;
   background:
-    radial-gradient(ellipse at 50% 0%,#26472f44,transparent 46%),
-    linear-gradient(150deg,#17261df9,#0a120dfb 80%);
-  box-shadow:0 30px 80px #000a,0 2px 8px #0006,inset 0 1px #ffffff14;
-  border-radius:26px;
+    radial-gradient(ellipse at 50% 0%,#1c2c3f3d,transparent 46%),
+    linear-gradient(150deg,#141424f8,#0c0c14fb 80%);
+  box-shadow:0 26px 70px #0009,inset 0 1px #ffffff12;
 }
-.game .panel:before{opacity:.9}
+.game .panel:before{background:linear-gradient(90deg,transparent,#00e5a0,#5b8cff,#00e5a0,transparent);opacity:.75}
+.gamehead{border-bottom-color:#ffffff12}
 
-/* Inputs: crisper focus ring, lifted resting look */
+/* Buttons: mint primary, violet secondary, rose danger */
+button{border-radius:12px;letter-spacing:.02em}
+button:not(.game-menu button):not(.game-menu-fav){
+  border-color:#00e5a077;
+  background:linear-gradient(160deg,#00c890 0%,#009a72 55%,#0b7c60 100%);
+  box-shadow:0 8px 20px #0006,inset 0 1px #ffffff38,0 0 22px #00e5a01f;
+}
+button.secondary{border-color:#ffffff22;background:linear-gradient(160deg,#2a2a3e,#1a1a29)}
+button.gold{
+  border-color:#ffcf5c88;
+  background:linear-gradient(160deg,#ffdf8f 0%,#f2bd45 50%,#c8912a 100%);
+  color:#241b06;box-shadow:0 8px 20px #0006,inset 0 1px #fff8,0 0 22px #ffcf5c22;
+}
+button.danger{border-color:#ff4d6d77;background:linear-gradient(160deg,#e5445f,#95243c)}
+button:hover:not(:disabled){filter:brightness(1.12)}
+
+/* Inputs: dark with mint focus */
 .field input,.field select,input,select{
-  border-radius:12px;
-  box-shadow:inset 0 2px 7px #0007,0 1px #ffffff0d;
+  border-color:#2c2c42;background:linear-gradient(180deg,#0e0e18,#0b0b13);
+  border-radius:11px;
+  box-shadow:inset 0 2px 8px #0008,0 1px #ffffff0a;
   transition:border-color .18s ease,box-shadow .18s ease;
 }
 .field input:focus,.field select:focus,input:focus,select:focus{
-  border-color:#e0c078;
-  box-shadow:inset 0 2px 7px #0007,0 0 0 3px #e8c87926;
+  border-color:#00e5a0;box-shadow:inset 0 2px 8px #0008,0 0 0 3px #00e5a026;
 }
 
-/* Notices & logs: calmer, more readable */
-.notice{border-radius:15px;line-height:1.55}
-.log{border-radius:15px;line-height:1.7}
+/* Notices, logs, stats */
+.notice{border-color:#00e5a040;border-radius:15px;background:linear-gradient(110deg,#0d2a22,#101018);color:#d7f5e9}
+.log{border-color:#ffffff12;border-radius:15px;background:linear-gradient(135deg,#0b0b13,#12121d);color:#a6abc9}
+.stat{border-color:#ffffff12;border-radius:16px;background:linear-gradient(145deg,#171727,#0d0d16);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.stat:hover{transform:translateY(-3px);border-color:#00e5a055;box-shadow:0 14px 30px #0007,inset 0 1px #ffffff12}
+.stat small{color:#8f93b3;letter-spacing:.14em}
+.stat b{color:#7dffd4;text-shadow:none}
 
-/* Stat tiles: hover lift + accent underline */
-.stat{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
-.stat:hover{transform:translateY(-3px);border-color:#d6bd7160;box-shadow:0 14px 30px #0006,inset 0 1px #ffffff12}
-.stat b{letter-spacing:.01em}
+/* Tables: dark with mint/gold headers */
+.history-table-wrap,.leaderboard-table-wrap{border-color:#ffffff12;background:#0b0b13;border-radius:15px}
+.history-table th,.leaderboard-table th{background:linear-gradient(100deg,#161628,#101018);color:#ffcf5c}
+.history-table td,.leaderboard-table td{border-top-color:#ffffff10;color:#e6e8f4}
+.history-table tbody tr:hover,.leaderboard-table tbody tr:hover{background:#ffffff08}
+.history-amount.positive,.leaderboard-profit.positive{color:#4dffb8}
+.history-amount.negative,.leaderboard-profit.negative{color:#ff8098}
+.leaderboard-rank{color:#ffcf5c}
+.leaderboard-shop-item{border-color:#ffffff1f;background:#ffffff08;color:#e3e0c9}
 
-/* Menu: subtle shine sweep on hover, springy active dot */
-.game-menu-wrap:before{letter-spacing:.22em}
-.game-menu button{border-radius:12px;overflow:hidden}
-.game-menu button:hover{transform:translateX(3px)}
-.game-menu button.active{background:linear-gradient(105deg,#1d7247 0%,#144028 100%)}
-
-/* Tables: row hover feedback */
-.history-table tbody tr,.leaderboard-table tbody tr{transition:background .15s ease}
-.history-table tbody tr:hover,.leaderboard-table tbody tr:hover{background:#ffffff0c}
-
-/* Cards & felt: sharper shadows, vignette depth */
-.card{box-shadow:0 10px 20px #00170daa,inset 0 1px #fff;border-color:#efe9da}
-.tablefelt,.poker-table{border-radius:28px}
-
-/* Wallet & balance: gold coin-pill look */
-.wallet,.balance{
-  background:linear-gradient(140deg,#43371d 0%,#241d10 100%);
-  border-color:#e3c57970;
-  box-shadow:0 8px 22px #0007,inset 0 1px #ffffff26;
-  border-radius:14px;
+/* Cards & felt: midnight felt with gold rail */
+.card{border-color:#e9e9f2;background:linear-gradient(145deg,#fffefe,#e6e6ea);box-shadow:0 10px 20px #000a,inset 0 1px #fff}
+.card.red{color:#e0304e}
+.card.back{border-color:#4dffd4;background:repeating-linear-gradient(45deg,#12333a 0 5px,#164c54 5px 10px);box-shadow:0 8px 18px #000a,inset 0 0 0 3px #4dffd455}
+.tablefelt,.poker-table{
+  border-color:#3a2f4d;border-radius:24px;
+  background:radial-gradient(ellipse at 50% 42%,#123a4d 0%,#0e2a3d 46%,#081a29 100%);
+  box-shadow:inset 0 0 0 2px #4dffd433,inset 0 0 65px #000c10b8,0 22px 42px #0009;
 }
+.tablefelt:before,.poker-table:before{border-color:#4dffd466}
+.tablefelt h3{color:#d3f5ff;text-shadow:0 2px 8px #001018}
 
-/* Auth screen: deeper stage */
-.auth{border-radius:28px;backdrop-filter:blur(8px)}
+/* Slot themes: cool neon variants */
+.reel{border-color:#ffcf5c;border-radius:16px;background:linear-gradient(145deg,#f4f2ff,#c9c6de);color:#15151f;box-shadow:inset 0 0 0 5px #8f7a3f,0 14px 28px #0009}
+.slot-hero{border-color:#ffffff14;background:linear-gradient(120deg,#141424,#0c0c14);box-shadow:inset 0 1px #ffffff12,0 12px 30px #0007}
+.slot-classic .slot-hero{background:radial-gradient(ellipse at 50% 0%,#0d4a34,#12121d 74%);border-color:#00e5a044}
+.slot-classic .reel{border-color:#4dffd4;background:linear-gradient(145deg,#effff8,#a8dcc8);box-shadow:inset 0 0 0 5px #1d7a5e,0 0 26px #00e5a022,0 14px 28px #0009;color:#07231a}
+.slot-diamond .slot-hero{background:radial-gradient(ellipse at 50% 0%,#12365c,#12121d 75%);border-color:#5b8cff44}
+.slot-diamond .reel{border-color:#7fb2ff;background:linear-gradient(145deg,#e9f2ff,#7fa8d8);box-shadow:0 0 26px #5b8cff44,inset 0 0 0 5px #2e5c9d;color:#0a1c36}
+.slot-space .slot-hero{background:radial-gradient(ellipse at 50% 0%,#2c2460,#10101f 75%);border-color:#8f7aff44}
+.slot-space .reel{border-color:#a99bff;background:linear-gradient(145deg,#ece8ff,#9287d8);box-shadow:0 0 26px #7b64ff44,inset 0 0 0 5px #56479d;color:#1c1240}
+.slot-pharaoh .slot-hero{background:radial-gradient(ellipse at 50% 0%,#5c4415,#16130d 75%);border-color:#ffcf5c44}
+.slot-pharaoh .reel{border-color:#ffce5d;background:linear-gradient(145deg,#fff3b8,#d3a13a);box-shadow:0 0 26px #ffcf5c33,inset 0 0 0 5px #96691f;color:#332107}
+.slot-candy .slot-hero{background:radial-gradient(ellipse at 50% 0%,#5c1c4a,#160f18 75%);border-color:#ff7ad144}
+.slot-candy .reel{border-color:#ff93d8;background:linear-gradient(145deg,#ffeef9,#e096cc);box-shadow:0 0 26px #ff5cc944,inset 0 0 0 5px #b3448c;color:#3d0f30}
 
-/* Shop items: consistent hover lift */
-.shop-item{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
-.shop-item:hover{transform:translateY(-3px);box-shadow:0 16px 34px #0007}
+/* Roulette chips: neon variants */
+#roNumber.roulette-number{border-color:#ffcf5c;box-shadow:inset 0 0 0 3px #ffffff30,0 12px 30px #0009,0 0 26px #ffcf5c22}
+#roNumber.roulette-number.red{background:radial-gradient(circle at 35% 28%,#ff5d7c,#8f0e24 72%);border-color:#ff9aac}
+#roNumber.roulette-number.black{background:radial-gradient(circle at 35% 28%,#4a4a5c,#090911 72%);border-color:#9a9ab5}
+#roNumber.roulette-number.green{background:radial-gradient(circle at 35% 28%,#00d998,#04553c 72%);border-color:#6fffce}
 
-/* Task & achievement cards: hover feedback */
-.task-card,.achievement-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
-.task-card:hover,.achievement-card:hover{transform:translateY(-2px);border-color:#d6bd7150;box-shadow:0 12px 26px #0005}
+/* Plinko, horse track, tower: cool glow */
+.plinko-board{background:radial-gradient(ellipse at 50% 30%,#0d4a3a,#0b1622 72%)}
+.plinko-slots span{border-color:#ffcf5c80;background:linear-gradient(180deg,#1c2c38,#10101c);color:#ffe9b0}
+.plinko-slots span.hit{background:linear-gradient(180deg,#ffdf8f,#c8912a);border-color:#fff3c0;color:#241707;box-shadow:0 0 14px #ffcf5c99,inset 0 1px 0 #fff8}
 
-/* Custom scrollbars (WebKit) */
+/* Auth & account dialogs: midnight glass */
+.auth{border-color:#ffcf5c3d;border-radius:26px;background:radial-gradient(ellipse at 50% 0%,#14302f55,transparent 55%),linear-gradient(145deg,#141424,#0b0b13);box-shadow:0 30px 90px #000b,inset 0 1px #ffffff14;backdrop-filter:blur(8px)}
+.auth h2{color:#e6f8f0}
+.account-settings{background:#050510d9;backdrop-filter:blur(10px)}
+.account-settings-card{border-color:#ffcf5c4d;border-radius:22px;background:linear-gradient(145deg,#141424,#0b0b13);box-shadow:0 28px 90px #000b}
+
+/* Shop, tasks, achievements: cool cards with lift */
+.shop-item,.task-card,.achievement-card,.seat{border-color:#ffffff12;border-radius:17px;background:linear-gradient(145deg,#151524,#0c0c15);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.shop-item:hover,.task-card:hover,.achievement-card:hover{transform:translateY(-3px);border-color:#00e5a055;box-shadow:0 16px 34px #0007}
+.shop-item.rarity-legendary{border-color:#ffcf5caa;box-shadow:0 0 22px #ffcf5c22}
+.shop-item.rarity-mythic{border-color:#e07aff;box-shadow:0 0 24px #c355f733}
+.shop-item.rarity-epic{border-color:#7a9bff88}
+.shop-item.rarity-rare{border-color:#4dffd466}
+.shop-price{color:#ffdf8f}
+.shop-collection-progress>div{background:linear-gradient(90deg,#00e5a0,#5b8cff)}
+.seat.you{border-color:#ffcf5c;box-shadow:0 0 0 3px #ffcf5c22}
+.task-period h3,.achievement-category{color:#7dffd4}
+.task-progress span,.achievement-progress>span{background:linear-gradient(90deg,#00e5a0,#5b8cff)}
+
+/* Avatars, identity pills */
+.header-avatar,.avatar-preview{border-color:#ffcf5c;box-shadow:0 0 14px #ffcf5c33;background:#12121d}
+.player-identity{border-color:#ffffff1f;background:#ffffff08;color:#c3c7e0}
+.player-identity.style-vip,.player-identity.style-royal{border-color:#ffcf5c99;background:linear-gradient(120deg,#3d3012,#1c160c);color:#ffdf8f;box-shadow:0 0 18px #ffcf5c22}
+.player-identity.style-neon{border-color:#00e5a099;background:#0a2e26;color:#7dffd4;box-shadow:0 0 18px #00e5a033}
+.player-identity.style-diamond{border-color:#7fb2ff99;background:#12203a;color:#a8ccff;box-shadow:0 0 18px #5b8cff33}
+.player-identity.style-lucky{border-color:#4dffd499;background:#0f2a20;color:#b8ffe8}
+
+/* Footer & misc */
+.foot{color:#6d7191}
+.fruit-five-feature{border-color:#ffcf5c38;background:linear-gradient(145deg,#151524,#0c0c15)}
+.fruit-five-feature b{color:#ffdf8f}
+.fruit-five-feature.jackpot{border-color:#ffcf5c88;background:linear-gradient(120deg,#2c2610,#1a140c)}
+
+/* Scrollbars, selection, focus */
 ::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-track{background:#08100b}
-::-webkit-scrollbar-thumb{background:#2c4535;border-radius:99px;border:2px solid #08100b}
-::-webkit-scrollbar-thumb:hover{background:#3d5e48}
+::-webkit-scrollbar-track{background:#0b0b13}
+::-webkit-scrollbar-thumb{background:#2c2c42;border-radius:99px;border:2px solid #0b0b13}
+::-webkit-scrollbar-thumb:hover{background:#3d3d5c}
+::selection{background:#00e5a033;color:#eafff6}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #00e5a0;outline-offset:3px}
 
-/* Text selection in brand colours */
-::selection{background:#e8c87933;color:#fff8dd}
-
-/* Gentle entrance for page chrome */
+/* Ambient motion: brand glow + header entrance */
 @media(prefers-reduced-motion:no-preference){
   .top{animation:topBarIn .4s cubic-bezier(.2,.8,.2,1) both}
   @keyframes topBarIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
-  .brand span{animation:brandShimmer 4.5s ease-in-out infinite alternate}
-  @keyframes brandShimmer{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+  .brand span{animation:brandShimmer 4s ease-in-out infinite alternate}
+  @keyframes brandShimmer{from{filter:brightness(1)}to{filter:brightness(1.25)}}
 }
 </style>
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
