@@ -922,6 +922,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .brand span{animation:brandShimmer 4s ease-in-out infinite alternate}
   @keyframes brandShimmer{from{filter:brightness(1)}to{filter:brightness(1.25)}}
 }
+
+/* Dealer Sofia — presentation only */
+.dealer-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dealer-avatar{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;font-size:28px;border-radius:50%;border:2px solid #ffcf5c;background:radial-gradient(circle at 35% 28%,#2a2a40,#12121d 75%);box-shadow:0 0 18px #ffcf5c33,inset 0 1px #ffffff20}
+.dealer-info{display:flex;flex-direction:column;line-height:1.25}
+.dealer-name{font-family:"Sora",sans-serif;color:#ffdf8f;font-size:15px;letter-spacing:.04em}
+.dealer-say{position:relative;margin:10px 0 14px;padding:10px 14px;border:1px solid #ffffff18;border-radius:14px 14px 14px 4px;background:linear-gradient(120deg,#191927,#101018);color:#e9d9ff;font-size:13px;font-style:italic;line-height:1.5;max-width:560px}
+.dealer-say.speak{animation:dealerSpeak .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dealerSpeak{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.dealer-say.speak{animation:none}}
+@media(max-width:560px){.dealer-avatar{width:42px;height:42px;flex-basis:42px;font-size:22px}.dealer-say{font-size:12px}}
 </style>
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -1159,7 +1170,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         </div>
         <div id="bjPlay" class="hidden">
           <div class="tablefelt">
-            <div>Jakaja <b id="bjDealerScore"></b></div>
+            <div class="dealer-row"><div class="dealer-avatar">💃</div><div class="dealer-info"><b class="dealer-name">Sofia</b><span class="muted">Jakaja</span></div><div>Jakaja <b id="bjDealerScore"></b></div></div>
+            <div id="bjDealerSay" class="dealer-say">Sofia hymyilee: ”Tervetuloa pöytään. Panosta rohkeasti.”</div>
             <div id="bjDealer" class="cards"></div>
             <div style="margin-top:12px">Sinä <b id="bjPlayerScore"></b></div>
             <div id="bjPlayer" class="cards"></div>
@@ -1334,7 +1346,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         </div>
         <div id="baPlay" class="hidden">
           <div class="tablefelt">
-            <div>BANKER <b id="baBankerTotal">—</b></div>
+            <div class="dealer-row"><div class="dealer-avatar">💃</div><div class="dealer-info"><b class="dealer-name">Sofia</b><span class="muted">Jakaja</span></div><div>BANKER <b id="baBankerTotal">—</b></div></div>
+            <div id="baDealerSay" class="dealer-say">Sofia vinoittaa: ”Valitse puolesi, minä hoidan loput.”</div>
             <div id="baBankerCards" class="cards"></div>
             <div style="margin-top:14px">PLAYER <b id="baPlayerTotal">—</b></div>
             <div id="baPlayerCards" class="cards"></div>
@@ -2728,6 +2741,22 @@ function renderCards(el,cards){
   });
 }
 
+// Dealer Sofia — pelkkä esityskerros, ei vaikuta pelilogiikkaan
+const dealerQuips={
+  greeting:["Sofia hymyilee: ”Tervetuloa pöytään. Panosta rohkeasti, katsotaan miten käsi kantaa.”","Sofia: ”Kortit ovat jo lämpimiä. Toivottavasti sattumat suosivat sinua illalla.”","Sofia virnistää: ”Minä jatan, sinä päätät. Taso on aina sinun puolellasi.”"],
+  win:["Sofia huokaa: ”Nyt menit ja veit minulta rahat. Lompakosi ei valehtele.”","Sofia nyökkää hymyillen: ”Hyvä käsi. Tiedätkö sinä, että nauran vain niille, jotka ansaitsevat sen?”","Sofia: ”Onnea! Tämä kierros kuului sinulle kyllä jo jaossa.”"],
+  lose:["Sofia vinoittaa: ”Oupsi. Seuraavalla kerralla lupaan pohtia tätä hetken.”","Sofia: ”Jakaja voitti tällä kertaa. Älä välitä, minä pidän sinusta silti.”","Sofia keskirinta: ”Kortit ovat julmia mutta minä olen lempeä. Uusi kierros?”"],
+  push:["Sofia: ”Tasapeli. Kohtalo jätti meidän molempien osan jakamatta.”","Sofia nyökkää: ”Ei voittoa, ei häviötä. Kutsumme sitä keskinäiseksi kunnioitukseksi.”"],
+  blackjack:["Sofia huokaisee: ”Blackjack suoraan jakamisesta! Aloitit illan komeasti.”","Sofia: ”3:2 maksu ja se hymy, jota et voi ostaa. Onneksi olkoon.”"]
+};
+function dealerSay(el,lines){
+  const box=$(el);if(!box||!lines||!lines.length)return;
+  box.textContent=lines[Math.floor(Math.random()*lines.length)];
+  box.classList.remove("speak");
+  void box.offsetWidth;
+  box.classList.add("speak");
+}
+
 // BLACKJACK
 function blackjackRender(d){
   setBalance("blackjack",d.game_balance);
@@ -2750,6 +2779,11 @@ function blackjackRender(d){
   });
 
   $("bjDeal").disabled=active;
+
+  if(d.result==="blackjack")dealerSay("bjDealerSay",dealerQuips.blackjack);
+  else if(d.result==="win")dealerSay("bjDealerSay",dealerQuips.win);
+  else if(d.result==="lose")dealerSay("bjDealerSay",dealerQuips.lose);
+  else if(d.result==="push")dealerSay("bjDealerSay",dealerQuips.push);
 }
 
 async function bjStart(){
@@ -3112,6 +3146,11 @@ async function baPlay(){
     `Tulos: ${d.outcome.toUpperCase()} · ${d.net>=0?"+":""}${fmt(d.net)} krediittiä · maksu ${fmt(d.payout)}`;
 
   setBalance("baccarat",d.game_balance);
+
+  if(d.outcome==="win")dealerSay("baDealerSay",dealerQuips.win);
+  else if(d.outcome==="lose")dealerSay("baDealerSay",dealerQuips.lose);
+  else dealerSay("baDealerSay",dealerQuips.push);
+
   await wallet();
 }
 
