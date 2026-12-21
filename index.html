@@ -926,13 +926,27 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* Dealer Sofia — presentation only */
 .dealer-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .dealer-avatar{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;font-size:28px;border-radius:50%;border:2px solid #ffcf5c;background:radial-gradient(circle at 35% 28%,#2a2a40,#12121d 75%);box-shadow:0 0 18px #ffcf5c33,inset 0 1px #ffffff20}
+.dealer-avatar{position:relative;overflow:hidden}
+.dealer-avatar .dealer-face{display:grid;place-items:center;width:100%;height:100%;font-size:28px;transition:transform .2s ease}
+.dealer-row:hover .dealer-face{transform:scale(1.12)}
+.dealer-avatar .dealer-eyes{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:center;gap:7px;pointer-events:none}
+.dealer-avatar .dealer-eyes i{width:5px;height:5px;border-radius:50%;background:#ffdf8f;animation:dealerBlink 4.2s infinite;box-shadow:0 0 6px #ffcf5c88}
+.dealer-avatar .dealer-eyes i:last-child{animation-delay:.08s}
+@keyframes dealerBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@media(prefers-reduced-motion:no-preference){
+ .dealer-avatar{animation:dealerSway 3.4s ease-in-out infinite;transform-origin:50% 90%}
+ @keyframes dealerSway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+ .dealer-row:hover .dealer-avatar{animation:dealerWave .55s ease-in-out 2}
+ @keyframes dealerWave{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+}
+@media(prefers-reduced-motion:reduce){.dealer-avatar,.dealer-avatar .dealer-eyes i{animation:none}}
 .dealer-info{display:flex;flex-direction:column;line-height:1.25}
 .dealer-name{font-family:"Sora",sans-serif;color:#ffdf8f;font-size:15px;letter-spacing:.04em}
 .dealer-say{position:relative;margin:10px 0 14px;padding:10px 14px;border:1px solid #ffffff18;border-radius:14px 14px 14px 4px;background:linear-gradient(120deg,#191927,#101018);color:#e9d9ff;font-size:13px;font-style:italic;line-height:1.5;max-width:560px}
 .dealer-say.speak{animation:dealerSpeak .3s cubic-bezier(.2,.8,.2,1) both}
 @keyframes dealerSpeak{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.dealer-say.speak{animation:none}}
-@media(max-width:560px){.dealer-avatar{width:42px;height:42px;flex-basis:42px;font-size:22px}.dealer-say{font-size:12px}}
+@media(max-width:560px){.dealer-avatar{width:42px;height:42px;flex-basis:42px;font-size:22px}.dealer-avatar .dealer-eyes{top:9px}.dealer-say{font-size:12px}}
 </style>
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -1170,7 +1184,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         </div>
         <div id="bjPlay" class="hidden">
           <div class="tablefelt">
-            <div class="dealer-row"><div class="dealer-avatar">💃</div><div class="dealer-info"><b class="dealer-name">Sofia</b><span class="muted">Jakaja</span></div><div>Jakaja <b id="bjDealerScore"></b></div></div>
+            <div class="dealer-row"><div class="dealer-avatar" aria-hidden="true"><span class="dealer-face">💃</span><span class="dealer-eyes"><i></i><i></i></span></div><div class="dealer-info"><b class="dealer-name">Sofia</b><span class="muted">Jakaja</span></div><div>Jakaja <b id="bjDealerScore"></b></div></div>
             <div id="bjDealerSay" class="dealer-say">Sofia hymyilee: ”Tervetuloa pöytään. Panosta rohkeasti.”</div>
             <div id="bjDealer" class="cards"></div>
             <div style="margin-top:12px">Sinä <b id="bjPlayerScore"></b></div>
@@ -1346,7 +1360,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         </div>
         <div id="baPlay" class="hidden">
           <div class="tablefelt">
-            <div class="dealer-row"><div class="dealer-avatar">💃</div><div class="dealer-info"><b class="dealer-name">Sofia</b><span class="muted">Jakaja</span></div><div>BANKER <b id="baBankerTotal">—</b></div></div>
+            <div class="dealer-row"><div class="dealer-avatar" aria-hidden="true"><span class="dealer-face">💃</span><span class="dealer-eyes"><i></i><i></i></span></div><div class="dealer-info"><b class="dealer-name">Sofia</b><span class="muted">Jakaja</span></div><div>BANKER <b id="baBankerTotal">—</b></div></div>
             <div id="baDealerSay" class="dealer-say">Sofia vinoittaa: ”Valitse puolesi, minä hoidan loput.”</div>
             <div id="baBankerCards" class="cards"></div>
             <div style="margin-top:14px">PLAYER <b id="baPlayerTotal">—</b></div>
