@@ -4718,6 +4718,12 @@ async function checkPlayerSession() {
       "check_my_session_active"
     );
 
+    console.info("[KK session guard] check_my_session_active:", {
+      data,
+      error: error ? error.message : null,
+      checkedAt: new Date().toISOString()
+    });
+
     if (error) {
       console.error("Istunnon tarkistus epäonnistui:", error);
       return;
